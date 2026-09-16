@@ -359,7 +359,7 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
         // before clipping the underground assembly against the real ground plane.
         geometry=src.geometry.clone();ground=new THREE.InstancedBufferAttribute(new Float32Array(capacity),1);
         geometry.setAttribute('assemblyGroundOffset',ground);
-        const surfaceCompile=mat.onBeforeCompile;
+        const surfaceCompile=mat.onBeforeCompile,surfaceProgram=mat.customProgramCacheKey();
         mat.onBeforeCompile=(shader,renderer)=>{
           surfaceCompile.call(mat,shader,renderer);
           shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float assemblyGroundOffset;\nvarying float assemblyHeight;');
@@ -367,7 +367,7 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
           shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float assemblyHeight;');
           shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(assemblyHeight<0.0)discard;');
         };
-        mat.customProgramCacheKey=()=> 'industrial-assembly-ground-v2';
+        mat.customProgramCacheKey=()=> surfaceProgram+'|assembly-ground-v2';
       }
       const mesh=new THREE.InstancedMesh(geometry,mat,capacity);mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       b={mesh,ground,team,capacity,dark:src.material.name.includes('recessed')};batches.set(src.uuid,b);batchScene.add(mesh);
