@@ -3406,7 +3406,7 @@
           if (ent.kind==="tank"){
             drewSprite = window.OUTank3D?.draw(ctx, ent, p, cam.zoom || 1, c, state.t) || false;
             if (!drewSprite) drewSprite = drawLiteTankSprite(ent, p);
-          } else if (ent.kind==="mcv"){
+          } else if (ent.kind==="mcv" || ent.kind==="ifv" || ent.kind==="engineer"){
             drewSprite=window.OUTank3D?.draw(ctx,ent,p,cam.zoom||1,c,state.t)||false;
           } else if (ent.kind==="harvester"){
             drewSprite = window.OUTank3D?.draw(ctx,ent,p,cam.zoom||1,c,state.t)||drawHarvesterSprite(ent,p);

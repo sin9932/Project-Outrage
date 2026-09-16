@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js';
+import { createIFV, IFV_ART } from './ifv_art.js';
+import { applyIndustrialFinish, buildServiceDepot } from './industrial_finish.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 
@@ -21,6 +24,7 @@ const pointer = new THREE.Vector2();
 const v = new THREE.Vector3();
 
 function pose(u, time) {
+  if(u.kind==='engineer'){poseEngineer(assets.get('engineer'),u,time,poseByUnit,window.OUTankMotion);return;}
   if(u.kind==='mcv'||u.kind==='hq'){
     const a=assets.get(u.kind),M=window.OUMCV;
     const work=u.kind==='hq'?window.OUHQWork.progress(u,time):null;
@@ -106,6 +110,7 @@ function mergeCompatible(geometries){
   return mergeGeometries(geometries,false);
 }
 function mergeRigidParts() {
+  model.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])applyIndustrialFinish(m);});
   model.updateMatrixWorld(true);
   const parts=new Set([hull,turret,barrel,...wheels,...extraParts].filter(Boolean));
   for(const root of parts){
@@ -137,6 +142,7 @@ function mergeRigidParts() {
 function buildCrowdDetail() {
   const parts=new Set([hull,turret,barrel,...wheels,...extraParts].filter(Boolean));
   const plain=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.35,roughness:.7});
+  applyIndustrialFinish(plain);
   for(const root of parts){
     const groups=new Map(), inverse=root.matrixWorld.clone().invert();
     function visit(o){
@@ -155,7 +161,7 @@ function buildCrowdDetail() {
         const g=m.geometry.clone().applyMatrix4(inverse.clone().multiply(m.matrixWorld));
         if(material===plain){
           const values=new Float32Array(g.attributes.position.count*3),c=m.material.color;
-          for(let i=0;i<values.length;i+=3){values[i]=c.r;values[i+1]=c.g;values[i+2]=c.b;}
+          for(let i=0;i<values.length;i+=3){const ao=g.attributes.color;const j=i/3;values[i]=c.r*(ao?ao.getX(j):1);values[i+1]=c.g*(ao?ao.getY(j):1);values[i+2]=c.b*(ao?ao.getZ(j):1);}
           g.setAttribute('color',new THREE.BufferAttribute(values,3));
         }
         return g;
@@ -186,7 +192,7 @@ export const ready = (async () => {
     renderer.setClearColor(0,0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.08;
     renderer.domElement.addEventListener('webglcontextlost', event => {
       event.preventDefault(); api.status='lost'; window.OUHQAssembly?.clear();
     });
@@ -195,10 +201,10 @@ export const ready = (async () => {
     camera = new THREE.OrthographicCamera(-span/2,span/2,span/2,-span/2,.1,100);
     camera.position.set(10,Math.sqrt(200/3),10); // 30 degrees, 2:1 ground projection
     camera.lookAt(0,0,0);
-    scene.add(new THREE.HemisphereLight(0xe4eeff,0x69604c,2.6));
-    const key = new THREE.DirectionalLight(0xffeed5,3.2);
+    scene.add(new THREE.HemisphereLight(0xe4eeff,0x69604c,1.45));
+    const key = new THREE.DirectionalLight(0xffeed5,3.5);
     key.position.set(-4,8,3); scene.add(key);
-    const fill = new THREE.DirectionalLight(0xd7e3ff,1.0);
+    const fill = new THREE.DirectionalLight(0xd7e3ff,.65);
     fill.position.set(5,3,-4); scene.add(fill);
     const gltf = await new GLTFLoader().loadAsync(new URL(config.modelUrl,import.meta.url).href);
     model = gltf.scene;
@@ -270,11 +276,11 @@ export const ready = (async () => {
     const fm=new THREE.AnimationMixer(model),fa=fm.clipAction(fClip);fa.setLoop(THREE.LoopOnce,1);fa.clampWhenFinished=true;fa.play();fa.paused=true;fa.time=fClip.duration;fm.update(0);
     model.traverse(o=>{if(o.isMesh)for(const mat of Array.isArray(o.material)?o.material:[o.material])if(/TeamColor/.test(mat.name)&&!materials.includes(mat))materials.push(mat);});
     mergeRigidParts();model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember('factory');Object.assign(assets.get('factory'),{buildClip:fClip,buildMixer:fm,buildAction:fa});
-    // Preserve the existing IFV placeholder marker during interior dispatch.
-    config=window.OUTankConfig;model=new THREE.Group();hull=new THREE.Group();model.add(hull);
-    turret=null;barrel=null;barrelRest=null;wheels=[];extraParts=[];detailMeshes=[];crowdMeshes=[];
-    const markerMat=new THREE.MeshBasicMaterial({color:0xffffff});markerMat.name='TeamColor | IFV placeholder';
-    const marker=new THREE.Mesh(new THREE.CircleGeometry(1.3,24),markerMat);marker.quaternion.copy(camera.quaternion);hull.add(marker);materials=[markerMat];scene.add(model);remember('ifv');
+    // A complete vehicle replaces the old flat dispatch marker.
+    config=IFV_ART;
+    ({model,hull,turret,barrel,wheels,materials}=createIFV());
+    barrelRest=barrel.position.clone();extraParts=[];detailMeshes=[];crowdMeshes=[];
+    mergeRigidParts();model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember('ifv');
     selectAsset('tank');api.factoryReady=true;
     const mg=await new GLTFLoader().loadAsync(new URL(window.OUMCV.modelUrl,import.meta.url).href);
     const contract=await fetch(new URL('../asset/model/mcv/contract.json?v=8',import.meta.url)).then(r=>{if(!r.ok)throw Error('MCV contract unavailable');return r.json();});
@@ -298,13 +304,14 @@ export const ready = (async () => {
     // Dedicated service depot: armored workshop with a maintenance gantry.
     config={scale:20,renderSpan:38};model=new THREE.Group();hull=new THREE.Group();model.add(hull);
     turret=barrel=barrelRest=null;wheels=[];extraParts=[];detailMeshes=[];crowdMeshes=[];materials=[];
-    const rm=new THREE.MeshStandardMaterial({color:0x626663,metalness:.4,roughness:.8}),dk=new THREE.MeshStandardMaterial({color:0x202a2b,metalness:.5,roughness:.7}),tm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6});tm.name='TeamColor | depot';materials=[tm];
-    const rb=(x,y,z,w,h,d,mat)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);hull.add(o);};
-    rb(0,.15,0,15,.3,15,dk);rb(0,.45,0,13,.3,13,rm);
-    for(const x of [-5.5,5.5]){rb(x,1.4,0,1.8,2,11,rm);rb(x,2.45,0,1.85,.15,9,tm);rb(x,3.4,-4,1,5,1,rm);}
-    rb(0,5.5,-4,12,1,1.3,rm);rb(0,5.5,-4.68,10,.3,.06,tm);rb(0,3.8,-4,.3,3,.3,dk);rb(0,2.4,-4,1.2,.35,.7,rm);
-    for(const z of [-4,-2,0,2,4]){rb(-3.2,.64,z,.18,.04,1.4,tm);rb(3.2,.64,z,.18,.04,1.4,tm);}
+    materials=[buildServiceDepot(hull)];
     mergeRigidParts();model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember('repair');
+    config=ENGINEER_ART;
+    const engineer=createEngineer();
+    ({model,hull,materials}=engineer);
+    turret=barrel=barrelRest=null;wheels=[];extraParts=[...engineer.legs,...engineer.arms];detailMeshes=[];crowdMeshes=[];
+    mergeRigidParts();model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember('engineer');
+    Object.assign(assets.get('engineer'),{legs:engineer.legs,arms:engineer.arms});
     selectAsset('tank');api.mcvReady=true;
 
     return true;
@@ -343,6 +350,8 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
     if(!b||b.capacity<capacity){
       if(b){b.mesh.removeFromParent();b.mesh.dispose();b.mesh.material.dispose();if(b.ground)b.mesh.geometry.dispose();}
       const team=/TeamColor|Lamp/.test(src.material.name),mat=src.material.clone();
+      // Material.clone does not copy shader callbacks. Reinstall on atlas copies.
+      delete mat.userData.industrialFinish;applyIndustrialFinish(mat);
       if(team){mat.color.set(0xffffff);if(mat.emissive)mat.emissive.set(0);}
       let geometry=src.geometry,ground=null;
       if(['turret','factory','hq','repair','mcv'].includes(u.kind)){
@@ -350,13 +359,15 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
         // before clipping the underground assembly against the real ground plane.
         geometry=src.geometry.clone();ground=new THREE.InstancedBufferAttribute(new Float32Array(capacity),1);
         geometry.setAttribute('assemblyGroundOffset',ground);
-        mat.onBeforeCompile=shader=>{
+        const surfaceCompile=mat.onBeforeCompile;
+        mat.onBeforeCompile=(shader,renderer)=>{
+          surfaceCompile.call(mat,shader,renderer);
           shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float assemblyGroundOffset;\nvarying float assemblyHeight;');
           shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nassemblyHeight=(instanceMatrix*vec4(transformed,1.0)).y-assemblyGroundOffset;');
           shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float assemblyHeight;');
           shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(assemblyHeight<0.0)discard;');
         };
-        mat.customProgramCacheKey=()=> 'sentry-assembly-ground-v1';
+        mat.customProgramCacheKey=()=> 'industrial-assembly-ground-v2';
       }
       const mesh=new THREE.InstancedMesh(geometry,mat,capacity);mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       b={mesh,ground,team,capacity,dark:src.material.name.includes('recessed')};batches.set(src.uuid,b);batchScene.add(mesh);
@@ -379,7 +390,7 @@ api.beginFrame = function(units,time,view) {
   const {ctx,project,zoom,color}=view;
   const viewWidth=view.width||ctx.canvas.width;
   const visible=units.filter(u=>{
-    if(!u.alive||!assets.has(u.kind)||u.kind==='ifv'||u.hidden||u.inTransport)return false;
+    if(!u.alive||!assets.has(u.kind)||u.hidden||u.inTransport)return false;
     const size=assets.get(u.kind).config.renderSpan*assets.get(u.kind).config.scale/Math.sqrt(2)*zoom,p=project(u.x,u.y);
     return p.x+size/2>=0&&p.y+size/2>=0&&p.x-size/2<=viewWidth&&p.y-size/2<=ctx.canvas.height;
   });
