@@ -15,7 +15,7 @@
       "hidden": false,
       "pose": {
         "bodyRotation": 2.356194490192345,
-        "turretRotation": 8.881784197001252e-16,
+        "turretRotation": -8.881784197001252e-16,
         "barrelScale": 1,
         "missile": true,
         "occupied": false,
@@ -27,7 +27,7 @@
       "hidden": true,
       "pose": {
         "bodyRotation": 2.356194490192345,
-        "turretRotation": 8.881784197001252e-16,
+        "turretRotation": -8.881784197001252e-16,
         "barrelScale": 1,
         "missile": false,
         "occupied": true,
@@ -39,7 +39,7 @@
       "hidden": true,
       "pose": {
         "bodyRotation": 2.356194490192345,
-        "turretRotation": 8.881784197001252e-16,
+        "turretRotation": -8.881784197001252e-16,
         "barrelScale": 1.6,
         "missile": false,
         "occupied": true,
@@ -51,7 +51,7 @@
       "hidden": true,
       "pose": {
         "bodyRotation": 2.356194490192345,
-        "turretRotation": 8.881784197001252e-16,
+        "turretRotation": -8.881784197001252e-16,
         "barrelScale": 1,
         "missile": false,
         "occupied": false,

@@ -7,14 +7,15 @@ conveyor carries it through the warehouse shutter. Its replenishment route is
 inside the opaque chassis: no mesh visibility, alpha or animated scale changes.
 """
 import math
+from yard_vault import REST_YAW,REST_PITCH,REST_EXTENSION
 
 
 WORK_FRAMES = 96
 WORK_SECONDS = 3.2
-PICK = (-.65, -5.15, 3.545)
-LAND = (2.05, -2.10, 3.545)
-CRANE_BASE = (-3.05, -.85, 7.12)
-SECTION_LENGTH = 1.70
+PICK = (-1.50, -4.65, .84)
+LAND = (2.65, -2.60, .84)
+CRANE_BASE = (-3.70, -1.80, 4.60)
+SECTION_LENGTH = 1.05
 GRIP_OFFSET = .635
 REQUIRED_NODES = ('WorkGimbal', 'WorkGripper', 'WorkJaw_-1', 'WorkJaw_1',
                   'WorkContainer', 'WarehouseShutter_0', 'WarehouseShutter_1')
@@ -62,14 +63,14 @@ def work_pose(frame, rig):
     """
     if frame <= 0 or frame >= WORK_FRAMES:
         return {}
-    pickup = _reach(PICK, .30)
-    landing = _reach(LAND, .17)
-    yaw = _track(frame, [(0, math.pi/2), (12, pickup[0]), (34, pickup[0]),
-                         (52, landing[0]), (74, landing[0]), (94, math.pi/2)])
-    pitch = _track(frame, [(0, .17), (12, pickup[1]), (34, pickup[1]),
-                           (52, landing[1]), (74, landing[1]), (94, .17)])
-    extension = _track(frame, [(0, 3.05), (12, pickup[2]), (34, pickup[2]),
-                               (52, landing[2]), (74, landing[2]), (94, 3.05)])
+    pickup = _reach(PICK, .10)
+    landing = _reach(LAND, .08)
+    yaw = _track(frame, [(0, REST_YAW), (12, pickup[0]), (34, pickup[0]),
+                         (52, landing[0]), (74, landing[0]), (94, REST_YAW)])
+    pitch = _track(frame, [(0, REST_PITCH), (12, pickup[1]), (34, pickup[1]),
+                           (52, landing[1]), (74, landing[1]), (94, REST_PITCH)])
+    extension = _track(frame, [(0, REST_EXTENSION), (12, pickup[2]), (34, pickup[2]),
+                               (52, landing[2]), (74, landing[2]), (94, REST_EXTENSION)])
     tip = _tip(yaw, pitch, extension)
     # Approach above the load, lower, close, hoist, carry, set down, and raise.
     pickup_length = _tip(*pickup)[2]-(PICK[2]+GRIP_OFFSET)
@@ -102,16 +103,16 @@ def work_pose(frame, rig):
     elif frame <= 60:
         cargo = (tip[0], tip[1], tip[2]-length-GRIP_OFFSET)
     elif frame <= 74:
-        cargo = (LAND[0], _track(frame, [(60, LAND[1]), (64, LAND[1]), (74, .70)]), LAND[2])
+        cargo = (LAND[0], _track(frame, [(60, LAND[1]), (64, LAND[1]), (74, -.70)]), LAND[2])
     elif frame <= 76:
-        cargo = (LAND[0], .70, LAND[2])
+        cargo = (LAND[0], -.70, LAND[2])
     elif frame <= 81:
-        cargo = (LAND[0], .70, _track(frame, [(76, LAND[2]), (81, 1.15)]))
+        cargo = (LAND[0], -.70, _track(frame, [(76, LAND[2]), (81, -.9)]))
     elif frame <= 87:
         t = _smooth((frame-81)/6.)
-        cargo = (_mix(LAND[0], PICK[0], t), _mix(.70, PICK[1], t), 1.15)
+        cargo = (_mix(LAND[0], PICK[0], t), _mix(-.70, PICK[1], t), -.9)
     else:
-        cargo = (PICK[0], PICK[1], _track(frame, [(87, 1.15), (96, PICK[2])]))
+        cargo = (PICK[0], PICK[1], _track(frame, [(87, -.9), (96, PICK[2])]))
     overrides['WorkContainer'] = {'location': cargo}
     lid = _track(frame, [(0, 1.35), (28, 1.35), (36, 0.),
                          (80, 0.), (87, 1.35)])
@@ -120,7 +121,7 @@ def work_pose(frame, rig):
     for course in range(2):
         name = f'WarehouseShutter_{course}'
         x, y, z = rig[name]['opened']
-        overrides[name] = {'location': (x, y, z+door*(1.50-.75*course)*1.16)}
+        overrides[name] = {'location': (x, y, z+door*(2.58-1.28*course))}
     return overrides
 
 
@@ -134,7 +135,7 @@ def build_work_equipment(a):
         a.remove_object(obj)
     a.rig['Hook'].update(opened=(-1.45, 0., 0.), rotation=(0., 0., 0.), turn=(0., 0., 0.))
     joint('WorkGimbal', 'Hook', rotation=(0., -math.pi/2, 0.),
-          turn=(0., -.17, 0.), start=79, end=90)
+          turn=(0., -REST_PITCH, 0.), start=79, end=90)
     cyl('Hoist tip universal axle', (0, 0, 0), .115, .44, m.edge, 'WorkGimbal', 'Y', 12, .01)
     for index in range(4):
         name = f'WorkCable_{index}'
@@ -145,7 +146,7 @@ def build_work_equipment(a):
         beam('Retracting hoist line', (0, 0, .025), (0, 0, -SECTION_LENGTH),
              .027-index*.003, m.steel, name)
     joint('WorkGripper', 'WorkCable_3', closed=(0, 0, -SECTION_LENGTH),
-          rotation=(0, math.pi/2, 0), turn=(0, 0, -math.pi/2), start=79, end=90)
+          rotation=(0, math.pi/2, 0), turn=(0, 0, -REST_YAW), start=79, end=90)
     box('Spreader armored crossbar', (0, 0, 0), (1.45, .43, .18), m.edge, 'WorkGripper', .04)
     box('Spreader central actuator', (0, 0, .10), (.47, .44, .17), m.armor, 'WorkGripper', .045)
     box('Spreader identification band', (0, -.231, .02), (.66, .025, .075), m.yellow, 'WorkGripper', .008)
@@ -159,8 +160,8 @@ def build_work_equipment(a):
     # A supported loading cassette straddles the core roof and entrance hood.
     # Its rear half is bolted to the core; short diagonal brackets stiffen the
     # cantilever. The small dark collar hides the internal replenishment lift.
-    joint('WorkSupplyBay', 'RoofLift', closed=(0, 1.10, -.05),
-          opened=(PICK[0], PICK[1], .15), start=42, end=75)
+    joint('WorkSupplyBay', 'Hull', closed=(0, 1.10, .65),
+          opened=(PICK[0], PICK[1], .445), start=42, end=75)
     name = 'WorkSupplyBay'
     box('Loading cassette structural base', (0, .72, -.015), (1.43, 3.00, .15), m.panel, name, .045)
     box('Supply lift dark throat', (0, 0, .075), (1.06, 1.19, .045), m.black, name, .015)
@@ -190,7 +191,7 @@ def build_work_equipment(a):
         box('Container lid reinforcement', (0, y, .407), (.85, .07, .05), m.edge, name, .015)
 
     joint('WarehouseConveyor', 'Workshop', closed=(0, 0, .55),
-          opened=(-.75, -2.20, .10), start=48, end=76)
+          opened=(LAND[0], -1.40, .42), start=48, end=76)
     name = 'WarehouseConveyor'
     for side in (-1, 1):
         box('Warehouse conveyor continuous rail', (side*.565, 0, .025), (.095, 3.45, .18), m.edge, name, .025)

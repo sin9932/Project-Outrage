@@ -23,7 +23,7 @@ if(performance.now()-started<4500)requestAnimationFrame(sample);else resolve(sam
 requestAnimationFrame(sample);
 }),ids);
 assert(motion.some(s=>s.flow),'Group flow route was not exercised');
-assert(motion.some(s=>s.phase==='turret')&&motion.some(s=>s.phase==='hull')&&motion.some(s=>s.phase==='drive'),'Missing staged turn');
+assert(!motion.some(s=>s.phase==='turret')&&motion.some(s=>s.phase==='hull')&&motion.some(s=>s.phase==='drive'),'Hull steering should not wait for the turret');
 assert(motion.some(s=>s.distance>1),'Group never moved');
 assert(motion.every(s=>s.error<.081),'Velocity does not match hull yaw');
 assert(motion.filter(s=>s.phase==='turret'||s.phase==='hull').every(s=>s.distance<.01),'Tank slid while turning');

@@ -322,11 +322,13 @@
     if(cloudDisplaySource===source&&cloudDisplayVersion===version)return cloudDisplay;
     if(!cloudDisplay)cloudDisplay=document.createElement('canvas');
     const scale=Math.min(1,256/Math.max(source.width,source.height));
-    cloudDisplay.width=Math.max(1,Math.round(source.width*scale));cloudDisplay.height=Math.max(1,Math.round(source.height*scale));
-    const c=cloudDisplay.getContext('2d',{willReadFrequently:true});c.drawImage(source,0,0,cloudDisplay.width,cloudDisplay.height);
-    const pixels=c.getImageData(0,0,cloudDisplay.width,cloudDisplay.height),d=pixels.data;
-    for(let i=0;i<d.length;i+=4){d[i]=255-d[i];d[i+1]=255-d[i+1];d[i+2]=255-d[i+2];}
-    c.putImageData(pixels,0,0);cloudDisplaySource=source;cloudDisplayVersion=version;return cloudDisplay;
+    const w=Math.max(1,Math.round(source.width*scale)),h=Math.max(1,Math.round(source.height*scale));
+    if(cloudDisplay.width!==w||cloudDisplay.height!==h){cloudDisplay.width=w;cloudDisplay.height=h;}
+    const c=cloudDisplay.getContext('2d');
+    c.clearRect(0,0,w,h);
+    // Preserve alpha while avoiding a synchronous GPU readback on every cloud update.
+    c.filter='invert(1)';c.drawImage(source,0,0,w,h);c.filter='none';
+    cloudDisplaySource=source;cloudDisplayVersion=version;return cloudDisplay;
   }
 
   function createCloudRendererFromJson(json) {
@@ -2630,71 +2632,7 @@
   }
 
   function drawExplosions(ctx){
-    if (!explosions.length) return;
-    const z = (typeof cam !== "undefined" && cam && typeof cam.zoom==="number") ? cam.zoom : 1;
-
-    for (const e of explosions){
-      if (!isVisibleAt(e.x, e.y)) continue;
-      const p = worldToScreen(e.x, e.y);
-      const k = clamp(1 - (e.t / Math.max(0.001, e.ttl)), 0, 1);
-
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = 0.95 * Math.pow(k, 0.55);
-      const R = (TILE*2.60*e.size) * z;
-      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R);
-      g.addColorStop(0.0, "rgba(255,255,235,0.92)");
-      g.addColorStop(0.28, "rgba(255,220,120,0.70)");
-      g.addColorStop(0.62, "rgba(255,170,70,0.28)");
-      g.addColorStop(1.0, "rgba(255,140,50,0.0)");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, R, 0, Math.PI*2);
-      ctx.fill();
-
-      ctx.globalAlpha = 0.85 * Math.pow(k, 0.35);
-      const R2 = (TILE*1.25*e.size) * z;
-      const g2 = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R2);
-      g2.addColorStop(0.0, "rgba(255,255,255,0.95)");
-      g2.addColorStop(0.5, "rgba(255,245,210,0.55)");
-      g2.addColorStop(1.0, "rgba(255,220,140,0.0)");
-      ctx.fillStyle = g2;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, R2, 0, Math.PI*2);
-      ctx.fill();
-
-      for (const prt of e.parts){
-        const pp = worldToScreen(prt.x, prt.y);
-        const a = clamp(prt.life / Math.max(0.001, prt.ttl), 0, 1);
-
-        if (prt.kind==="ember"){
-          const rr = (prt.r * z) * (0.35 + (1-a)*0.25);
-          ctx.globalAlpha = 0.65 * a;
-          const ge = ctx.createRadialGradient(pp.x, pp.y, 0, pp.x, pp.y, rr);
-          ge.addColorStop(0.0, "rgba(255,210,120,0.85)");
-          ge.addColorStop(0.45, "rgba(255,170,70,0.28)");
-          ge.addColorStop(1.0, "rgba(0,0,0,0)");
-          ctx.fillStyle = ge;
-          ctx.beginPath();
-          ctx.arc(pp.x, pp.y, rr, 0, Math.PI*2);
-          ctx.fill();
-        } else if (prt.kind==="flame"){
-          const rr = (prt.r * z) * (0.65 + (1-a)*0.6);
-          const lift = (prt.rise||0) * z;
-          ctx.globalAlpha = 0.55 * a;
-          const gf = ctx.createRadialGradient(pp.x, pp.y - lift, 0, pp.x, pp.y - lift, rr);
-          gf.addColorStop(0.0, "rgba(255,180,80,0.45)");
-          gf.addColorStop(0.45, "rgba(255,120,40,0.25)");
-          gf.addColorStop(1.0, "rgba(0,0,0,0)");
-          ctx.fillStyle = gf;
-          ctx.beginPath();
-          ctx.arc(pp.x, pp.y - lift, rr, 0, Math.PI*2);
-          ctx.fill();
-        }
-      }
-
-      ctx.restore();
-    }
+    window.FX.drawExplosions(ctx,worldToScreen,cam,isVisibleAt);
   }
 
   function drawExp1Fxs(ctx){
@@ -2706,7 +2644,7 @@
 
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = .48;
 
     for (const fx of exp1Fxs){
       if (!isVisibleAt(fx.x, fx.y)) continue;
@@ -3800,10 +3738,13 @@
           ctx.translate(p.x, screenY);
           ctx.rotate(d.rot || 0);
           ctx.globalAlpha = 0.95 * a;
-          ctx.fillStyle = "rgba(180,140,100,0.95)";
-          const w = Math.max(14, (d.w || 12) * z);
-          const h = Math.max(10, (d.h || 8) * z);
-          ctx.fillRect(-w/2, -h/2, w, h);
+          ctx.fillStyle = "#595750";
+          const w = Math.max(2, (d.w || 12) * z);
+          const h = Math.max(2, (d.h || 8) * z);
+          ctx.beginPath();ctx.moveTo(-w*.5,-h*.25);ctx.lineTo(w*.27,-h*.5);
+          ctx.lineTo(w*.5,h*.2);ctx.lineTo(-w*.24,h*.5);ctx.closePath();ctx.fill();
+          ctx.fillStyle="#8d8980";ctx.beginPath();ctx.moveTo(-w*.5,-h*.25);
+          ctx.lineTo(w*.27,-h*.5);ctx.lineTo(w*.15,-h*.13);ctx.closePath();ctx.fill();
           ctx.restore();
         }
       }
@@ -3998,10 +3939,25 @@
   window.OURender.prewarmEvac = async function(opts){
     state=opts.state;TEAM=opts.TEAM;
     INF_IMG=_ensureImg(INF_IMG,opts.idleUrl);INF_ATK_IMG=_ensureImg(INF_ATK_IMG,opts.attackUrl);
-    await Promise.all([INF_IMG,INF_ATK_IMG].filter(Boolean).map(img=>img.decode().catch(()=>{})));
+    INF_DIE_IMG=_ensureImg(INF_DIE_IMG,opts.deathUrl);
+    const movement=opts.moveUrls||{};
+    const sheets=[
+      [INF_IMG,INF_TEAM_SHEET_IDLE],[INF_ATK_IMG,INF_TEAM_SHEET_ATK],[INF_DIE_IMG,INF_TEAM_SHEET_DIE],
+      [INF_MOV_IMG=_ensureImg(INF_MOV_IMG,movement.E),INF_TEAM_SHEET_MOV],
+      [INF_MOV_NE_IMG=_ensureImg(INF_MOV_NE_IMG,movement.NE),INF_TEAM_SHEET_MOV_NE],
+      [INF_MOV_N_IMG=_ensureImg(INF_MOV_N_IMG,movement.N),INF_TEAM_SHEET_MOV_N],
+      [INF_MOV_NW_IMG=_ensureImg(INF_MOV_NW_IMG,movement.NW),INF_TEAM_SHEET_MOV_NW],
+      [INF_MOV_W_IMG=_ensureImg(INF_MOV_W_IMG,movement.W),INF_TEAM_SHEET_MOV_W],
+      [INF_MOV_SW_IMG=_ensureImg(INF_MOV_SW_IMG,movement.SW),INF_TEAM_SHEET_MOV_SW],
+      [INF_MOV_S_IMG=_ensureImg(INF_MOV_S_IMG,movement.S),INF_TEAM_SHEET_MOV_S],
+      [INF_MOV_SE_IMG=_ensureImg(INF_MOV_SE_IMG,movement.SE),INF_TEAM_SHEET_MOV_SE]
+    ].filter(([img])=>img);
+    await Promise.all(sheets.map(([img])=>img.decode().catch(()=>{})));
     ensureInfAtlases();
-    for(const team of [TEAM.PLAYER,TEAM.ENEMY]){
-      buildInfTeamSheet(INF_IMG,INF_TEAM_SHEET_IDLE,team);
+    // Evacuees can immediately move in any direction, fight or die. Build all
+    // selected faction palettes while loading, never on their first combat frame.
+    for(const [img,cache] of sheets)for(const team of [TEAM.PLAYER,TEAM.ENEMY]){
+      buildInfTeamSheet(img,cache,team);
       await new Promise(resolve=>setTimeout(resolve,0));
     }
   };

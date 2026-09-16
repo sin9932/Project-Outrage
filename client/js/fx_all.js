@@ -663,16 +663,16 @@ function drawBlood(ctx, w2s, cam){
   
 
 // ===== Building Destruction Explosion FX =====
-  // Short destruction flash with bounded flame and ember particles.
+  // Sustained warm fireball followed by smoke, with bounded particle cost.
   function addBuildingExplosion(b){
     if (!b) return;
     const w = (b.w||0), h = (b.h||0);
     let size = Math.sqrt((w*w+h*h)) / (TILE*1.25);
-    size = clamp(size, 2.4, 7.5); // HUGE explosion scale
+    size = clamp(size, 1.4, 3.6);
     const ex = {
       x: b.x, y: b.y,
       t: 0,
-      ttl: 0.45,
+      ttl: 1.15,
       size,
       parts: []
     };
@@ -688,10 +688,10 @@ function drawBlood(ctx, w2s, cam){
         y: ex.y + (Math.random()*2-1)*TILE*0.18,
         vx: Math.cos(ang)*spd,
         vy: Math.sin(ang)*spd,
-        rise: 160 + Math.random()*190,
-        life: 0.28 + Math.random()*0.18,
-        ttl: 0.28 + Math.random()*0.18,
-        r: 40 + Math.random()*70
+        rise: 95 + Math.random()*90,
+        life: 1.05,
+        ttl: 1.05,
+        r: (38 + Math.random()*42)*Math.sqrt(size)
       });
     }
 
@@ -706,8 +706,8 @@ function drawBlood(ctx, w2s, cam){
         y: ex.y + (Math.random()*2-1)*TILE*0.14,
         vx: Math.cos(ang)*spd,
         vy: Math.sin(ang)*spd,
-        life: 0.22 + Math.random()*0.16,
-        ttl: 0.22 + Math.random()*0.16,
+        life: 0.55,
+        ttl: 0.55,
         r: 6 + Math.random()*8
       });
     }
@@ -736,7 +736,7 @@ function drawBlood(ctx, w2s, cam){
         vz: vz0,
         w, h,
         rot: Math.random()*Math.PI*2,
-        rotV: (Math.random()*2-1)*14,
+        rotV: (Math.random()*2-1)*6,
         t: 0,
         ttl: 6,
         cx, cy
@@ -783,7 +783,7 @@ function drawBlood(ctx, w2s, cam){
     if (window.OURender && typeof window.OURender.isExp1Ready === "function"){
       if (!window.OURender.isExp1Ready()) return;
     }
-    exp1Fxs.push({ x: wx, y: wy, t0: _getTime(), scale, frameDur: frameDur*.6 });
+    exp1Fxs.push({ x: wx, y: wy, t0: _getTime(), scale, frameDur });
   }
 
   function updateExplosions(dt){
@@ -797,7 +797,7 @@ function drawBlood(ctx, w2s, cam){
         p.x += p.vx*dt;
         p.y += p.vy*dt;
         // Gravity-ish pull down a bit for sparks/embers
-        if (p.kind==="streak" || p.kind==="ember"){
+        if (p.kind==="ember"){
           p.vy += 820*dt;
           p.vx *= (1 - Math.min(1, dt*1.8));
           p.vy *= (1 - Math.min(1, dt*1.2));
@@ -805,7 +805,6 @@ function drawBlood(ctx, w2s, cam){
           // Flames drift + rise
           p.vx *= (1 - Math.min(1, dt*1.2));
           p.vy *= (1 - Math.min(1, dt*1.2));
-          p.rise *= (1 - Math.min(1, dt*2.6));
         }
       }
       if (e.t >= e.ttl && e.parts.length===0){
@@ -814,75 +813,44 @@ function drawBlood(ctx, w2s, cam){
     }
   }
 
-  function drawExplosions(ctx, w2s, cam){
-    const worldToScreen = w2s;
-
-    if (!explosions.length) return;
-    const z = (typeof cam !== "undefined" && cam && typeof cam.zoom==="number") ? cam.zoom : 1;
-
-    for (const e of explosions){
-      const p = worldToScreen(e.x, e.y);
-      const k = clamp(1 - (e.t / Math.max(0.001, e.ttl)), 0, 1);
-
-      // Big ground glow (additive)
+  // Renderer-owned fire textures: build once, reuse through the entire burst.
+  // 32 color stages preserve the warm-to-smoke transition without per-frame gradients.
+  function explosionSprite(stops,inner=0){
+    const c=document.createElement('canvas');c.width=c.height=128;
+    const x=c.getContext('2d'),g=x.createRadialGradient(64,64,inner*64,64,64,64);
+    for(const [at,color] of stops)g.addColorStop(at,color);
+    x.fillStyle=g;x.fillRect(0,0,128,128);return c;
+  }
+  const explosionGlow=explosionSprite([[0,'rgba(242,130,34,.35)'],[.45,'rgba(182,64,14,.20)'],[1,'rgba(110,43,15,0)']]);
+  const explosionFrames=Array.from({length:32},(_,i)=>{
+    const t=(i+.5)/32,smoke=Math.max(0,(t-.42)/.58);
+    const color=smoke>.05?[Math.round(218-164*smoke),Math.round(95-45*smoke),Math.round(23+24*smoke)]:[245,137,40];
+    return explosionSprite([[0,'rgba('+color.join(',')+',.82)'],[.44,'rgba('+color.map(v=>Math.round(v*.78)).join(',')+',.70)'],[1,'rgba(50,44,37,0)']],.06);
+  });
+  function drawExplosions(ctx, worldToScreen, cam, visible=()=>true){
+    const z=cam?.zoom||1;
+    for(const e of explosions){
+      if(!visible(e.x,e.y))continue;
+      const p=worldToScreen(e.x,e.y),age=e.t/e.ttl;
       ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = 0.95 * Math.pow(k, 0.55);
-      const R = (TILE*2.60*e.size) * z;
-      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R);
-      g.addColorStop(0.0, "rgba(255,255,235,0.92)");
-      g.addColorStop(0.28, "rgba(255,220,120,0.70)");
-      g.addColorStop(0.62, "rgba(255,170,70,0.28)");
-      g.addColorStop(1.0, "rgba(255,140,50,0.0)");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, R, 0, Math.PI*2);
-      ctx.fill();
-
-      // Central flash
-      ctx.globalAlpha = 0.85 * Math.pow(k, 0.35);
-      const R2 = (TILE*1.25*e.size) * z; // HUGE central flash
-      const g2 = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R2);
-      g2.addColorStop(0.0, "rgba(255,255,255,0.95)");
-      g2.addColorStop(0.5, "rgba(255,245,210,0.55)");
-      g2.addColorStop(1.0, "rgba(255,220,140,0.0)");
-      ctx.fillStyle = g2;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, R2, 0, Math.PI*2);
-      ctx.fill();
-
-      // Particles
-      for (const prt of e.parts){
-        const pp = worldToScreen(prt.x, prt.y);
-        const a = clamp(prt.life / Math.max(0.001, prt.ttl), 0, 1);
-
-        if (prt.kind==="ember"){
-          const rr = (prt.r * z) * (0.35 + (1-a)*0.25);
-          ctx.globalAlpha = 0.65 * a;
-          const ge = ctx.createRadialGradient(pp.x, pp.y, 0, pp.x, pp.y, rr);
-          ge.addColorStop(0, "rgba(255,255,235,0.9)");
-          ge.addColorStop(0.5, "rgba(255,200,90,0.55)");
-          ge.addColorStop(1, "rgba(255,160,60,0.0)");
-          ctx.fillStyle = ge;
-          ctx.beginPath();
-          ctx.arc(pp.x, pp.y, rr, 0, Math.PI*2);
-          ctx.fill();
-        } else if (prt.kind==="flame"){
-          const lift = (prt.rise * (1-a)) * z * 0.10;
-          const rr = (prt.r * z) * (0.75 + (1-a)*0.55);
-          ctx.globalAlpha = 0.55 * a;
-          const gf = ctx.createRadialGradient(pp.x, pp.y - lift, 0, pp.x, pp.y - lift, rr);
-          gf.addColorStop(0, "rgba(255,255,235,0.85)");
-          gf.addColorStop(0.35, "rgba(255,210,110,0.62)");
-          gf.addColorStop(0.70, "rgba(255,140,60,0.26)");
-          gf.addColorStop(1, "rgba(255,120,40,0.0)");
-          ctx.fillStyle = gf;
-          ctx.beginPath();
-          ctx.arc(pp.x, pp.y - lift, rr, 0, Math.PI*2);
-          ctx.fill();
+      // Warm, bounded ground illumination; no full-screen white additive flash.
+      ctx.globalCompositeOperation='source-over';
+      const glow=Math.max(0,1-age)*Math.min(1,e.t/.055);
+      const R=TILE*.78*e.size*z;
+      ctx.imageSmoothingEnabled=true;
+      ctx.globalAlpha=glow*.65;ctx.drawImage(explosionGlow,p.x-R,p.y-R,R*2,R*2);
+      for(const prt of e.parts){
+        if(prt.life>prt.ttl)continue;
+        const a=clamp(prt.life/prt.ttl,0,1),t=1-a,pp=worldToScreen(prt.x,prt.y);
+        if(prt.kind==='ember'){
+          ctx.globalAlpha=a*.65;ctx.fillStyle='#ef8d39';ctx.beginPath();ctx.arc(pp.x,pp.y,prt.r*z*.42,0,Math.PI*2);ctx.fill();continue;
         }
+        const rr=prt.r*z*(.62+t*.9),lift=prt.rise*t*z;
+        const alpha=Math.min(1,t/.1)*Math.pow(a,.65);
+        ctx.globalAlpha=alpha*.85;
+        const texture=explosionFrames[Math.min(31,Math.floor(t*32))];
+        ctx.drawImage(texture,pp.x-rr,pp.y-lift-rr,rr*2,rr*2);
       }
-
       ctx.restore();
     }
   }

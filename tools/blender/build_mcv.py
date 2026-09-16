@@ -27,7 +27,7 @@ def material(name, color, metal=0.0, rough=.45):
     p.inputs['Roughness'].default_value = rough
     return m
 
-armor = material('Armor | silver', SILVER, .48,.34)
+armor = material('Armor | silver', (.24,.24,.24), .38,.57)
 edge = material('Armor | machined edges', FRAME, .68,.32)
 panel = material('Armor | recessed panels', RECESS, .55,.40)
 rubber = material('Tracks | charcoal rubber', (.018,.023,.025), .12,.62)
@@ -165,7 +165,7 @@ def panel_details(x,y,z,w,h,group,front=False):
         for side in (-1,1):box('Deck seam',(x+side*w*.49,y,z+.029),(.035,h,.018),steel,group,0)
 
 # CLOSED VEHICLE: uninterrupted armored cab, capsule load and four axles.
-joint('Chassis',closed=(0,0,.81),opened=(0,0,.31),start=11,end=31)
+joint('Chassis',closed=(0,0,.81),opened=(0,0,.07),start=11,end=31)
 box('Ladder chassis',(0,0,0),(2.90,8.38,.44),steel,'Chassis',.08)
 box('Running floor',(0,0,.28),(3.12,8.16,.12),panel,'Chassis',.025)
 for s in (-1,1):
@@ -200,24 +200,6 @@ box('Engine cassette',(0,0,0),(2.92,1.12,1.02),armor,'Engine',.09)
 for s in (-1,1):
     box('Power pack inset',(s*1.475,0,0),(.045,.80,.62),black,'Engine',.02)
     for k in range(4):box('Power pack louvre',(s*1.50,0,(k-1.5)*.15),(.06,.74,.035),edge,'Engine',0)
-# Capsule halves pivot OUTWARD on real longitudinal lower hinges. Their skin
-# becomes the two inner roof petals; hinges travel with the shoulder rails.
-for s in (-1,1):
-    n=f'Container_{s}'
-    joint(n,closed=(s*1.45,.7,1.22),opened=(s*1.5,.7,1.63),turn=(0,s*math.pi/2,0),start=0,end=38)
-    for iy,(y0,y1) in enumerate(((-1.65,.10),(.13,1.62),(1.65,3.05))):
-        cross=[]
-        for k in range(11):
-            a=k*math.pi/20;cross.append((-s*(1.45-1.45*math.sin(a)),.30+1.48*math.cos(a)))
-        cross += [(x+s*.10,z-.10) for x,z in reversed(cross)]
-        rings=[[(x,y,z) for x,z in cross] for y in (y0,y1)]
-        loft('Capsule armor petal',rings,armor,n,.025)
-        for y in (y0+.08,y1-.08):
-            for k in range(10):
-                a=k*math.pi/20;b=(k+1)*math.pi/20
-                beam('Capsule strengthening hoop',(-s*(1.45-1.48*math.sin(a)),y,.30+1.51*math.cos(a)),(-s*(1.45-1.48*math.sin(b)),y,.30+1.51*math.cos(b)),.042,edge,n)
-    box('Capsule faction belt',(s*.035,.82,.65),(.045,4.1,.26),team,n,.018)
-    for y in (-.7,2.8):cylinder('Shell hinge',(0,y,.02),.16,.45,steel,n,'Y',16,0)
 # The foundation uses low-contrast graphite throughout: seams remain mechanical
 # joints without outlining every floor cassette as a bright white grid.
 # Six overlapping floor leaves slide along permanent telescopic chassis rails.
@@ -248,214 +230,25 @@ for s in (-1,1):
         cylinder('Hydraulic foot',(0,0,0),.37,.14,steel,n,vertices=12,rad=.02)
         cylinder('Chrome jack',(0,0,.26),.095,.50,edge,n,vertices=12,rad=0)
         cylinder('Jack housing',(0,0,.48),.17,.35,armor,n,vertices=12,rad=.015)
-# Four corner armor wings. Each is attached to an outer floor carriage. The
-# inclined armor is a rigid bent shell, with complete back faces and hinge pins.
-for sx in (-1,1):
-    for sy in (-1,1):
-        carrier=f'CornerRail_{sx}_{sy}'
-        joint(carrier,closed=(sx*1.45,sy*1.38,2.25),opened=(sx*6.12,sy*3.70,.43),start=6,end=36)
-        # Persistent telescopic connectors; three overlapping sections span the travel.
-        for j in range(3):
-            r=f'CornerLink_{sx}_{sy}_{j}'
-            joint(r,closed=(sx*.10,sy*1.38,.36+j*.055),opened=(sx*(1.25+j*1.78),sy*3.70,.21+j*.055),start=4+j*3,end=35)
-            box('Corner guide',(0,0,0),(2.6,.22,.18),steel,r,.02)
-        n=f'ArmorWing_{sx}_{sy}'
-        joint(n,carrier,rotation=(0,-sx*math.pi/2,0),turn=(0,0,0),start=25,end=55)
-        # Rounded load-bearing corner cells replace the previous armor wedges.
-        cylinder('Corner machine drum',(-sx*.84,0,1.42),1.04,2.76,armor,n,vertices=24,rad=.055)
-        for z in (.12,2.70):cylinder('Drum cast collar',(-sx*.84,0,z),1.11,.18,edge,n,vertices=24,rad=.025)
-        for k in range(12):
-            angle=k*math.tau/12
-            box('Drum cooling slot',(-sx*.84+1.055*math.cos(angle),1.055*math.sin(angle),1.3),(.075,.11,1.62),panel,n,.014,rotation=(0,0,angle))
-        for y in (-1.91,1.91):
-            box('Factory pier',(-sx*.3,y,1.40),(.48,.50,2.8),concrete,n,.05)
-            beam('Diagonal load brace',(-sx*.3,y,.20),(-sx*1.6,y,2.8),.10,steel,n)
-        for y in (-2.3,0,2.3):cylinder('Wing hinge',(0,y,.025),.14,.42,edge,n,'Y',16,0)
-        # A roof lip folds inward on a second real hinge. It covers wall seams.
-        roof=f'RoofWing_{sx}_{sy}'
-        joint(roof,n,closed=(-sx*1.94,0,3.08),rotation=(0,-sx*math.pi/2,0),turn=(0,0,0),start=45,end=66)
-        box('Shoulder roof lip',(-sx*.70,0,.05),(1.57,4.75,.16),panel,roof,.04)
-        for y in (-1.35,1.35):fan(-sx*.65,y,.17,.33,roof)
-# Front/rear wall cassettes rise from their own longitudinal guides.
-for sy in (-1,1):
-    for sx in (-1,1):
-        n=f'EndRail_{sx}_{sy}'
-        joint(n,closed=(sx*.14,sy*2.70,1.78),opened=(sx*3.05,sy*6.10,.39),start=9,end=37)
-        box('End wall runner',(0,-sy*1.2,-.12),(1.3,3.2,.20),steel,n,.025)
-        w=f'EndWall_{sx}_{sy}'
-        joint(w,n,rotation=(sy*math.pi/2,0,0),turn=(0,0,0),start=27,end=56)
-        for half in (-1,1):
-            leaf=f'EndLeaf_{sx}_{sy}_{half}'
-            joint(leaf,w,closed=(0,0,0),opened=(half*1.06,0,0),start=30,end=57)
-            rings=[]
-            for x in (-1.06,1.06):rings.append([(x,0,0),(x,0,1.0),(x,-sy*.20,3.13),(x,-sy*.45,3.13),(x,-sy*.28,.8),(x,-sy*.28,0)])
-            loft('End sloped bulkhead',rings,concrete,leaf,.045)
-            beam('End wall brace',(0,-sy*.06,.22),(0,-sy*1.19,2.99),.13,trim,leaf)
-            beam('End faction stripe',(0,-sy*.19,.52),(0,-sy*1.10,2.78),.065,edge,leaf)
-            if sy<0:
-                box('Flush access inset',(0,.28,1.5),(1.43,.10,.73),panel,leaf,.06,rotation=(-.50,0,0))
-                for zz in (1.32,1.50,1.68):box('Integrated intake slit',(0,.08+(zz-1)*.549-.064,zz),(1.09,.035,.07),black,leaf,.014,rotation=(-.50,0,0))
-# Central side wall closes the gap between the corner armor wings.
-for sx in (-1,1):
-    rail=f'SideBridgeRail_{sx}'
-    joint(rail,closed=(sx*1.45,0,2.25),opened=(sx*6.12,0,.43),start=8,end=38)
-    n=f'SideBridge_{sx}'
-    joint(n,rail,rotation=(0,-sx*math.pi/2,0),turn=(0,0,0),start=29,end=56)
-    profile=[(0,0),(-sx*.15,1.05),(-sx*1.70,3.05),(-sx*2.12,3.1),(-sx*.52,1.),(-sx*.42,0)]
-    loft('Central side armor', [[(x,y,z) for x,z in profile] for y in (-1.38,1.38)],concrete,n,.045)
-    for y in (-.70,.70):beam('Central armor ribs',(0,y,.20),(-sx*1.56,y,2.99),.13,trim,n)
-    cylinder('Auxiliary turbine',(sx*.06,0,.90),.58,.17,edge,n,'X',24,.02)
-    cylinder('Turbine dark inset',(sx*.16,0,.90),.46,.06,black,n,'X',24,0)
-    for j in range(5):box('Turbine louvre',(sx*.22,0,.90+(j-2)*.16),(.045,.77,.035),steel,n,0)
-# Apron middle telescopes lengthwise out of the original chassis.
+
+joint('CoreDeck',closed=(0,0,.44),opened=(0,0,.25),start=4,end=30)
+box('Central ground slab',(0,0,0),(2.72,8.20,.24),roofmat,'CoreDeck',.035)
 for sy in (-1,1):
     n=f'CenterApron_{sy}'
-    joint(n,closed=(0,sy*1.55,.28),opened=(0,sy*5.365,.12),start=12,end=43)
-    box('Center entry apron',(0,0,0),(2.75,3.12,.15),roofmat,n,.035)
-    panel_details(0,0,.09,2.30,2.5,n)
-# Central rising platform: short nested leaves provide an unbroken roof around
-# the column while the perimeter leaves lock over its outer edge.
-joint('RoofLift',closed=(0,0,.96),opened=(0,0,2.90),start=28,end=63)
-box('Core roof',(0,0,0),(2.7,9.80,.20),roofmat,'RoofLift',.05)
-for s in (-1,1):
-    for j in range(2):
-        n=f'RoofSlide_{s}_{j}'
-        joint(n,'RoofLift',closed=(s*.12,0,-.12-j*.06),opened=(s*(2.05+j*1.85),0,-.04-j*.06),start=36+j*3,end=65+j*3)
-        box('Sliding upper deck',(0,0,0),(2.15,9.80,.17),roofmat,n,.04)
-        for y in (-2.8,0,2.8):panel_details(0,y,.10,1.87,2.24,n)
-        for sy in (-1,1):box('Faction deck fascia',(0,sy*4.92,-.04),(1.66,.05,.19),edge,n,.018)
-# Cab becomes the entry mechanism; this gate unfolds in front of the tucked cab.
-joint('EntryRail',closed=(0,-2.90,.65),opened=(0,-6.24,.39),start=18,end=45)
-joint('EntryGate','EntryRail',rotation=(math.pi/2,0,0),turn=(0,0,0),start=37,end=61)
-box('Entry black recess',(0,0,.81),(1.45,.12,1.54),black,'EntryGate',.025)
-for sx in (-1,1):box('Door jamb',(sx*.85,-.05,.82),(.26,.35,1.64),trim,'EntryGate',.05)
-box('Entry lintel',(0,-.07,1.69),(1.94,.40,.23),trim,'EntryGate',.05)
-for x in (-.39,0,.39):box('Door reinforcement',(x,-.075,.80),(.09,.075,1.48),steel,'EntryGate',.01)
-box('Entry faction lamp',(0,-.29,1.70),(.77,.03,.08),edge,'EntryGate',.015)
-joint('EntryHood','EntryRail',closed=(0,2.4,1.85),opened=(0,0,1.57),rotation=(-math.pi/2,0,0),turn=(0,0,0),start=42,end=65)
-loft('Entry armored hood',[[(-1.04,y,z),(1.04,y,z),(1.04,y+.18,z),(-1.04,y+.18,z)] for y,z in ((0,.03),(1.57,.93))],concrete,'EntryHood',.035)
-box('Door upper fascia',(0,.06,.11),(1.68,.11,.20),edge,'EntryHood',.025)
-# Rear central service wall closes the back; it nests inside the front gate cassette.
-joint('RearCenterRail',closed=(0,2.65,1.8),opened=(0,5.58,.39),start=12,end=40)
-joint('RearCenterWall','RearCenterRail',rotation=(math.pi/2,0,0),turn=(0,0,0),start=30,end=60)
-loft('Rear central bulkhead',[[(-1.03,y,z),(1.03,y,z),(1.03,y-.18,z),(-1.03,y-.18,z)] for y,z in ((0,0),(-.08,1.0),(-1.25,3.13))],concrete,'RearCenterWall',.035)
-# TELESCOPIC COLUMN: hollow outer sleeve, nested lattice, head, yaw and boom.
-# All four children physically inherit the lift instead of separately flying up.
-joint('TowerSleeve',closed=(0,.15,1.02),opened=(-3.05,-.85,3.03),start=32,end=62)
-# The sleeve lies along the cargo capsule when packed, then rotates around its
-# permanent carriage before the mast extends. A vertical packed collar pierced
-# the curved skin even though it fit a rectangular vehicle bounding box.
-joint('SleeveArmor','TowerSleeve',closed=(0,.85,.51),opened=(0,0,0),rotation=(math.pi/2,0,0),turn=(0,0,0),start=26,end=61)
-hollow('Octagonal lift sleeve',1.36,1.16,1.65,concrete,'SleeveArmor',8)
-for z in (.06,1.59):
-    cylinder('Sleeve rim',(0,0,z),1.41,.17,trim,'SleeveArmor',vertices=8,rad=.04)
-for i in range(8):
-    a=(i+.5)*math.tau/8;x,y=1.30*math.cos(a),1.30*math.sin(a)
-    box('Sleeve faction inset',(x,y,.79),(.47,.05,1.13),team,'SleeveArmor',.015,rotation=(0,0,a-math.pi/2))
-    box('Sleeve corner rib',(1.34*math.cos(i*math.tau/8),1.34*math.sin(i*math.tau/8),.83),(.13,.13,1.46),edge,'SleeveArmor',.015)
-for j in range(2):
-    n=f'Mast_{j}';parent='TowerSleeve' if j==0 else 'Mast_0'
-    joint(n,parent,closed=(0,0,.08 if j else -.14),opened=(0,0,1.02),start=43+j*7,end=69+j*7)
-    rr=.93-j*.18
-    for x in (-rr,rr):
-        for y in (-rr,rr):box('Lift mast post',(x,y,.79),(.22,.22,1.66),edge,n,.03)
-    for z in (.05,1.53):
-        for s in (-1,1):
-            box('Mast crossrail',(s*rr,0,z),(.14,rr*2+.12,.13),steel,n,.012)
-            box('Mast crossrail',(0,s*rr,z),(rr*2+.12,.14,.13),steel,n,.012)
-    for sy in (-1,1):
-        box('Telescopic mast armored shroud',(0,sy*rr,.50),(rr*1.63,.17,.85),armor,n,.095)
-        box('Mast recessed central channel',(0,sy*(rr+.095),.53),(.24,.035,.57),panel,n,.018)
-    for sx in (-1,1):
-        cylinder('Exposed hydraulic lift',(sx*(rr-.24),0,.78),.105,1.24,trim,n,vertices=12,rad=.01)
-    cylinder('Central lift piston',(0,0,.70),.15,.94,steel,n,vertices=12,rad=0)
-joint('CraneHead','Mast_1',closed=(0,0,.35),opened=(0,0,1.15),start=56,end=80)
-loft('Counterweight machinery',[rect_ring(1.17,-.99,1.08,.20,.00),rect_ring(1.17,-.99,1.08,.20,.82),rect_ring(.98,-.82,.88,.20,1.04)],armor,'CraneHead',.055)
-for sx in (-1,1):
-    for y in (-.56,-.18,.20,.58):box('Head service vent',(sx*1.19,y,.44),(.04,.16,.49),black,'CraneHead',0)
-    box('Head faction panel',(sx*1.20,.0,.18),(.03,1.47,.13),edge,'CraneHead',.01)
-fan(.27,.2,1.08,.48,'CraneHead')
-# Boom stays attached throughout its yaw; distal segment telescopes from inside.
-joint('BoomYaw','CraneHead',closed=(0,0,.78),rotation=(0,0,-math.pi/2),turn=(0,0,math.pi/2),start=66,end=87)
-box('Boom swivel',(0,0,0),(1.05,1.20,.56),steel,'BoomYaw',.07)
-joint('BoomHinge','BoomYaw',closed=(-.34,0,.12),rotation=(0,0,0),turn=(0,.17,0),start=71,end=90)
-loft('Main box boom',[[(-3.5,-.34,-.16),(-3.5,.34,-.16),(.17,.50,-.24),(.17,-.50,-.24)],[(-3.5,-.34,.44),(-3.5,.34,.44),(.17,.50,.46),(.17,-.50,.46)]],armor,'BoomHinge',.04)
-for x in (-.9,-1.85,-2.8):
-    for s in (-1,1):box('Boom faction band',(x,s*.425,.13),(.24,.07,.48),edge,'BoomHinge',.015)
-joint('BoomExtension','BoomHinge',closed=(-1.34,0,.10),opened=(-3.05,0,.10),start=76,end=90)
-box('Telescopic crane tip',(-.40,0,.0),(2.58,.55,.40),panel,'BoomExtension',.045)
-box('Crane tip cap',(-1.71,0,0),(.18,.65,.51),edge,'BoomExtension',.04)
-box('Crane tip faction badge',(-1.82,0,0),(.04,.42,.30),edge,'BoomExtension',.01)
-cylinder('Cable pulley',(-1.42,0,.24),.17,.40,steel,'BoomExtension','Y',16,0)
-# A folded lifting hook lowers only after the boom has cleared the roof.
-joint('Hook','BoomExtension',closed=(-1.45,0,-.04),opened=(-1.45,0,-.70),rotation=(math.pi/2,0,0),turn=(0,0,0),start=84,end=90)
-beam('Hook cable',(0,0,0),(0,0,.9),.018,steel,'Hook')
-cylinder('Hook block',(0,0,-.05),.14,.22,yellow,'Hook',vertices=8,rad=0)
-beam('Hook bent lower',(0,0,-.15),(.12,0,-.30),.038,steel,'Hook')
-beam('Hook end',(.12,0,-.30),(.23,0,-.17),.038,steel,'Hook')
-
-# The low perimeter is a chassis plinth, leaving the vaulted production hall
-# to define the building silhouette. Static dimensions are baked into meshes.
-PLINTH_HEIGHT_RATIO=.80
-for group,objs in parts.items():
-    if group.startswith(('ArmorWing_','EndLeaf_','SideBridge_')) or group=='RearCenterWall':
-        for obj in objs:
-            transform=obj.matrix_world.copy()
-            for vertex in obj.data.vertices:
-                vertex.co=transform @ vertex.co
-                vertex.co.z*=PLINTH_HEIGHT_RATIO
-            obj.matrix_world=Matrix.Identity(4)
-            obj.data.update()
-for name,data in rig.items():
-    if name.startswith('RoofWing_'):
-        data['closed']=(data['closed'][0],data['closed'][1],3.08*PLINTH_HEIGHT_RATIO)
-        data['opened']=data['closed']
-
-# Separate architectural equipment module keeps the mechanical chassis rig small.
+    joint(n,closed=(0,sy*1.65,.45),opened=(0,sy*5.425,.24),start=10,end=40)
+    box('Central apron slab',(0,0,0),(2.72,3.0,.16),roofmat,n,.025)
 from types import SimpleNamespace
-sys.path.insert(0,str(Path(__file__).resolve().parent))
-from yard_equipment import build_yard_equipment
-facilities=build_yard_equipment(SimpleNamespace(
-    joint=joint,box=box,cylinder=cylinder,beam=beam,mesh=mesh,fan=fan,loft=loft,rect_ring=rect_ring,
-    material=material,weather=weather,
-    materials=SimpleNamespace(armor=armor,edge=edge,panel=panel,steel=steel,
-                              black=black,team=team,yellow=yellow)))
-
-# Independent work cycle uses the same rig at its deployed endpoint. The cargo
-# remains a solid attached assembly through the grip/carry/release choreography.
-from yard_work import build_work_equipment, work_pose
-work_facilities=build_work_equipment(SimpleNamespace(
-    joint=joint,box=box,cylinder=cylinder,beam=beam,mesh=mesh,fan=fan,loft=loft,rect_ring=rect_ring,
-    material=material,weather=weather,rig=rig,nodes=nodes,parts=parts,
+from yard_vault import build_yard,connect_roof_hinges
+helpers=SimpleNamespace(joint=joint,box=box,cylinder=cylinder,beam=beam,mesh=mesh,fan=fan,loft=loft,
+    rect_ring=rect_ring,material=material,weather=weather,rig=rig,nodes=nodes,parts=parts,
     remove_object=lambda obj:bpy.data.objects.remove(obj,do_unlink=True),
-    materials=SimpleNamespace(armor=armor,edge=edge,panel=panel,steel=steel,
-                              black=black,team=team,yellow=yellow)))
-
-# The main hall fills the foundation instead of sitting like a small shed.
-# Bake its 12% wider / 16% taller architecture into rigid meshes, then retune
-# only the packed hinge offsets; the model never grows via animated scale.
-hall_scale=Vector((1.12,1.06,1.16))
-def is_hall(name):
-    while name and name!='Hull':
-        if name=='Workshop':return True
-        name=rig[name]['parent']
-    return False
-for group,objs in parts.items():
-    if not is_hall(group):continue
-    for obj in objs:
-        transform=obj.matrix_world.copy()
-        for vertex in obj.data.vertices:
-            v=transform @ vertex.co
-            vertex.co=Vector(tuple(v[i]*hall_scale[i] for i in range(3)))
-        obj.matrix_world=Matrix.Identity(4);obj.data.update()
-for name,data in rig.items():
-    if name!='Workshop' and is_hall(name):
-        data['opened']=tuple(data['opened'][i]*hall_scale[i] for i in range(3))
-    if name.startswith('WorkshopSide_'):
-        data['closed']=(math.copysign(.30,data['closed'][0]),data['closed'][1],data['closed'][2])
-from yard_motion import configure, fraction
-configure(rig)
-
+    materials=SimpleNamespace(armor=armor,edge=edge,panel=panel,steel=steel,black=black,team=team,yellow=yellow,light=light))
+facilities=build_yard(helpers)
+connect_roof_hinges(helpers)
+from yard_work import build_work_equipment,work_pose
+work_facilities=build_work_equipment(helpers)
+from yard_motion import fraction
+for d in rig.values():d['motion']='glide'
 # Bake each joint as a rigid transform. No animated scale or mesh visibility.
 for group,objs in list(parts.items()):
     for o in objs:
@@ -502,7 +295,7 @@ bpy.ops.object.select_all(action='SELECT');bpy.context.view_layer.objects.active
 bpy.ops.export_scene.gltf(filepath=str(OUT/'mcv.glb'),export_format='GLB',use_selection=True,export_yup=True,export_animations=True,export_animation_mode='NLA_TRACKS',export_force_sampling=True,export_apply=True)
 from yard_clip_contract import normalize_yard_clips
 normalize_yard_clips(OUT/'mcv.glb')
-(OUT/'contract.json').write_text(json.dumps({'revision':8,'motion':'weighted staggered joints with hydraulic braking and restrained settling','hallRigidDimensionsScale':[1.12,1.06,1.16],'workClip':'Work','workSeconds':3.2,'workFacilities':work_facilities,'facilities':facilities,'plinthHeightMetres':2.90,'design':'vaulted production hall with integrated power and control modules','clip':'Deploy','authoringSeconds':3,'runtimeSeconds':.8,'worldUnitsPerMetre':20,'modelScale':1.98,'mobileScale':.8,'packedRearMetres':5,'footprint':[5,5],'groundBoundsMetres':[-6.94,-6.925,6.94,6.925],'heading':'+Z','up':'+Y','constantScale':True,'settledYard':'cached exact Deploy endpoint','rig':rig,'assembly':'rigid joints with nested hidden cassettes'},indent=2))
+(OUT/'contract.json').write_text(json.dumps({'revision':9,'motion':'connected wall and roof hinges with overlapping eased mechanical phases','workClip':'Work','workSeconds':3.2,'workFacilities':work_facilities,'facilities':facilities,'plinthHeightMetres':.40,'design':'asymmetric ground-level barrel hall, lattice crane and open rail apron','clip':'Deploy','authoringSeconds':3,'runtimeSeconds':.8,'worldUnitsPerMetre':20,'modelScale':1.98,'mobileScale':.8,'packedRearMetres':5,'footprint':[5,5],'groundBoundsMetres':[-6.94,-6.925,6.94,6.925],'heading':'+Z','up':'+Y','constantScale':True,'settledYard':'cached exact Deploy endpoint','rig':rig,'assembly':'completed architecture authored first; reverse nested roof petals, wall leaves, mast and ground cassettes'},indent=2))
 if '--asset-only' in sys.argv:raise SystemExit(0)
 # The editable .blend opens on Deploy. Export above includes both named NLA
 # clips; muting Work here only selects the authoring/review view.

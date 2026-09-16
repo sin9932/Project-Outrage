@@ -1,11 +1,6 @@
 {
-  "revision": 8,
-  "motion": "weighted staggered joints with hydraulic braking and restrained settling",
-  "hallRigidDimensionsScale": [
-    1.12,
-    1.06,
-    1.16
-  ],
+  "revision": 9,
+  "motion": "connected wall and roof hinges with overlapping eased mechanical phases",
   "workClip": "Work",
   "workSeconds": 3.2,
   "workFacilities": {
@@ -27,31 +22,36 @@
       0.75
     ],
     "pickup": [
-      -0.65,
-      -5.15,
-      3.545
+      -1.5,
+      -4.65,
+      0.84
     ],
     "warehouseReceivingPoint": [
-      2.05,
-      -2.1,
-      3.545
+      2.65,
+      -2.6,
+      0.84
     ],
     "sequence": "approach, lower, grip, hoist, slew, set down, conveyor intake, return",
     "reset": "occluded chassis replenishment lift",
     "animatedScale": false
   },
-  "facilities": [
-    "Workshop",
-    "ControlCabin",
-    "UtilityPlant",
-    "RadarDish",
-    "MaterialsPallet",
-    "BeamRack",
-    "ServiceDrums",
-    "WorklightMast_-1"
-  ],
-  "plinthHeightMetres": 2.9,
-  "design": "vaulted production hall with integrated power and control modules",
+  "facilities": {
+    "layout": "ground-level barrel hall on right, low crane on left, open rail apron and rear cooling fins",
+    "hallCentre": [
+      2.65,
+      1.35
+    ],
+    "hallRoofHeight": 5.45,
+    "roofPetals": 16,
+    "plinthHeight": 0.4,
+    "craneBase": [
+      -3.7,
+      -1.8,
+      4.6
+    ]
+  },
+  "plinthHeightMetres": 0.4,
+  "design": "asymmetric ground-level barrel hall, lattice crane and open rail apron",
   "clip": "Deploy",
   "authoringSeconds": 3,
   "runtimeSeconds": 0.8,
@@ -110,7 +110,7 @@
       "opened": [
         0,
         0,
-        0.31
+        0.07
       ],
       "rotation": [
         0,
@@ -386,58 +386,6 @@
       "end": 32,
       "motion": "glide"
     },
-    "Container_-1": {
-      "parent": "Hull",
-      "closed": [
-        -1.45,
-        0.7,
-        1.22
-      ],
-      "opened": [
-        -1.5,
-        0.7,
-        1.63
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        -1.5707963267948966,
-        0
-      ],
-      "start": 0,
-      "end": 38,
-      "motion": "glide"
-    },
-    "Container_1": {
-      "parent": "Hull",
-      "closed": [
-        1.45,
-        0.7,
-        1.22
-      ],
-      "opened": [
-        1.5,
-        0.7,
-        1.63
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        1.5707963267948966,
-        0
-      ],
-      "start": 0,
-      "end": 38,
-      "motion": "glide"
-    },
     "Deck_-1_0": {
       "parent": "Hull",
       "closed": [
@@ -460,9 +408,9 @@
         0,
         0
       ],
-      "start": 1,
-      "end": 38,
-      "motion": "hydraulic"
+      "start": 3,
+      "end": 28,
+      "motion": "glide"
     },
     "Deck_-1_1": {
       "parent": "Deck_-1_0",
@@ -486,9 +434,9 @@
         0,
         0
       ],
-      "start": 4,
-      "end": 42,
-      "motion": "hydraulic"
+      "start": 6,
+      "end": 32,
+      "motion": "glide"
     },
     "Deck_-1_2": {
       "parent": "Deck_-1_1",
@@ -512,9 +460,9 @@
         0,
         0
       ],
-      "start": 7,
-      "end": 46,
-      "motion": "hydraulic"
+      "start": 9,
+      "end": 36,
+      "motion": "glide"
     },
     "Apron_-1_0_-1": {
       "parent": "Deck_-1_0",
@@ -538,9 +486,9 @@
         0,
         0
       ],
-      "start": 15,
-      "end": 50,
-      "motion": "hydraulic"
+      "start": 17,
+      "end": 43,
+      "motion": "glide"
     },
     "Apron_-1_0_1": {
       "parent": "Deck_-1_0",
@@ -564,9 +512,9 @@
         0,
         0
       ],
-      "start": 15,
-      "end": 50,
-      "motion": "hydraulic"
+      "start": 17,
+      "end": 43,
+      "motion": "glide"
     },
     "Apron_-1_1_-1": {
       "parent": "Deck_-1_1",
@@ -590,9 +538,9 @@
         0,
         0
       ],
-      "start": 15,
-      "end": 50,
-      "motion": "hydraulic"
+      "start": 17,
+      "end": 43,
+      "motion": "glide"
     },
     "Apron_-1_1_1": {
       "parent": "Deck_-1_1",
@@ -616,9 +564,9 @@
         0,
         0
       ],
-      "start": 15,
-      "end": 50,
-      "motion": "hydraulic"
+      "start": 17,
+      "end": 43,
+      "motion": "glide"
     },
     "Apron_-1_2_-1": {
       "parent": "Deck_-1_2",
@@ -642,9 +590,9 @@
         0,
         0
       ],
-      "start": 15,
-      "end": 50,
-      "motion": "hydraulic"
+      "start": 17,
+      "end": 43,
+      "motion": "glide"
     },
     "Apron_-1_2_1": {
       "parent": "Deck_-1_2",
@@ -668,9 +616,9 @@
         0,
         0
       ],
-      "start": 15,
-      "end": 50,
-      "motion": "hydraulic"
+      "start": 17,
+      "end": 43,
+      "motion": "glide"
     },
     "Jack_-1_-1": {
       "parent": "Deck_-1_2",
@@ -746,9 +694,9 @@
         0,
         0
       ],
-      "start": 1,
-      "end": 38,
-      "motion": "hydraulic"
+      "start": 3,
+      "end": 28,
+      "motion": "glide"
     },
     "Deck_1_1": {
       "parent": "Deck_1_0",
@@ -772,9 +720,9 @@
         0,
         0
       ],
-      "start": 4,
-      "end": 42,
-      "motion": "hydraulic"
+      "start": 6,
+      "end": 32,
+      "motion": "glide"
     },
     "Deck_1_2": {
       "parent": "Deck_1_1",
@@ -798,9 +746,9 @@
         0,
         0
       ],
-      "start": 7,
-      "end": 46,
-      "motion": "hydraulic"
+      "start": 9,
+      "end": 36,
+      "motion": "glide"
     },
     "Apron_1_0_-1": {
       "parent": "Deck_1_0",
@@ -824,9 +772,9 @@
         0,
         0
       ],
-      "start": 15,
-      "end": 50,
-      "motion": "hydraulic"
+      "start": 17,
+      "end": 43,
+      "motion": "glide"
     },
     "Apron_1_0_1": {
       "parent": "Deck_1_0",
@@ -850,9 +798,9 @@
         0,
         0
       ],
-      "start": 15,
-      "end": 50,
-      "motion": "hydraulic"
+      "start": 17,
+      "end": 43,
+      "motion": "glide"
     },
     "Apron_1_1_-1": {
       "parent": "Deck_1_1",
@@ -876,9 +824,9 @@
         0,
         0
       ],
-      "start": 15,
-      "end": 50,
-      "motion": "hydraulic"
+      "start": 17,
+      "end": 43,
+      "motion": "glide"
     },
     "Apron_1_1_1": {
       "parent": "Deck_1_1",
@@ -902,9 +850,9 @@
         0,
         0
       ],
-      "start": 15,
-      "end": 50,
-      "motion": "hydraulic"
+      "start": 17,
+      "end": 43,
+      "motion": "glide"
     },
     "Apron_1_2_-1": {
       "parent": "Deck_1_2",
@@ -928,9 +876,9 @@
         0,
         0
       ],
-      "start": 15,
-      "end": 50,
-      "motion": "hydraulic"
+      "start": 17,
+      "end": 43,
+      "motion": "glide"
     },
     "Apron_1_2_1": {
       "parent": "Deck_1_2",
@@ -954,9 +902,9 @@
         0,
         0
       ],
-      "start": 15,
-      "end": 50,
-      "motion": "hydraulic"
+      "start": 17,
+      "end": 43,
+      "motion": "glide"
     },
     "Jack_1_-1": {
       "parent": "Deck_1_2",
@@ -1010,17 +958,17 @@
       "end": 32,
       "motion": "glide"
     },
-    "CornerRail_-1_-1": {
+    "CoreDeck": {
       "parent": "Hull",
       "closed": [
-        -1.45,
-        -1.38,
-        2.25
+        0,
+        0,
+        0.44
       ],
       "opened": [
-        -6.12,
-        -3.7,
-        0.43
+        0,
+        0,
+        0.25
       ],
       "rotation": [
         0,
@@ -1033,1138 +981,20 @@
         0
       ],
       "start": 4,
-      "end": 46,
-      "motion": "hydraulic"
-    },
-    "CornerLink_-1_-1_0": {
-      "parent": "Hull",
-      "closed": [
-        -0.1,
-        -1.38,
-        0.36
-      ],
-      "opened": [
-        -1.25,
-        -3.7,
-        0.21
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 2,
-      "end": 45,
-      "motion": "hydraulic"
-    },
-    "CornerLink_-1_-1_1": {
-      "parent": "Hull",
-      "closed": [
-        -0.1,
-        -1.38,
-        0.415
-      ],
-      "opened": [
-        -3.0300000000000002,
-        -3.7,
-        0.265
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 5,
-      "end": 45,
-      "motion": "hydraulic"
-    },
-    "CornerLink_-1_-1_2": {
-      "parent": "Hull",
-      "closed": [
-        -0.1,
-        -1.38,
-        0.47
-      ],
-      "opened": [
-        -4.8100000000000005,
-        -3.7,
-        0.32
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 8,
-      "end": 45,
-      "motion": "hydraulic"
-    },
-    "ArmorWing_-1_-1": {
-      "parent": "CornerRail_-1_-1",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        0,
-        0,
-        0
-      ],
-      "rotation": [
-        0,
-        1.5707963267948966,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 19,
-      "end": 65,
-      "motion": "hydraulic"
-    },
-    "RoofWing_-1_-1": {
-      "parent": "ArmorWing_-1_-1",
-      "closed": [
-        1.94,
-        0,
-        2.4640000000000004
-      ],
-      "opened": [
-        1.94,
-        0,
-        2.4640000000000004
-      ],
-      "rotation": [
-        0,
-        1.5707963267948966,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 39,
-      "end": 75,
-      "motion": "hydraulic"
-    },
-    "CornerRail_-1_1": {
-      "parent": "Hull",
-      "closed": [
-        -1.45,
-        1.38,
-        2.25
-      ],
-      "opened": [
-        -6.12,
-        3.7,
-        0.43
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 4,
-      "end": 46,
-      "motion": "hydraulic"
-    },
-    "CornerLink_-1_1_0": {
-      "parent": "Hull",
-      "closed": [
-        -0.1,
-        1.38,
-        0.36
-      ],
-      "opened": [
-        -1.25,
-        3.7,
-        0.21
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 2,
-      "end": 45,
-      "motion": "hydraulic"
-    },
-    "CornerLink_-1_1_1": {
-      "parent": "Hull",
-      "closed": [
-        -0.1,
-        1.38,
-        0.415
-      ],
-      "opened": [
-        -3.0300000000000002,
-        3.7,
-        0.265
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 5,
-      "end": 45,
-      "motion": "hydraulic"
-    },
-    "CornerLink_-1_1_2": {
-      "parent": "Hull",
-      "closed": [
-        -0.1,
-        1.38,
-        0.47
-      ],
-      "opened": [
-        -4.8100000000000005,
-        3.7,
-        0.32
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 8,
-      "end": 45,
-      "motion": "hydraulic"
-    },
-    "ArmorWing_-1_1": {
-      "parent": "CornerRail_-1_1",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        0,
-        0,
-        0
-      ],
-      "rotation": [
-        0,
-        1.5707963267948966,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 19,
-      "end": 65,
-      "motion": "hydraulic"
-    },
-    "RoofWing_-1_1": {
-      "parent": "ArmorWing_-1_1",
-      "closed": [
-        1.94,
-        0,
-        2.4640000000000004
-      ],
-      "opened": [
-        1.94,
-        0,
-        2.4640000000000004
-      ],
-      "rotation": [
-        0,
-        1.5707963267948966,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 39,
-      "end": 75,
-      "motion": "hydraulic"
-    },
-    "CornerRail_1_-1": {
-      "parent": "Hull",
-      "closed": [
-        1.45,
-        -1.38,
-        2.25
-      ],
-      "opened": [
-        6.12,
-        -3.7,
-        0.43
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 4,
-      "end": 46,
-      "motion": "hydraulic"
-    },
-    "CornerLink_1_-1_0": {
-      "parent": "Hull",
-      "closed": [
-        0.1,
-        -1.38,
-        0.36
-      ],
-      "opened": [
-        1.25,
-        -3.7,
-        0.21
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 2,
-      "end": 45,
-      "motion": "hydraulic"
-    },
-    "CornerLink_1_-1_1": {
-      "parent": "Hull",
-      "closed": [
-        0.1,
-        -1.38,
-        0.415
-      ],
-      "opened": [
-        3.0300000000000002,
-        -3.7,
-        0.265
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 5,
-      "end": 45,
-      "motion": "hydraulic"
-    },
-    "CornerLink_1_-1_2": {
-      "parent": "Hull",
-      "closed": [
-        0.1,
-        -1.38,
-        0.47
-      ],
-      "opened": [
-        4.8100000000000005,
-        -3.7,
-        0.32
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 8,
-      "end": 45,
-      "motion": "hydraulic"
-    },
-    "ArmorWing_1_-1": {
-      "parent": "CornerRail_1_-1",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        0,
-        0,
-        0
-      ],
-      "rotation": [
-        0,
-        -1.5707963267948966,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 19,
-      "end": 65,
-      "motion": "hydraulic"
-    },
-    "RoofWing_1_-1": {
-      "parent": "ArmorWing_1_-1",
-      "closed": [
-        -1.94,
-        0,
-        2.4640000000000004
-      ],
-      "opened": [
-        -1.94,
-        0,
-        2.4640000000000004
-      ],
-      "rotation": [
-        0,
-        -1.5707963267948966,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 39,
-      "end": 75,
-      "motion": "hydraulic"
-    },
-    "CornerRail_1_1": {
-      "parent": "Hull",
-      "closed": [
-        1.45,
-        1.38,
-        2.25
-      ],
-      "opened": [
-        6.12,
-        3.7,
-        0.43
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 4,
-      "end": 46,
-      "motion": "hydraulic"
-    },
-    "CornerLink_1_1_0": {
-      "parent": "Hull",
-      "closed": [
-        0.1,
-        1.38,
-        0.36
-      ],
-      "opened": [
-        1.25,
-        3.7,
-        0.21
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 2,
-      "end": 45,
-      "motion": "hydraulic"
-    },
-    "CornerLink_1_1_1": {
-      "parent": "Hull",
-      "closed": [
-        0.1,
-        1.38,
-        0.415
-      ],
-      "opened": [
-        3.0300000000000002,
-        3.7,
-        0.265
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 5,
-      "end": 45,
-      "motion": "hydraulic"
-    },
-    "CornerLink_1_1_2": {
-      "parent": "Hull",
-      "closed": [
-        0.1,
-        1.38,
-        0.47
-      ],
-      "opened": [
-        4.8100000000000005,
-        3.7,
-        0.32
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 8,
-      "end": 45,
-      "motion": "hydraulic"
-    },
-    "ArmorWing_1_1": {
-      "parent": "CornerRail_1_1",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        0,
-        0,
-        0
-      ],
-      "rotation": [
-        0,
-        -1.5707963267948966,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 19,
-      "end": 65,
-      "motion": "hydraulic"
-    },
-    "RoofWing_1_1": {
-      "parent": "ArmorWing_1_1",
-      "closed": [
-        -1.94,
-        0,
-        2.4640000000000004
-      ],
-      "opened": [
-        -1.94,
-        0,
-        2.4640000000000004
-      ],
-      "rotation": [
-        0,
-        -1.5707963267948966,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 39,
-      "end": 75,
-      "motion": "hydraulic"
-    },
-    "EndRail_-1_-1": {
-      "parent": "Hull",
-      "closed": [
-        -0.14,
-        -2.7,
-        1.78
-      ],
-      "opened": [
-        -3.05,
-        -6.1,
-        0.39
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 9,
-      "end": 37,
+      "end": 30,
       "motion": "glide"
-    },
-    "EndWall_-1_-1": {
-      "parent": "EndRail_-1_-1",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        0,
-        0,
-        0
-      ],
-      "rotation": [
-        -1.5707963267948966,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 21,
-      "end": 66,
-      "motion": "hydraulic"
-    },
-    "EndLeaf_-1_-1_-1": {
-      "parent": "EndWall_-1_-1",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        -1.06,
-        0,
-        0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 24,
-      "end": 67,
-      "motion": "hydraulic"
-    },
-    "EndLeaf_-1_-1_1": {
-      "parent": "EndWall_-1_-1",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        1.06,
-        0,
-        0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 24,
-      "end": 67,
-      "motion": "hydraulic"
-    },
-    "EndRail_1_-1": {
-      "parent": "Hull",
-      "closed": [
-        0.14,
-        -2.7,
-        1.78
-      ],
-      "opened": [
-        3.05,
-        -6.1,
-        0.39
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 9,
-      "end": 37,
-      "motion": "glide"
-    },
-    "EndWall_1_-1": {
-      "parent": "EndRail_1_-1",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        0,
-        0,
-        0
-      ],
-      "rotation": [
-        -1.5707963267948966,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 21,
-      "end": 66,
-      "motion": "hydraulic"
-    },
-    "EndLeaf_1_-1_-1": {
-      "parent": "EndWall_1_-1",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        -1.06,
-        0,
-        0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 24,
-      "end": 67,
-      "motion": "hydraulic"
-    },
-    "EndLeaf_1_-1_1": {
-      "parent": "EndWall_1_-1",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        1.06,
-        0,
-        0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 24,
-      "end": 67,
-      "motion": "hydraulic"
-    },
-    "EndRail_-1_1": {
-      "parent": "Hull",
-      "closed": [
-        -0.14,
-        2.7,
-        1.78
-      ],
-      "opened": [
-        -3.05,
-        6.1,
-        0.39
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 9,
-      "end": 37,
-      "motion": "glide"
-    },
-    "EndWall_-1_1": {
-      "parent": "EndRail_-1_1",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        0,
-        0,
-        0
-      ],
-      "rotation": [
-        1.5707963267948966,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 21,
-      "end": 66,
-      "motion": "hydraulic"
-    },
-    "EndLeaf_-1_1_-1": {
-      "parent": "EndWall_-1_1",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        -1.06,
-        0,
-        0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 24,
-      "end": 67,
-      "motion": "hydraulic"
-    },
-    "EndLeaf_-1_1_1": {
-      "parent": "EndWall_-1_1",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        1.06,
-        0,
-        0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 24,
-      "end": 67,
-      "motion": "hydraulic"
-    },
-    "EndRail_1_1": {
-      "parent": "Hull",
-      "closed": [
-        0.14,
-        2.7,
-        1.78
-      ],
-      "opened": [
-        3.05,
-        6.1,
-        0.39
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 9,
-      "end": 37,
-      "motion": "glide"
-    },
-    "EndWall_1_1": {
-      "parent": "EndRail_1_1",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        0,
-        0,
-        0
-      ],
-      "rotation": [
-        1.5707963267948966,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 21,
-      "end": 66,
-      "motion": "hydraulic"
-    },
-    "EndLeaf_1_1_-1": {
-      "parent": "EndWall_1_1",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        -1.06,
-        0,
-        0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 24,
-      "end": 67,
-      "motion": "hydraulic"
-    },
-    "EndLeaf_1_1_1": {
-      "parent": "EndWall_1_1",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        1.06,
-        0,
-        0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 24,
-      "end": 67,
-      "motion": "hydraulic"
-    },
-    "SideBridgeRail_-1": {
-      "parent": "Hull",
-      "closed": [
-        -1.45,
-        0,
-        2.25
-      ],
-      "opened": [
-        -6.12,
-        0,
-        0.43
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 8,
-      "end": 38,
-      "motion": "glide"
-    },
-    "SideBridge_-1": {
-      "parent": "SideBridgeRail_-1",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        0,
-        0,
-        0
-      ],
-      "rotation": [
-        0,
-        1.5707963267948966,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 23,
-      "end": 66,
-      "motion": "hydraulic"
-    },
-    "SideBridgeRail_1": {
-      "parent": "Hull",
-      "closed": [
-        1.45,
-        0,
-        2.25
-      ],
-      "opened": [
-        6.12,
-        0,
-        0.43
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 8,
-      "end": 38,
-      "motion": "glide"
-    },
-    "SideBridge_1": {
-      "parent": "SideBridgeRail_1",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        0,
-        0,
-        0
-      ],
-      "rotation": [
-        0,
-        -1.5707963267948966,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 23,
-      "end": 66,
-      "motion": "hydraulic"
     },
     "CenterApron_-1": {
       "parent": "Hull",
       "closed": [
         0,
-        -1.55,
-        0.28
+        -1.65,
+        0.45
       ],
       "opened": [
         0,
-        -5.365,
-        0.12
+        -5.425,
+        0.24
       ],
       "rotation": [
         0,
@@ -2177,20 +1007,20 @@
         0
       ],
       "start": 10,
-      "end": 50,
-      "motion": "hydraulic"
+      "end": 40,
+      "motion": "glide"
     },
     "CenterApron_1": {
       "parent": "Hull",
       "closed": [
         0,
-        1.55,
-        0.28
+        1.65,
+        0.45
       ],
       "opened": [
         0,
-        5.365,
-        0.12
+        5.425,
+        0.24
       ],
       "rotation": [
         0,
@@ -2203,257 +1033,23 @@
         0
       ],
       "start": 10,
-      "end": 50,
-      "motion": "hydraulic"
-    },
-    "RoofLift": {
-      "parent": "Hull",
-      "closed": [
-        0,
-        0,
-        0.96
-      ],
-      "opened": [
-        0,
-        0,
-        2.9
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 21,
-      "end": 68,
-      "motion": "hydraulic"
-    },
-    "RoofSlide_-1_0": {
-      "parent": "RoofLift",
-      "closed": [
-        -0.12,
-        0,
-        -0.12
-      ],
-      "opened": [
-        -2.05,
-        0,
-        -0.04
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 36,
-      "end": 65,
-      "motion": "glide"
-    },
-    "RoofSlide_-1_1": {
-      "parent": "RoofLift",
-      "closed": [
-        -0.12,
-        0,
-        -0.18
-      ],
-      "opened": [
-        -3.9,
-        0,
-        -0.1
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 39,
-      "end": 68,
-      "motion": "glide"
-    },
-    "RoofSlide_1_0": {
-      "parent": "RoofLift",
-      "closed": [
-        0.12,
-        0,
-        -0.12
-      ],
-      "opened": [
-        2.05,
-        0,
-        -0.04
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 36,
-      "end": 65,
-      "motion": "glide"
-    },
-    "RoofSlide_1_1": {
-      "parent": "RoofLift",
-      "closed": [
-        0.12,
-        0,
-        -0.18
-      ],
-      "opened": [
-        3.9,
-        0,
-        -0.1
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 39,
-      "end": 68,
-      "motion": "glide"
-    },
-    "EntryRail": {
-      "parent": "Hull",
-      "closed": [
-        0,
-        -2.9,
-        0.65
-      ],
-      "opened": [
-        0,
-        -6.24,
-        0.39
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 18,
-      "end": 45,
-      "motion": "glide"
-    },
-    "EntryGate": {
-      "parent": "EntryRail",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        0,
-        0,
-        0
-      ],
-      "rotation": [
-        1.5707963267948966,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 37,
-      "end": 61,
-      "motion": "glide"
-    },
-    "EntryHood": {
-      "parent": "EntryRail",
-      "closed": [
-        0,
-        2.4,
-        1.85
-      ],
-      "opened": [
-        0,
-        0,
-        1.57
-      ],
-      "rotation": [
-        -1.5707963267948966,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 42,
-      "end": 65,
-      "motion": "glide"
-    },
-    "RearCenterRail": {
-      "parent": "Hull",
-      "closed": [
-        0,
-        2.65,
-        1.8
-      ],
-      "opened": [
-        0,
-        5.58,
-        0.39
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 12,
       "end": 40,
       "motion": "glide"
     },
-    "RearCenterWall": {
-      "parent": "RearCenterRail",
+    "Container_-1": {
+      "parent": "Hull",
       "closed": [
-        0,
-        0,
-        0
+        -1.49,
+        0.7,
+        1.68
       ],
       "opened": [
-        0,
-        0,
-        0
+        -0.43000000000000016,
+        1.35,
+        0.98
       ],
       "rotation": [
-        1.5707963267948966,
+        0,
         0,
         0
       ],
@@ -2462,21 +1058,47 @@
         0,
         0
       ],
-      "start": 30,
-      "end": 60,
+      "start": 20,
+      "end": 52,
       "motion": "glide"
     },
-    "TowerSleeve": {
+    "Container_1": {
+      "parent": "Hull",
+      "closed": [
+        1.49,
+        0.7,
+        1.68
+      ],
+      "opened": [
+        5.73,
+        1.35,
+        0.98
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 20,
+      "end": 52,
+      "motion": "glide"
+    },
+    "Workshop": {
       "parent": "Hull",
       "closed": [
         0,
-        0.15,
-        1.02
+        0,
+        0
       ],
       "opened": [
-        -3.05,
-        -0.85,
-        3.03
+        0,
+        0,
+        0
       ],
       "rotation": [
         0,
@@ -2488,16 +1110,16 @@
         0,
         0
       ],
-      "start": 22,
-      "end": 67,
-      "motion": "hydraulic"
+      "start": 0,
+      "end": 90,
+      "motion": "glide"
     },
-    "SleeveArmor": {
-      "parent": "TowerSleeve",
+    "HallWall_-1_0": {
+      "parent": "HallSled_-1_0",
       "closed": [
         0,
-        0.85,
-        0.51
+        0,
+        0
       ],
       "opened": [
         0,
@@ -2505,8 +1127,8 @@
         0
       ],
       "rotation": [
-        1.5707963267948966,
         0,
+        -1.5707963267948966,
         0
       ],
       "turn": [
@@ -2514,25 +1136,649 @@
         0,
         0
       ],
-      "start": 26,
+      "start": 40,
+      "end": 64,
+      "motion": "glide"
+    },
+    "HallWall_1_0": {
+      "parent": "HallSled_1_0",
+      "closed": [
+        0,
+        0,
+        0
+      ],
+      "opened": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 40,
+      "end": 64,
+      "motion": "glide"
+    },
+    "VaultPetal_0_0": {
+      "parent": "HallWall_-1_0",
+      "closed": [
+        0.029999999999999805,
+        0.0,
+        2.58
+      ],
+      "opened": [
+        0.029999999999999805,
+        0.0,
+        2.58
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 56,
+      "end": 78,
+      "motion": "glide"
+    },
+    "VaultPetal_0_1": {
+      "parent": "VaultPetal_0_0",
+      "closed": [
+        0.8786796564403576,
+        0.0,
+        1.7677669529663689
+      ],
+      "opened": [
+        0.8786796564403576,
+        0.0,
+        1.7677669529663689
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 67,
+      "end": 90,
+      "motion": "glide"
+    },
+    "VaultPetal_0_2": {
+      "parent": "VaultPetal_0_3",
+      "closed": [
+        -0.8786796564403581,
+        0.0,
+        1.7677669529663689
+      ],
+      "opened": [
+        -0.8786796564403581,
+        0.0,
+        1.7677669529663689
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 67,
+      "end": 90,
+      "motion": "glide"
+    },
+    "VaultPetal_0_3": {
+      "parent": "HallWall_1_0",
+      "closed": [
+        -0.02999999999999936,
+        0.0,
+        2.58
+      ],
+      "opened": [
+        -0.02999999999999936,
+        0.0,
+        2.58
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 56,
+      "end": 78,
+      "motion": "glide"
+    },
+    "HallWall_-1_1": {
+      "parent": "HallSled_-1_1",
+      "closed": [
+        0,
+        0,
+        0
+      ],
+      "opened": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 40,
+      "end": 64,
+      "motion": "glide"
+    },
+    "HallWall_1_1": {
+      "parent": "HallSled_1_1",
+      "closed": [
+        0,
+        0,
+        0
+      ],
+      "opened": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 40,
+      "end": 64,
+      "motion": "glide"
+    },
+    "VaultPetal_1_0": {
+      "parent": "HallWall_-1_1",
+      "closed": [
+        0.029999999999999805,
+        0.0,
+        2.58
+      ],
+      "opened": [
+        0.029999999999999805,
+        0.0,
+        2.58
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 56,
+      "end": 78,
+      "motion": "glide"
+    },
+    "VaultPetal_1_1": {
+      "parent": "VaultPetal_1_0",
+      "closed": [
+        0.8786796564403576,
+        0.0,
+        1.7677669529663689
+      ],
+      "opened": [
+        0.8786796564403576,
+        0.0,
+        1.7677669529663689
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 67,
+      "end": 90,
+      "motion": "glide"
+    },
+    "VaultPetal_1_2": {
+      "parent": "VaultPetal_1_3",
+      "closed": [
+        -0.8786796564403581,
+        0.0,
+        1.7677669529663689
+      ],
+      "opened": [
+        -0.8786796564403581,
+        0.0,
+        1.7677669529663689
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 67,
+      "end": 90,
+      "motion": "glide"
+    },
+    "VaultPetal_1_3": {
+      "parent": "HallWall_1_1",
+      "closed": [
+        -0.02999999999999936,
+        0.0,
+        2.58
+      ],
+      "opened": [
+        -0.02999999999999936,
+        0.0,
+        2.58
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 56,
+      "end": 78,
+      "motion": "glide"
+    },
+    "HallWall_-1_2": {
+      "parent": "HallSled_-1_2",
+      "closed": [
+        0,
+        0,
+        0
+      ],
+      "opened": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 40,
+      "end": 64,
+      "motion": "glide"
+    },
+    "HallWall_1_2": {
+      "parent": "HallSled_1_2",
+      "closed": [
+        0,
+        0,
+        0
+      ],
+      "opened": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 40,
+      "end": 64,
+      "motion": "glide"
+    },
+    "VaultPetal_2_0": {
+      "parent": "HallWall_-1_2",
+      "closed": [
+        0.029999999999999805,
+        0.0,
+        2.58
+      ],
+      "opened": [
+        0.029999999999999805,
+        0.0,
+        2.58
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 56,
+      "end": 78,
+      "motion": "glide"
+    },
+    "VaultPetal_2_1": {
+      "parent": "VaultPetal_2_0",
+      "closed": [
+        0.8786796564403576,
+        0.0,
+        1.7677669529663689
+      ],
+      "opened": [
+        0.8786796564403576,
+        0.0,
+        1.7677669529663689
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 67,
+      "end": 90,
+      "motion": "glide"
+    },
+    "VaultPetal_2_2": {
+      "parent": "VaultPetal_2_3",
+      "closed": [
+        -0.8786796564403581,
+        0.0,
+        1.7677669529663689
+      ],
+      "opened": [
+        -0.8786796564403581,
+        0.0,
+        1.7677669529663689
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 67,
+      "end": 90,
+      "motion": "glide"
+    },
+    "VaultPetal_2_3": {
+      "parent": "HallWall_1_2",
+      "closed": [
+        -0.02999999999999936,
+        0.0,
+        2.58
+      ],
+      "opened": [
+        -0.02999999999999936,
+        0.0,
+        2.58
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 56,
+      "end": 78,
+      "motion": "glide"
+    },
+    "HallWall_-1_3": {
+      "parent": "HallSled_-1_3",
+      "closed": [
+        0,
+        0,
+        0
+      ],
+      "opened": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 40,
+      "end": 64,
+      "motion": "glide"
+    },
+    "HallWall_1_3": {
+      "parent": "HallSled_1_3",
+      "closed": [
+        0,
+        0,
+        0
+      ],
+      "opened": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 40,
+      "end": 64,
+      "motion": "glide"
+    },
+    "VaultPetal_3_0": {
+      "parent": "HallWall_-1_3",
+      "closed": [
+        0.029999999999999805,
+        0.0,
+        2.58
+      ],
+      "opened": [
+        0.029999999999999805,
+        0.0,
+        2.58
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 56,
+      "end": 78,
+      "motion": "glide"
+    },
+    "VaultPetal_3_1": {
+      "parent": "VaultPetal_3_0",
+      "closed": [
+        0.8786796564403576,
+        0.0,
+        1.7677669529663689
+      ],
+      "opened": [
+        0.8786796564403576,
+        0.0,
+        1.7677669529663689
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 67,
+      "end": 90,
+      "motion": "glide"
+    },
+    "VaultPetal_3_2": {
+      "parent": "VaultPetal_3_3",
+      "closed": [
+        -0.8786796564403581,
+        0.0,
+        1.7677669529663689
+      ],
+      "opened": [
+        -0.8786796564403581,
+        0.0,
+        1.7677669529663689
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 67,
+      "end": 90,
+      "motion": "glide"
+    },
+    "VaultPetal_3_3": {
+      "parent": "HallWall_1_3",
+      "closed": [
+        -0.02999999999999936,
+        0.0,
+        2.58
+      ],
+      "opened": [
+        -0.02999999999999936,
+        0.0,
+        2.58
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 56,
+      "end": 78,
+      "motion": "glide"
+    },
+    "PortalPier_-1": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        -0.6,
+        1.4
+      ],
+      "opened": [
+        0.04999999999999982,
+        -2.31,
+        1.66
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 25,
       "end": 61,
       "motion": "glide"
     },
-    "Mast_0": {
-      "parent": "TowerSleeve",
+    "PortalPier_1": {
+      "parent": "Hull",
       "closed": [
         0,
-        0,
-        -0.14
+        -0.6,
+        1.4
       ],
       "opened": [
-        0,
-        0,
-        1.02
+        5.25,
+        -2.31,
+        1.66
       ],
       "rotation": [
         0,
-        0,
+        1.5707963267948966,
         0
       ],
       "turn": [
@@ -2540,21 +1786,21 @@
         0,
         0
       ],
-      "start": 33,
-      "end": 74,
-      "motion": "hydraulic"
+      "start": 25,
+      "end": 61,
+      "motion": "glide"
     },
-    "Mast_1": {
-      "parent": "Mast_0",
+    "PortalArch_0": {
+      "parent": "VaultPetal_0_0",
       "closed": [
         0,
         0,
-        0.08
+        0
       ],
       "opened": [
         0,
         0,
-        1.02
+        0
       ],
       "rotation": [
         0,
@@ -2567,20 +1813,566 @@
         0
       ],
       "start": 40,
+      "end": 80,
+      "motion": "glide"
+    },
+    "PortalArch_1": {
+      "parent": "VaultPetal_0_1",
+      "closed": [
+        0,
+        0,
+        0
+      ],
+      "opened": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 41,
       "end": 81,
-      "motion": "hydraulic"
+      "motion": "glide"
+    },
+    "PortalArch_2": {
+      "parent": "VaultPetal_0_2",
+      "closed": [
+        0,
+        0,
+        0
+      ],
+      "opened": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 42,
+      "end": 82,
+      "motion": "glide"
+    },
+    "PortalArch_3": {
+      "parent": "VaultPetal_0_3",
+      "closed": [
+        0,
+        0,
+        0
+      ],
+      "opened": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 43,
+      "end": 83,
+      "motion": "glide"
+    },
+    "WarehouseShutter_0": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        0.5,
+        1.72
+      ],
+      "opened": [
+        2.65,
+        -2.11,
+        1.0
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 34,
+      "end": 67,
+      "motion": "glide"
+    },
+    "ShutterLeaf_0_-1": {
+      "parent": "WarehouseShutter_0",
+      "closed": [
+        -0.05,
+        0,
+        0
+      ],
+      "opened": [
+        -1.19,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 33,
+      "end": 66,
+      "motion": "glide"
+    },
+    "ShutterLeaf_0_1": {
+      "parent": "WarehouseShutter_0",
+      "closed": [
+        0.05,
+        0,
+        0
+      ],
+      "opened": [
+        1.19,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 33,
+      "end": 66,
+      "motion": "glide"
+    },
+    "WarehouseShutter_1": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        0.5,
+        1.81
+      ],
+      "opened": [
+        2.65,
+        -2.11,
+        2.2800000000000002
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 34,
+      "end": 67,
+      "motion": "glide"
+    },
+    "ShutterLeaf_1_-1": {
+      "parent": "WarehouseShutter_1",
+      "closed": [
+        -0.05,
+        0,
+        0
+      ],
+      "opened": [
+        -1.19,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 33,
+      "end": 66,
+      "motion": "glide"
+    },
+    "ShutterLeaf_1_1": {
+      "parent": "WarehouseShutter_1",
+      "closed": [
+        0.05,
+        0,
+        0
+      ],
+      "opened": [
+        1.19,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 33,
+      "end": 66,
+      "motion": "glide"
+    },
+    "RearWall_0": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        0.5,
+        1.6
+      ],
+      "opened": [
+        0.3999999999999999,
+        4.88,
+        1.66
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 27,
+      "end": 62,
+      "motion": "glide"
+    },
+    "RearWall_1": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        0.9,
+        1.6
+      ],
+      "opened": [
+        1.9,
+        4.88,
+        1.66
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 27,
+      "end": 62,
+      "motion": "glide"
+    },
+    "RearWall_2": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        1.3,
+        1.6
+      ],
+      "opened": [
+        3.4,
+        4.88,
+        1.66
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 27,
+      "end": 62,
+      "motion": "glide"
+    },
+    "RearWall_3": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        1.7000000000000002,
+        1.6
+      ],
+      "opened": [
+        4.9,
+        4.88,
+        1.66
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 27,
+      "end": 62,
+      "motion": "glide"
+    },
+    "UtilityPlant_0": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        1.2,
+        1.02
+      ],
+      "opened": [
+        -4.92,
+        3.42,
+        0.38
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 22,
+      "end": 58,
+      "motion": "glide"
+    },
+    "ThermalFin_0": {
+      "parent": "Hull",
+      "closed": [
+        -0.25,
+        2.55,
+        0.93
+      ],
+      "opened": [
+        -4.92,
+        5.16,
+        0.36
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 47,
+      "end": 83,
+      "motion": "glide"
+    },
+    "UtilityPlant_1": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        2.5,
+        1.02
+      ],
+      "opened": [
+        -2.32,
+        3.42,
+        0.38
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 22,
+      "end": 58,
+      "motion": "glide"
+    },
+    "ThermalFin_1": {
+      "parent": "Hull",
+      "closed": [
+        0.25,
+        2.55,
+        0.93
+      ],
+      "opened": [
+        -2.32,
+        5.16,
+        0.36
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 47,
+      "end": 83,
+      "motion": "glide"
+    },
+    "CranePlatform": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        0.5,
+        0.78
+      ],
+      "opened": [
+        -3.7,
+        -1.8,
+        0.32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 14,
+      "end": 48,
+      "motion": "glide"
+    },
+    "TowerSleeve": {
+      "parent": "CranePlatform",
+      "closed": [
+        0,
+        0,
+        0.38
+      ],
+      "opened": [
+        0,
+        0,
+        0.35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 25,
+      "end": 50,
+      "motion": "glide"
+    },
+    "Mast_0": {
+      "parent": "TowerSleeve",
+      "closed": [
+        0,
+        0,
+        0.065
+      ],
+      "opened": [
+        0,
+        0,
+        1.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 42,
+      "end": 66,
+      "motion": "glide"
+    },
+    "Mast_1": {
+      "parent": "Mast_0",
+      "closed": [
+        0,
+        0,
+        0.065
+      ],
+      "opened": [
+        0,
+        0,
+        1.1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 50,
+      "end": 74,
+      "motion": "glide"
     },
     "CraneHead": {
       "parent": "Mast_1",
       "closed": [
         0,
         0,
-        0.35
+        0.28
       ],
       "opened": [
         0,
         0,
-        1.15
+        1.11
       ],
       "rotation": [
         0,
@@ -2592,35 +2384,35 @@
         0,
         0
       ],
-      "start": 46,
-      "end": 85,
-      "motion": "hydraulic"
+      "start": 53,
+      "end": 76,
+      "motion": "glide"
     },
     "BoomYaw": {
       "parent": "CraneHead",
       "closed": [
         0,
         0,
-        0.78
+        0.25
       ],
       "opened": [
         0,
         0,
-        0.78
+        0.5
       ],
       "rotation": [
         0,
         0,
-        -1.5707963267948966
+        1.5707963267948966
       ],
       "turn": [
         0,
         0,
-        1.5707963267948966
+        2.946011973779967
       ],
-      "start": 53,
-      "end": 90,
-      "motion": "settle"
+      "start": 62,
+      "end": 89,
+      "motion": "glide"
     },
     "BoomHinge": {
       "parent": "BoomYaw",
@@ -2641,22 +2433,22 @@
       ],
       "turn": [
         0,
-        0.17,
+        0.08,
         0
       ],
-      "start": 60,
+      "start": 68,
       "end": 90,
-      "motion": "settle"
+      "motion": "glide"
     },
     "BoomExtension": {
       "parent": "BoomHinge",
       "closed": [
-        -1.34,
+        -1.25,
         0,
         0.1
       ],
       "opened": [
-        -3.05,
+        -3.625,
         0,
         0.1
       ],
@@ -2670,16 +2462,16 @@
         0,
         0
       ],
-      "start": 62,
+      "start": 74,
       "end": 90,
-      "motion": "hydraulic"
+      "motion": "glide"
     },
     "Hook": {
       "parent": "BoomExtension",
       "closed": [
         -1.45,
         0,
-        -0.04
+        0
       ],
       "opened": [
         -1.45,
@@ -2696,1320 +2488,20 @@
         0.0,
         0.0
       ],
-      "start": 84,
+      "start": 0,
       "end": 90,
       "motion": "glide"
     },
-    "Workshop": {
-      "parent": "RoofSlide_1_0",
+    "LoadingRail_-1_0": {
+      "parent": "Hull",
       "closed": [
-        0,
-        1.4,
-        -0.55
+        -0.62,
+        0.7,
+        1.1
       ],
       "opened": [
-        0.75,
-        1.85,
-        0.07
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 31,
-      "end": 70,
-      "motion": "glide"
-    },
-    "WorkshopSegment_-1": {
-      "parent": "Workshop",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        0.0,
-        -1.669499909877777,
-        0.0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 31,
-      "end": 73,
-      "motion": "glide"
-    },
-    "WorkshopFloor_-1_-1": {
-      "parent": "WorkshopSegment_-1",
-      "closed": [
-        -0.05,
-        0,
-        0.08
-      ],
-      "opened": [
-        -1.1480000048875807,
-        0.0,
-        0.09279999732971192
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 31,
-      "end": 71,
-      "motion": "glide"
-    },
-    "WorkshopSide_-1_-1": {
-      "parent": "WorkshopSegment_-1",
-      "closed": [
-        -0.3,
-        0,
-        0.12
-      ],
-      "opened": [
-        -2.2960000097751614,
-        0.0,
-        0.13919999599456787
-      ],
-      "rotation": [
-        0,
-        1.5707963267948966,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 34,
-      "end": 78,
-      "motion": "glide"
-    },
-    "WorkshopVault_-1_-1": {
-      "parent": "WorkshopSide_-1_-1",
-      "closed": [
-        0,
-        0,
-        1.38
-      ],
-      "opened": [
-        0.0,
-        0.0,
-        1.6007999539375304
-      ],
-      "rotation": [
-        0,
-        -3.141592653589793,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 49,
-      "end": 88,
-      "motion": "glide"
-    },
-    "WorkshopFloor_-1_1": {
-      "parent": "WorkshopSegment_-1",
-      "closed": [
-        0.05,
-        0,
-        0.08
-      ],
-      "opened": [
-        1.1480000048875807,
-        0.0,
-        0.09279999732971192
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 31,
-      "end": 71,
-      "motion": "glide"
-    },
-    "WorkshopSide_-1_1": {
-      "parent": "WorkshopSegment_-1",
-      "closed": [
-        0.3,
-        0,
-        0.12
-      ],
-      "opened": [
-        2.2960000097751614,
-        0.0,
-        0.13919999599456787
-      ],
-      "rotation": [
-        0,
-        -1.5707963267948966,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 34,
-      "end": 78,
-      "motion": "glide"
-    },
-    "WorkshopVault_-1_1": {
-      "parent": "WorkshopSide_-1_1",
-      "closed": [
-        0,
-        0,
-        1.38
-      ],
-      "opened": [
-        0.0,
-        0.0,
-        1.6007999539375304
-      ],
-      "rotation": [
-        0,
-        3.141592653589793,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 49,
-      "end": 88,
-      "motion": "glide"
-    },
-    "WorkshopSegment_1": {
-      "parent": "Workshop",
-      "closed": [
-        0,
-        0,
-        0
-      ],
-      "opened": [
-        0.0,
-        1.669499909877777,
-        0.0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 31,
-      "end": 73,
-      "motion": "glide"
-    },
-    "WorkshopFloor_1_-1": {
-      "parent": "WorkshopSegment_1",
-      "closed": [
-        -0.05,
-        0,
-        0.08
-      ],
-      "opened": [
-        -1.1480000048875807,
-        0.0,
-        0.09279999732971192
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 31,
-      "end": 71,
-      "motion": "glide"
-    },
-    "WorkshopSide_1_-1": {
-      "parent": "WorkshopSegment_1",
-      "closed": [
-        -0.3,
-        0,
-        0.12
-      ],
-      "opened": [
-        -2.2960000097751614,
-        0.0,
-        0.13919999599456787
-      ],
-      "rotation": [
-        0,
-        1.5707963267948966,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 34,
-      "end": 78,
-      "motion": "glide"
-    },
-    "WorkshopVault_1_-1": {
-      "parent": "WorkshopSide_1_-1",
-      "closed": [
-        0,
-        0,
-        1.38
-      ],
-      "opened": [
-        0.0,
-        0.0,
-        1.6007999539375304
-      ],
-      "rotation": [
-        0,
-        -3.141592653589793,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 49,
-      "end": 88,
-      "motion": "glide"
-    },
-    "WorkshopFloor_1_1": {
-      "parent": "WorkshopSegment_1",
-      "closed": [
-        0.05,
-        0,
-        0.08
-      ],
-      "opened": [
-        1.1480000048875807,
-        0.0,
-        0.09279999732971192
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 31,
-      "end": 71,
-      "motion": "glide"
-    },
-    "WorkshopSide_1_1": {
-      "parent": "WorkshopSegment_1",
-      "closed": [
-        0.3,
-        0,
-        0.12
-      ],
-      "opened": [
-        2.2960000097751614,
-        0.0,
-        0.13919999599456787
-      ],
-      "rotation": [
-        0,
-        -1.5707963267948966,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 34,
-      "end": 78,
-      "motion": "glide"
-    },
-    "WorkshopVault_1_1": {
-      "parent": "WorkshopSide_1_1",
-      "closed": [
-        0,
-        0,
-        1.38
-      ],
-      "opened": [
-        0.0,
-        0.0,
-        1.6007999539375304
-      ],
-      "rotation": [
-        0,
-        3.141592653589793,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 49,
-      "end": 88,
-      "motion": "glide"
-    },
-    "WorkshopEnd_-1": {
-      "parent": "Workshop",
-      "closed": [
-        0,
-        0,
-        0.1
-      ],
-      "opened": [
-        0.0,
-        -3.3442998194694518,
-        0.13919999599456787
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 34,
-      "end": 76,
-      "motion": "glide"
-    },
-    "WorkshopEndHalf_-1_-1": {
-      "parent": "WorkshopEnd_-1",
-      "closed": [
-        -0.05,
-        0,
-        0
-      ],
-      "opened": [
-        -1.1480000048875807,
-        0.0,
-        0.0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 36,
-      "end": 77,
-      "motion": "glide"
-    },
-    "WorkshopBulkhead_-1_-1_0": {
-      "parent": "WorkshopEndHalf_-1_-1",
-      "closed": [
-        0,
-        0,
-        0.0
-      ],
-      "opened": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 42,
-      "end": 80,
-      "motion": "glide"
-    },
-    "WorkshopBulkhead_-1_-1_1": {
-      "parent": "WorkshopEndHalf_-1_-1",
-      "closed": [
-        0,
-        0,
-        0.045
-      ],
-      "opened": [
-        0.0,
-        0.0,
-        0.8699999749660492
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 45,
-      "end": 82,
-      "motion": "glide"
-    },
-    "WorkshopBulkhead_-1_-1_2": {
-      "parent": "WorkshopEndHalf_-1_-1",
-      "closed": [
-        0,
-        0,
-        0.09
-      ],
-      "opened": [
-        0.0,
-        0.0,
-        1.7399999499320984
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 48,
-      "end": 84,
-      "motion": "glide"
-    },
-    "WorkshopBulkhead_-1_-1_3": {
-      "parent": "WorkshopEndHalf_-1_-1",
-      "closed": [
-        0,
-        0,
-        0.135
-      ],
-      "opened": [
-        0.0,
-        0.0,
-        2.6099999248981476
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 51,
-      "end": 86,
-      "motion": "glide"
-    },
-    "WorkshopEndHalf_-1_1": {
-      "parent": "WorkshopEnd_-1",
-      "closed": [
-        0.05,
-        0,
-        0
-      ],
-      "opened": [
-        1.1480000048875807,
-        0.0,
-        0.0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 36,
-      "end": 77,
-      "motion": "glide"
-    },
-    "WorkshopBulkhead_-1_1_0": {
-      "parent": "WorkshopEndHalf_-1_1",
-      "closed": [
-        0,
-        0,
-        0.0
-      ],
-      "opened": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 42,
-      "end": 80,
-      "motion": "glide"
-    },
-    "WorkshopBulkhead_-1_1_1": {
-      "parent": "WorkshopEndHalf_-1_1",
-      "closed": [
-        0,
-        0,
-        0.045
-      ],
-      "opened": [
-        0.0,
-        0.0,
-        0.8699999749660492
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 45,
-      "end": 82,
-      "motion": "glide"
-    },
-    "WorkshopBulkhead_-1_1_2": {
-      "parent": "WorkshopEndHalf_-1_1",
-      "closed": [
-        0,
-        0,
-        0.09
-      ],
-      "opened": [
-        0.0,
-        0.0,
-        1.7399999499320984
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 48,
-      "end": 84,
-      "motion": "glide"
-    },
-    "WorkshopBulkhead_-1_1_3": {
-      "parent": "WorkshopEndHalf_-1_1",
-      "closed": [
-        0,
-        0,
-        0.135
-      ],
-      "opened": [
-        0.0,
-        0.0,
-        2.6099999248981476
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 51,
-      "end": 86,
-      "motion": "glide"
-    },
-    "WorkshopEnd_1": {
-      "parent": "Workshop",
-      "closed": [
-        0,
-        0,
-        0.1
-      ],
-      "opened": [
-        0.0,
-        3.3442998194694518,
-        0.13919999599456787
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 34,
-      "end": 76,
-      "motion": "glide"
-    },
-    "WorkshopEndHalf_1_-1": {
-      "parent": "WorkshopEnd_1",
-      "closed": [
-        -0.05,
-        0,
-        0
-      ],
-      "opened": [
-        -1.1480000048875807,
-        0.0,
-        0.0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 36,
-      "end": 77,
-      "motion": "glide"
-    },
-    "WorkshopBulkhead_1_-1_0": {
-      "parent": "WorkshopEndHalf_1_-1",
-      "closed": [
-        0,
-        0,
-        0.0
-      ],
-      "opened": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 42,
-      "end": 80,
-      "motion": "glide"
-    },
-    "WorkshopBulkhead_1_-1_1": {
-      "parent": "WorkshopEndHalf_1_-1",
-      "closed": [
-        0,
-        0,
-        0.045
-      ],
-      "opened": [
-        0.0,
-        0.0,
-        0.8699999749660492
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 45,
-      "end": 82,
-      "motion": "glide"
-    },
-    "WorkshopBulkhead_1_-1_2": {
-      "parent": "WorkshopEndHalf_1_-1",
-      "closed": [
-        0,
-        0,
-        0.09
-      ],
-      "opened": [
-        0.0,
-        0.0,
-        1.7399999499320984
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 48,
-      "end": 84,
-      "motion": "glide"
-    },
-    "WorkshopBulkhead_1_-1_3": {
-      "parent": "WorkshopEndHalf_1_-1",
-      "closed": [
-        0,
-        0,
-        0.135
-      ],
-      "opened": [
-        0.0,
-        0.0,
-        2.6099999248981476
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 51,
-      "end": 86,
-      "motion": "glide"
-    },
-    "WorkshopEndHalf_1_1": {
-      "parent": "WorkshopEnd_1",
-      "closed": [
-        0.05,
-        0,
-        0
-      ],
-      "opened": [
-        1.1480000048875807,
-        0.0,
-        0.0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 36,
-      "end": 77,
-      "motion": "glide"
-    },
-    "WorkshopBulkhead_1_1_0": {
-      "parent": "WorkshopEndHalf_1_1",
-      "closed": [
-        0,
-        0,
-        0.0
-      ],
-      "opened": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 42,
-      "end": 80,
-      "motion": "glide"
-    },
-    "WorkshopBulkhead_1_1_1": {
-      "parent": "WorkshopEndHalf_1_1",
-      "closed": [
-        0,
-        0,
-        0.045
-      ],
-      "opened": [
-        0.0,
-        0.0,
-        0.8699999749660492
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 45,
-      "end": 82,
-      "motion": "glide"
-    },
-    "WorkshopBulkhead_1_1_2": {
-      "parent": "WorkshopEndHalf_1_1",
-      "closed": [
-        0,
-        0,
-        0.09
-      ],
-      "opened": [
-        0.0,
-        0.0,
-        1.7399999499320984
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 48,
-      "end": 84,
-      "motion": "glide"
-    },
-    "WorkshopBulkhead_1_1_3": {
-      "parent": "WorkshopEndHalf_1_1",
-      "closed": [
-        0,
-        0,
-        0.135
-      ],
-      "opened": [
-        0.0,
-        0.0,
-        2.6099999248981476
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 51,
-      "end": 86,
-      "motion": "glide"
-    },
-    "WarehouseShutter_0": {
-      "parent": "WorkshopEnd_-1",
-      "closed": [
-        0,
-        -0.17,
-        0.1
-      ],
-      "opened": [
-        -0.8400000035762787,
-        -0.18019999027252198,
-        0.45239998698234557
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 53,
-      "end": 80,
-      "motion": "glide"
-    },
-    "WarehouseShutter_1": {
-      "parent": "WorkshopEnd_-1",
-      "closed": [
-        0,
-        -0.17,
-        0.15000000000000002
-      ],
-      "opened": [
-        -0.8400000035762787,
-        -0.18019999027252198,
-        1.3223999619483948
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 56,
-      "end": 82,
-      "motion": "glide"
-    },
-    "WarehousePortal": {
-      "parent": "WorkshopEnd_-1",
-      "closed": [
-        0,
-        -0.19,
-        0.1
-      ],
-      "opened": [
-        -0.8400000035762787,
-        -0.2013999891281128,
-        0.02319999933242798
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 50,
-      "end": 79,
-      "motion": "glide"
-    },
-    "ControlCabin": {
-      "parent": "RoofSlide_1_0",
-      "closed": [
-        0,
-        1.4,
-        0.1
-      ],
-      "opened": [
-        1.8,
-        -3.1,
-        0.08
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 31,
-      "end": 72,
-      "motion": "glide"
-    },
-    "ControlCabinRoof": {
-      "parent": "ControlCabin",
-      "closed": [
-        0,
-        0,
-        0.2
-      ],
-      "opened": [
-        0,
-        0,
-        1.36
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 47,
-      "end": 85,
-      "motion": "glide"
-    },
-    "CommandFin_-1": {
-      "parent": "ControlCabin",
-      "closed": [
-        -0.2,
-        0.25,
-        0.1
-      ],
-      "opened": [
-        -1.03,
-        0.35,
-        0.1
-      ],
-      "rotation": [
-        1.5707963267948966,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 53,
-      "end": 79,
-      "motion": "glide"
-    },
-    "CommandFin_1": {
-      "parent": "ControlCabin",
-      "closed": [
-        0.2,
-        0.25,
-        0.1
-      ],
-      "opened": [
-        1.03,
-        0.35,
-        0.1
-      ],
-      "rotation": [
-        1.5707963267948966,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 53,
-      "end": 79,
-      "motion": "glide"
-    },
-    "UtilityPlant": {
-      "parent": "RoofSlide_-1_0",
-      "closed": [
-        0,
-        1.4,
-        0.1
-      ],
-      "opened": [
-        -0.95,
-        2.3,
-        0.1
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 31,
-      "end": 73,
-      "motion": "glide"
-    },
-    "PowerColumn_-1": {
-      "parent": "UtilityPlant",
-      "closed": [
-        -0.59,
-        -0.1,
-        0.43
-      ],
-      "opened": [
-        -0.59,
-        -0.1,
-        1.21
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 58,
-      "end": 81,
-      "motion": "glide"
-    },
-    "ThermalFin_-1": {
-      "parent": "UtilityPlant",
-      "closed": [
-        -0.63,
-        0.71,
-        0.2
-      ],
-      "opened": [
-        -0.63,
-        0.71,
-        0.2
-      ],
-      "rotation": [
-        1.5707963267948966,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 54,
-      "end": 90,
-      "motion": "settle"
-    },
-    "PowerColumn_1": {
-      "parent": "UtilityPlant",
-      "closed": [
-        0.59,
-        -0.1,
-        0.43
-      ],
-      "opened": [
-        0.59,
-        -0.1,
-        1.21
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 58,
-      "end": 81,
-      "motion": "glide"
-    },
-    "ThermalFin_1": {
-      "parent": "UtilityPlant",
-      "closed": [
-        0.63,
-        0.71,
-        0.2
-      ],
-      "opened": [
-        0.63,
-        0.71,
-        0.2
-      ],
-      "rotation": [
-        1.5707963267948966,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 54,
-      "end": 90,
-      "motion": "settle"
-    },
-    "RadarBase": {
-      "parent": "RoofSlide_-1_1",
-      "closed": [
-        0,
-        1.45,
-        0.12
-      ],
-      "opened": [
-        -0.75,
-        -3.3,
-        0.13
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 42,
-      "end": 70,
-      "motion": "glide"
-    },
-    "RadarBayLid": {
-      "parent": "RadarBase",
-      "closed": [
-        0,
-        0.79,
-        0.43
-      ],
-      "opened": [
-        0,
-        0.79,
+        1.68,
+        -5.48,
         0.43
       ],
       "rotation": [
@@ -4018,77 +2510,25 @@
         0
       ],
       "turn": [
-        -1.74,
+        0,
         0,
         0
       ],
-      "start": 61,
-      "end": 77,
+      "start": 20,
+      "end": 52,
       "motion": "glide"
     },
-    "RadarMast": {
-      "parent": "RadarBase",
+    "LoadingRail_-1_1": {
+      "parent": "Hull",
       "closed": [
-        0,
-        -0.08,
-        0.25
+        -0.62,
+        0.7,
+        1.1800000000000002
       ],
       "opened": [
-        0,
-        -0.08,
-        0.99
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 69,
-      "end": 83,
-      "motion": "glide"
-    },
-    "RadarDish": {
-      "parent": "RadarMast",
-      "closed": [
-        0,
-        0,
-        0.42
-      ],
-      "opened": [
-        0,
-        0,
-        0.42
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        1.02,
-        0,
-        -0.18
-      ],
-      "start": 70,
-      "end": 90,
-      "motion": "settle"
-    },
-    "MaterialsPallet": {
-      "parent": "Apron_-1_1_-1",
-      "closed": [
-        0,
-        3.03,
-        0.16
-      ],
-      "opened": [
-        0,
-        -0.88,
-        0.16
+        1.68,
+        -4.19,
+        0.43
       ],
       "rotation": [
         0,
@@ -4101,20 +2541,72 @@
         0
       ],
       "start": 23,
-      "end": 50,
+      "end": 55,
       "motion": "glide"
     },
-    "BeamRack": {
-      "parent": "Apron_1_1_-1",
+    "LoadingRail_-1_2": {
+      "parent": "Hull",
       "closed": [
-        0,
-        3.03,
-        0.16
+        -0.62,
+        0.7,
+        1.26
       ],
       "opened": [
+        1.68,
+        -2.9000000000000004,
+        0.43
+      ],
+      "rotation": [
         0,
-        -0.88,
-        0.16
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 26,
+      "end": 58,
+      "motion": "glide"
+    },
+    "LoadingRail_1_0": {
+      "parent": "Hull",
+      "closed": [
+        0.62,
+        0.7,
+        1.1
+      ],
+      "opened": [
+        3.62,
+        -5.48,
+        0.43
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 20,
+      "end": 52,
+      "motion": "glide"
+    },
+    "LoadingRail_1_1": {
+      "parent": "Hull",
+      "closed": [
+        0.62,
+        0.7,
+        1.1800000000000002
+      ],
+      "opened": [
+        3.62,
+        -4.19,
+        0.43
       ],
       "rotation": [
         0,
@@ -4127,20 +2619,20 @@
         0
       ],
       "start": 23,
-      "end": 50,
+      "end": 55,
       "motion": "glide"
     },
-    "ServiceDrums": {
-      "parent": "Apron_-1_0_-1",
+    "LoadingRail_1_2": {
+      "parent": "Hull",
       "closed": [
-        0,
-        3.03,
-        0.16
+        0.62,
+        0.7,
+        1.26
       ],
       "opened": [
-        0,
-        -0.81,
-        0.16
+        3.62,
+        -2.9000000000000004,
+        0.43
       ],
       "rotation": [
         0,
@@ -4152,21 +2644,21 @@
         0,
         0
       ],
-      "start": 23,
-      "end": 50,
+      "start": 26,
+      "end": 58,
       "motion": "glide"
     },
-    "WorklightMast_-1": {
-      "parent": "RoofSlide_-1_1",
+    "YardBarrel_0": {
+      "parent": "Hull",
       "closed": [
         0,
-        1.5,
-        0.12
+        0.8,
+        1.4
       ],
       "opened": [
-        0,
-        -3.88,
-        0.13
+        5.82,
+        -4.55,
+        0.38
       ],
       "rotation": [
         0,
@@ -4178,21 +2670,21 @@
         0,
         0
       ],
-      "start": 58,
-      "end": 83,
+      "start": 38,
+      "end": 68,
       "motion": "glide"
     },
-    "WorklightMast_1": {
-      "parent": "RoofSlide_1_1",
+    "YardBarrel_1": {
+      "parent": "Hull",
       "closed": [
         0,
-        1.5,
-        0.12
+        0.8,
+        1.4
       ],
       "opened": [
-        0,
-        -3.88,
-        0.13
+        5.180000000000001,
+        -4.55,
+        0.38
       ],
       "rotation": [
         0,
@@ -4204,8 +2696,1204 @@
         0,
         0
       ],
-      "start": 58,
-      "end": 83,
+      "start": 38,
+      "end": 68,
+      "motion": "glide"
+    },
+    "YardBarrel_2": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        0.8,
+        1.4
+      ],
+      "opened": [
+        5.82,
+        -5.1899999999999995,
+        0.38
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 38,
+      "end": 68,
+      "motion": "glide"
+    },
+    "YardBarrel_3": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        0.8,
+        1.4
+      ],
+      "opened": [
+        5.180000000000001,
+        -5.1899999999999995,
+        0.38
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 38,
+      "end": 68,
+      "motion": "glide"
+    },
+    "HallSled_-1_0": {
+      "parent": "Hull",
+      "closed": [
+        1.25,
+        -0.35,
+        1.1
+      ],
+      "opened": [
+        -0.3799999999999999,
+        -1.29,
+        0.37
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_-1_0_0": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        -0.35,
+        0.5
+      ],
+      "opened": [
+        -0.0,
+        -1.29,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_-1_0_1": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        -0.35,
+        0.5
+      ],
+      "opened": [
+        -0.12666666666666662,
+        -1.29,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_-1_0_2": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        -0.35,
+        0.5
+      ],
+      "opened": [
+        -0.25333333333333324,
+        -1.29,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_-1_0_3": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        -0.35,
+        0.5
+      ],
+      "opened": [
+        -0.3799999999999999,
+        -1.29,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "GableLeaf_0": {
+      "parent": "PortalArch_0",
+      "closed": [
+        0,
+        -0.85,
+        0
+      ],
+      "opened": [
+        0,
+        -0.85,
+        0
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 73,
+      "end": 90,
+      "motion": "glide"
+    },
+    "GableLeaf_1": {
+      "parent": "PortalArch_1",
+      "closed": [
+        0,
+        -0.85,
+        0
+      ],
+      "opened": [
+        0,
+        -0.85,
+        0
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 73,
+      "end": 90,
+      "motion": "glide"
+    },
+    "HallSled_1_0": {
+      "parent": "Hull",
+      "closed": [
+        -1.25,
+        -0.35,
+        1.2200000000000002
+      ],
+      "opened": [
+        5.68,
+        -1.29,
+        0.37
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_1_0_0": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        -0.35,
+        0.5
+      ],
+      "opened": [
+        0.0,
+        -1.29,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_1_0_1": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        -0.35,
+        0.5
+      ],
+      "opened": [
+        1.8933333333333333,
+        -1.29,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_1_0_2": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        -0.35,
+        0.5
+      ],
+      "opened": [
+        3.7866666666666666,
+        -1.29,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_1_0_3": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        -0.35,
+        0.5
+      ],
+      "opened": [
+        5.68,
+        -1.29,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "GableLeaf_3": {
+      "parent": "PortalArch_3",
+      "closed": [
+        0,
+        -0.85,
+        0
+      ],
+      "opened": [
+        0,
+        -0.85,
+        0
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 73,
+      "end": 90,
+      "motion": "glide"
+    },
+    "GableLeaf_2": {
+      "parent": "PortalArch_2",
+      "closed": [
+        0,
+        -0.85,
+        0
+      ],
+      "opened": [
+        0,
+        -0.85,
+        0
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 73,
+      "end": 90,
+      "motion": "glide"
+    },
+    "HallSled_-1_1": {
+      "parent": "Hull",
+      "closed": [
+        1.25,
+        0.5,
+        1.1
+      ],
+      "opened": [
+        -0.3799999999999999,
+        0.47,
+        0.37
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_-1_1_0": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        0.5,
+        0.5
+      ],
+      "opened": [
+        -0.0,
+        0.47,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_-1_1_1": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        0.5,
+        0.5
+      ],
+      "opened": [
+        -0.12666666666666662,
+        0.47,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_-1_1_2": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        0.5,
+        0.5
+      ],
+      "opened": [
+        -0.25333333333333324,
+        0.47,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_-1_1_3": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        0.5,
+        0.5
+      ],
+      "opened": [
+        -0.3799999999999999,
+        0.47,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallSled_1_1": {
+      "parent": "Hull",
+      "closed": [
+        -1.25,
+        0.5,
+        1.2200000000000002
+      ],
+      "opened": [
+        5.68,
+        0.47,
+        0.37
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_1_1_0": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        0.5,
+        0.5
+      ],
+      "opened": [
+        0.0,
+        0.47,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_1_1_1": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        0.5,
+        0.5
+      ],
+      "opened": [
+        1.8933333333333333,
+        0.47,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_1_1_2": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        0.5,
+        0.5
+      ],
+      "opened": [
+        3.7866666666666666,
+        0.47,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_1_1_3": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        0.5,
+        0.5
+      ],
+      "opened": [
+        5.68,
+        0.47,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallSled_-1_2": {
+      "parent": "Hull",
+      "closed": [
+        1.25,
+        1.35,
+        1.1
+      ],
+      "opened": [
+        -0.3799999999999999,
+        2.23,
+        0.37
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_-1_2_0": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        1.35,
+        0.5
+      ],
+      "opened": [
+        -0.0,
+        2.23,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_-1_2_1": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        1.35,
+        0.5
+      ],
+      "opened": [
+        -0.12666666666666662,
+        2.23,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_-1_2_2": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        1.35,
+        0.5
+      ],
+      "opened": [
+        -0.25333333333333324,
+        2.23,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_-1_2_3": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        1.35,
+        0.5
+      ],
+      "opened": [
+        -0.3799999999999999,
+        2.23,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallSled_1_2": {
+      "parent": "Hull",
+      "closed": [
+        -1.25,
+        1.35,
+        1.2200000000000002
+      ],
+      "opened": [
+        5.68,
+        2.23,
+        0.37
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_1_2_0": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        1.35,
+        0.5
+      ],
+      "opened": [
+        0.0,
+        2.23,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_1_2_1": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        1.35,
+        0.5
+      ],
+      "opened": [
+        1.8933333333333333,
+        2.23,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_1_2_2": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        1.35,
+        0.5
+      ],
+      "opened": [
+        3.7866666666666666,
+        2.23,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_1_2_3": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        1.35,
+        0.5
+      ],
+      "opened": [
+        5.68,
+        2.23,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallSled_-1_3": {
+      "parent": "Hull",
+      "closed": [
+        1.25,
+        2.1999999999999997,
+        1.1
+      ],
+      "opened": [
+        -0.3799999999999999,
+        3.99,
+        0.37
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_-1_3_0": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        2.1999999999999997,
+        0.5
+      ],
+      "opened": [
+        -0.0,
+        3.99,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_-1_3_1": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        2.1999999999999997,
+        0.5
+      ],
+      "opened": [
+        -0.12666666666666662,
+        3.99,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_-1_3_2": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        2.1999999999999997,
+        0.5
+      ],
+      "opened": [
+        -0.25333333333333324,
+        3.99,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_-1_3_3": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        2.1999999999999997,
+        0.5
+      ],
+      "opened": [
+        -0.3799999999999999,
+        3.99,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallSled_1_3": {
+      "parent": "Hull",
+      "closed": [
+        -1.25,
+        2.1999999999999997,
+        1.2200000000000002
+      ],
+      "opened": [
+        5.68,
+        3.99,
+        0.37
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_1_3_0": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        2.1999999999999997,
+        0.5
+      ],
+      "opened": [
+        0.0,
+        3.99,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_1_3_1": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        2.1999999999999997,
+        0.5
+      ],
+      "opened": [
+        1.8933333333333333,
+        3.99,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_1_3_2": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        2.1999999999999997,
+        0.5
+      ],
+      "opened": [
+        3.7866666666666666,
+        3.99,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
+      "motion": "glide"
+    },
+    "HallGuide_1_3_3": {
+      "parent": "Hull",
+      "closed": [
+        0,
+        2.1999999999999997,
+        0.5
+      ],
+      "opened": [
+        5.68,
+        3.99,
+        0.29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 16,
+      "end": 43,
       "motion": "glide"
     },
     "WorkGimbal": {
@@ -4227,7 +3915,7 @@
       ],
       "turn": [
         0.0,
-        -0.17,
+        -0.08,
         0.0
       ],
       "start": 79,
@@ -4343,12 +4031,12 @@
       "closed": [
         0,
         0,
-        -1.7
+        -1.05
       ],
       "opened": [
         0,
         0,
-        -1.7
+        -1.05
       ],
       "rotation": [
         0,
@@ -4358,7 +4046,7 @@
       "turn": [
         0,
         0,
-        -1.5707963267948966
+        -2.946011973779967
       ],
       "start": 79,
       "end": 90,
@@ -4417,16 +4105,16 @@
       "motion": "glide"
     },
     "WorkSupplyBay": {
-      "parent": "RoofLift",
+      "parent": "Hull",
       "closed": [
         0,
         1.1,
-        -0.05
+        0.65
       ],
       "opened": [
-        -0.65,
-        -5.15,
-        0.15
+        -1.5,
+        -4.65,
+        0.445
       ],
       "rotation": [
         0,
@@ -4476,9 +4164,9 @@
         1.65
       ],
       "opened": [
-        -0.65,
-        -5.15,
-        3.545
+        -1.5,
+        -4.65,
+        0.84
       ],
       "rotation": [
         0,
@@ -4502,9 +4190,9 @@
         0.55
       ],
       "opened": [
-        -0.8400000035762787,
-        -2.3319998741149903,
-        0.11599999666213989
+        2.65,
+        -1.4,
+        0.42
       ],
       "rotation": [
         0,
@@ -4521,5 +4209,5 @@
       "motion": "glide"
     }
   },
-  "assembly": "rigid joints with nested hidden cassettes"
+  "assembly": "completed architecture authored first; reverse nested roof petals, wall leaves, mast and ground cassettes"
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GroundShadows } from './ground_shadows.js';
 import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js';
-import { createIFV, IFV_ART } from './ifv_art.js';
+import { createIFV, IFV_ART } from './ifv_art.js?v=9';
 import { applyIndustrialFinish, buildServiceDepot } from './industrial_finish.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
@@ -288,8 +288,8 @@ export const ready = (async () => {
     mergeRigidParts();model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember('ifv');assets.get('ifv').weaponModes=ifv.weaponModes;
     selectAsset('tank');api.factoryReady=true;
     const mg=await new GLTFLoader().loadAsync(new URL(window.OUMCV.modelUrl,import.meta.url).href);
-    const contract=await fetch(new URL('../asset/model/mcv/contract.json?v=8',import.meta.url)).then(r=>{if(!r.ok)throw Error('MCV contract unavailable');return r.json();});
-    if(contract.revision!==8||contract.runtimeSeconds!==window.OUMCV.seconds||contract.worldUnitsPerMetre!==window.OUMCV.scale||contract.packedRearMetres!==window.OUMCV.packedRearMetres||contract.modelScale!==window.OUMCV.modelScale||contract.mobileScale!==window.OUMCV.mobileScale||contract.up!=='+Y'||contract.heading!=='+Z')throw Error('MCV model dimensions/timing contract mismatch');
+    const contract=await fetch(new URL('../asset/model/mcv/contract.json?v=9',import.meta.url)).then(r=>{if(!r.ok)throw Error('MCV contract unavailable');return r.json();});
+    if(contract.revision!==9||contract.runtimeSeconds!==window.OUMCV.seconds||contract.worldUnitsPerMetre!==window.OUMCV.scale||contract.packedRearMetres!==window.OUMCV.packedRearMetres||contract.modelScale!==window.OUMCV.modelScale||contract.mobileScale!==window.OUMCV.mobileScale||contract.up!=='+Y'||contract.heading!=='+Z')throw Error('MCV model dimensions/timing contract mismatch');
     const mc=mg.animations.find(c=>c.name==='Deploy');if(!mc||Math.abs(mc.duration-3)>.02||mc.tracks.some(t=>t.name.endsWith('.scale')))throw Error('Rigid MCV Deploy clip contract mismatch');
     const work=mg.animations.find(c=>c.name==='Work');
     if(contract.workClip!=='Work'||contract.workSeconds!==window.OUHQWork.seconds||!work||Math.abs(work.duration-contract.workSeconds)>.02||work.tracks.some(t=>t.name.endsWith('.scale')))throw Error('Rigid construction-yard Work clip contract mismatch');
@@ -300,7 +300,7 @@ export const ready = (async () => {
       model=mg.scene.clone(true);hull=model.getObjectByName('Hull');turret=barrel=barrelRest=null;
       wheels=[];materials=[];extraParts=[];detailMeshes=[];crowdMeshes=[];
       hull?.scale.setScalar(config.modelScale);
-      if(!hull||['Cab','Container_1','ArmorWing_1_1','TowerSleeve','Mast_1','BoomHinge','BoomExtension','Workshop','ControlCabin','RadarDish','UtilityPlant','WorkGimbal','WorkCable_0','WorkCable_1','WorkCable_2','WorkCable_3','WorkGripper','WorkJaw_-1','WorkJaw_1','WorkContainer','WorkSupplyLid','WarehouseShutter_0','WarehouseShutter_1'].some(n=>!model.getObjectByName(n)))throw Error('Mechanical MCV hierarchy incomplete');
+      if(!hull||['Cab','Container_1','VaultPetal_0_0','PortalArch_0','CranePlatform','TowerSleeve','Mast_1','BoomHinge','BoomExtension','Workshop','ThermalFin_0','UtilityPlant_0','WorkGimbal','WorkCable_0','WorkCable_1','WorkCable_2','WorkCable_3','WorkGripper','WorkJaw_-1','WorkJaw_1','WorkContainer','WorkSupplyLid','WarehouseShutter_0','WarehouseShutter_1'].some(n=>!model.getObjectByName(n)))throw Error('Mechanical MCV hierarchy incomplete');
       model.traverse(o=>{if(!o.isMesh)extraParts.push(o);if(/^Wheel_[LR]_\d$/.test(o.name))wheels.push(o);if(o.isMesh)for(const mat of Array.isArray(o.material)?o.material:[o.material])if(/TeamColor/.test(mat.name)&&!materials.includes(mat))materials.push(mat);});
       const mx=new THREE.AnimationMixer(model),ac=mx.clipAction(mc);ac.setLoop(THREE.LoopOnce,1);ac.clampWhenFinished=true;ac.play();ac.paused=true;ac.time=kind==='hq'?mc.duration:0;mx.update(0);
       const wa=mx.clipAction(work);wa.setLoop(THREE.LoopOnce,1);wa.clampWhenFinished=true;wa.play();wa.paused=true;wa.enabled=false;

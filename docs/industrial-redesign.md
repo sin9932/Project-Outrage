@@ -1,3 +1,5 @@
+Historical revision 8 notes. Current yard, movement and effects: [yard-v9.md](yard-v9.md).
+
 # Industrial redesign and gameplay verification
 The supplied three reference images guide physical architecture, not only recoloring.
 Factory: rebuilt low barrel vault, six structural bays, deep arched entrance with locking pins, domed cylindrical control room, swept fins, separate turbine columns and rear compressor bank. The 4x3 foundation and exit direction remain unchanged.

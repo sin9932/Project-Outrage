@@ -39,16 +39,15 @@
     u.turretDir = dir8(Math.cos(u.turretYaw), Math.sin(u.turretYaw));
     u.turretTurn = null;
   }
-  // Travel has one owner for both ordinary paths and group flow fields.
-  // First point the turret down the route, then turn the hull, then translate.
+  // Hull steering gates translation; a turret never delays the drive train.
+  // Combat keeps its own aim. With no target, the turret traverses concurrently.
   function drive(u, dx, dy, dt, dir8) {
     const target=Math.atan2(dy,dx);
-    turret(u,target,dt,dir8);
+    if(u.target==null)turret(u,target,dt,dir8);
     u.travelYaw=target;
-    if (!ready(u)) { u.travelPhase='turret'; return false; }
     if (!hull(u,dx,dy,dt,dir8)) { u.travelPhase='hull'; return false; }
-    u.bodyYaw=target; u.turretYaw=target;
-    u.bodyDir=u.dir=u.turretDir=dir8(dx,dy);
+    u.bodyYaw=target;
+    u.bodyDir=u.dir=dir8(dx,dy);
     u.travelPhase='drive';
     return true;
   }

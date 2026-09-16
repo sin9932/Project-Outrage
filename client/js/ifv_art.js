@@ -26,7 +26,8 @@ export function createIFV() {
   box(hull,'Belly plate',0,.61,0,1.92,.27,3.85,frame);
   for(const x of [-1.13,1.13]){
     box(hull,'Fender rail',x,1.08,0,.42,.12,4.12,frame);
-    box(hull,'Faction side band',x,1.18,0,.035,.15,2.9,team);
+    box(hull,'Faction shoulder armor',x*.84,1.47,-.22,.13,.37,2.78,team);
+    box(hull,'Faction roof shoulder',x*.62,1.666,-.37,.34,.045,2.66,team);
     for(const z of [-1.35,0,1.35]){
       const wheel=new THREE.Group();wheel.position.set(x,.49,z);hull.add(wheel);wheels.push(wheel);
       cyl(wheel,'All terrain tire',0,0,0,.46,.31,rubber,'x');
@@ -36,7 +37,7 @@ export function createIFV() {
       for(let a=0;a<16;a++){const lug=box(wheel,'Tire tread',0,Math.sin(a*Math.PI/8)*.449,Math.cos(a*Math.PI/8)*.449,.33,.07,.10,rubber);lug.rotation.x=-a*Math.PI/8;}
     }
     for(const z of [-1.1,-.35,.4]) {
-      box(hull,'Armor segment',x*.84,1.39,z,.075,.32,.62,frame);
+      box(hull,'Armor seam',x*.90,1.40,z+.32,.04,.34,.025,frame);
       for(const dz of [-.22,.22])cyl(hull,'Panel rivet',x*.885,1.43,z+dz,.025,.025,armor,'x');
     }
   }
@@ -55,17 +56,17 @@ export function createIFV() {
   missile.name='IFV_Missile';occupied.name='IFV_GunDome';repair.name='IFV_Repair';
   box(missile,'Weapon cradle',0,.15,0,1.15,.42,1.02,frame);
   for(const x of [-.59,.59]){
-    box(missile,'Missile pod',x,.30,.12,.31,.49,1.16,armor);
-    box(missile,'Pod faction strip',x,.56,.05,.24,.035,.68,team);
+    box(missile,'Missile pod',x,.30,.12,.31,.49,1.16,team);
+    box(missile,'Pod top service inset',x,.56,-.12,.16,.035,.34,frame);
     for(const y of [.19,.4])cyl(missile,'Launcher bore',x,y,.712,.085,.015,black,'z');
   }
   const dome=new THREE.Mesh(new THREE.SphereGeometry(.69,20,10,0,Math.PI*2,0,Math.PI/2),armor);
   dome.position.y=.07;dome.scale.set(1,.76,1.08);occupied.add(dome);
-  cyl(occupied,'Cast turret skirt',0,.08,0,.69,.18,frame);
+  cyl(occupied,'Faction turret collar',0,.08,0,.70,.23,team);
   cyl(occupied,'Commander hatch',0,.62,-.13,.27,.08,frame);
   box(occupied,'Faction roof badge',0,.68,-.13,.32,.025,.22,team);
   for(const x of [-.42,.42])box(occupied,'Vision slit',x,.27,.51,.17,.07,.07,black);
-  box(repair,'Maintenance head',0,.2,0,.82,.42,.8,armor);
+  box(repair,'Maintenance head',0,.2,0,.82,.42,.8,team);
   box(repair,'Tool arm',0,.4,.65,.18,.18,1.1,frame);
   for(const x of [-.18,.18])box(repair,'Repair claw',x,.4,1.18,.09,.28,.32,frame);
   box(repair,'Service stripe',0,.43,-.1,.58,.04,.22,team);

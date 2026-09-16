@@ -16,3 +16,11 @@ function integrate(fps){let angle=-2;for(let i=0;i<fps;i++)angle=m.toward(angle,
 assert(Math.abs(integrate(30)-integrate(120))<1e-9,'Turn speed depends on frame rate');
 assert(Object.isFrozen(context.OUTankConfig));
 console.log('READ_ONLY_POSE_AND_TURN_CONTRACT_PASS');
+
+const combat={bodyYaw:0,turretYaw:Math.PI/2,target:99};
+assert(m.drive(combat,1,0,1/60,()=>0),'Aimed turret blocked aligned hull');
+assert.equal(combat.turretYaw,Math.PI/2,'Travel overwrote combat aim');
+const turning={bodyYaw:0,turretYaw:0};
+m.drive(turning,0,1,1/60,()=>0);
+assert(turning.bodyYaw>0&&turning.turretYaw>0,'Hull and turret did not turn together');
+console.log('CONCURRENT_STEERING_AND_COMBAT_AIM_PASS');

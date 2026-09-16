@@ -2874,7 +2874,11 @@ if (isCallable(__ou_ui, "bindPregameStart")){
           exp1Promise,
           loadForestGround()
         ]);
-        await window.OURender?.prewarmEvac?.({state,TEAM,idleUrl:INF_IDLE_PNG,attackUrl:INF_ATK_PNG});
+        await window.OURender?.prewarmEvac?.({
+          state,TEAM,idleUrl:INF_IDLE_PNG,attackUrl:INF_ATK_PNG,deathUrl:INF_DIE_PNG,
+          moveUrls:{E:INF_MOV_PNG,NE:INF_MOV_NE_PNG,N:INF_MOV_N_PNG,NW:INF_MOV_NW_PNG,
+            W:INF_MOV_W_PNG,SW:INF_MOV_SW_PNG,S:INF_MOV_S_PNG,SE:INF_MOV_SE_PNG}
+        });
         if (PO.buildings && typeof PO.buildings.prewarm === "function"){
           await PO.buildings.prewarm({ state, teams: [TEAM.PLAYER, TEAM.ENEMY], kinds: ["barracks", "power", "refinery"] });
         }

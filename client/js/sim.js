@@ -1564,7 +1564,7 @@
       const ot=u.order?.type,trafficGoal=u._trafficGoal;
       u._trafficGoal=null;
       u.path=null;u.pathI=0;u.flowGoal=null;
-      u.vx=u.vy=0;u._vehCurSpeed=0;u.blockT=0;u.stuckTime=0;
+      u.vx=u.vy=0;u.blockT=0;u.stuckTime=0;
       u.waitingForTile=false;clearReservation(u);
       if(trafficGoal){setPathTo(u,(trafficGoal.tx+.5)*TILE,(trafficGoal.ty+.5)*TILE);return;}
       if(ot==='attackmove'){
@@ -1598,7 +1598,7 @@
     }
 
     function waitVehicleRoute(u,dt){
-      u.vx=u.vy=0;u._vehCurSpeed=0;u.waitingForTile=true;
+      u.vx=u.vy=0;u.waitingForTile=true;
       u.blockT=(u.blockT||0)+dt;
       // A stopped vehicle may be yielding to a turn/traffic. Keep the order and
       // re-plan a validated route, without random nudges or position warps.
@@ -1638,7 +1638,7 @@
       const motion=u.kind==='mcv'?globalThis.OUMCV:u.kind==='harvester'?globalThis.OUHarvester:
         (u.kind==='tank'||u.kind==='ifv')?globalThis.OUTankMotion:null;
       if(motion&&!motion.drive(u,ax,ay,dt,worldVecToDir8)){
-        u.turningToPath=true;u.vx=u.vy=0;u._vehCurSpeed=0;
+        u.turningToPath=true;u.vx=u.vy=0;
         u.stuckTime=0;u.blockT=0;return true;
       }
       if(!motion){
@@ -1646,8 +1646,8 @@
         u.faceDir=u.dir;u.travelPhase='drive';
       }
       const speed=getMoveSpeed(u);
-      u._vehCurSpeed=(u._vehCurSpeed||0)+(speed-(u._vehCurSpeed||0))*(1-Math.exp(-1.8*dt));
-      const step=Math.min(d,u._vehCurSpeed*dt);
+      // Instant cruise speed; the last step stops exactly at the cell centre.
+      const step=Math.min(d,speed*dt);
       const nx=u.x+ax*step,ny=u.y+ay*step,ntx=tileOfX(nx),nty=tileOfY(ny);
       if(!isWalkableTile(ntx,nty)||isBlockedWorldPoint(u,nx,ny))return waitVehicleRoute(u,dt);
       if((ntx!==tx||nty!==ty)&&(!canEnterTile(u,ntx,nty)||isReservedByOther(u,ntx,nty)))
