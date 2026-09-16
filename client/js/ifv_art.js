@@ -51,15 +51,27 @@ export function createIFV() {
   for(const x of [-.48,.48])box(hull,'Ramp hinge',x,.79,-2.10,.22,.1,.1,armor);
   for(let z=-1.65;z<-.6;z+=.14)box(hull,'Engine deck louvre',0,1.674,z,1.1,.035,.065,frame);
   cyl(turret,'Turret bearing',0,-.07,0,.66,.15,black);
-  box(turret,'Weapon cradle',0,.15,0,1.15,.42,1.02,frame);
+  const missile=new THREE.Group(),occupied=new THREE.Group(),repair=new THREE.Group();turret.add(missile,occupied,repair);
+  missile.name='IFV_Missile';occupied.name='IFV_GunDome';repair.name='IFV_Repair';
+  box(missile,'Weapon cradle',0,.15,0,1.15,.42,1.02,frame);
   for(const x of [-.59,.59]){
-    box(turret,'Missile pod',x,.30,.12,.31,.49,1.16,armor);
-    box(turret,'Pod faction strip',x,.56,.05,.24,.035,.68,team);
-    for(const y of [.19,.4])cyl(turret,'Launcher bore',x,y,.712,.085,.015,black,'z');
+    box(missile,'Missile pod',x,.30,.12,.31,.49,1.16,armor);
+    box(missile,'Pod faction strip',x,.56,.05,.24,.035,.68,team);
+    for(const y of [.19,.4])cyl(missile,'Launcher bore',x,y,.712,.085,.015,black,'z');
   }
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(.69,20,10,0,Math.PI*2,0,Math.PI/2),armor);
+  dome.position.y=.07;dome.scale.set(1,.76,1.08);occupied.add(dome);
+  cyl(occupied,'Cast turret skirt',0,.08,0,.69,.18,frame);
+  cyl(occupied,'Commander hatch',0,.62,-.13,.27,.08,frame);
+  box(occupied,'Faction roof badge',0,.68,-.13,.32,.025,.22,team);
+  for(const x of [-.42,.42])box(occupied,'Vision slit',x,.27,.51,.17,.07,.07,black);
+  box(repair,'Maintenance head',0,.2,0,.82,.42,.8,armor);
+  box(repair,'Tool arm',0,.4,.65,.18,.18,1.1,frame);
+  for(const x of [-.18,.18])box(repair,'Repair claw',x,.4,1.18,.09,.28,.32,frame);
+  box(repair,'Service stripe',0,.43,-.1,.58,.04,.22,team);
   cyl(barrel,'Autocannon sleeve',0,.30,.74,.10,.65,frame,'z');
   cyl(barrel,'Autocannon barrel',0,.30,1.21,.055,.5,black,'z');
   cyl(turret,'Optic',0,.4,.46,.10,.08,glass,'z');
   cyl(hull,'Antenna',-.62,2.14,-1.37,.017,1.05,frame);
-  return {model,hull,turret,barrel,wheels,materials:[team]};
+  return {model,hull,turret,barrel,wheels,materials:[team],weaponModes:{missile,occupied,repair}};
 }

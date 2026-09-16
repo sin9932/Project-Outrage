@@ -113,7 +113,7 @@
       const pad = 3;
       for (let i = 0; i < buildings.length; i++) {
         const b = buildings[i];
-        if (!b || b.hp <= 0) continue;
+        if (!b || !b.alive || b.hp <= 0) continue;
         if(b.kind==="refinery"){if(globalThis.OUHarvester.blocks(b,x,y,TILE,ur+pad))return true;continue;}
         const hw = (b.w || 0) / 2 + ur + pad;
         const hh = (b.h || 0) / 2 + ur + pad;
@@ -1636,7 +1636,7 @@
       }
       const ax=dx/d,ay=dy/d;
       const motion=u.kind==='mcv'?globalThis.OUMCV:u.kind==='harvester'?globalThis.OUHarvester:
-        u.kind==='tank'?globalThis.OUTankMotion:null;
+        (u.kind==='tank'||u.kind==='ifv')?globalThis.OUTankMotion:null;
       if(motion&&!motion.drive(u,ax,ay,dt,worldVecToDir8)){
         u.turningToPath=true;u.vx=u.vy=0;u._vehCurSpeed=0;
         u.stuckTime=0;u.blockT=0;return true;
@@ -2163,7 +2163,7 @@
     }
 
     function _tankUpdateTurret(u, desiredDir, dt, desiredYaw){
-      if (u.kind === "tank" && globalThis.OUTankMotion) {
+      if ((u.kind === "tank" || u.kind === "ifv") && globalThis.OUTankMotion) {
         if (u._turretUpdatedAt === state.t) return;
         u._turretUpdatedAt = state.t;
         globalThis.OUTankMotion.turret(u,
@@ -3617,7 +3617,7 @@
             const dEff = Math.sqrt(d2);
             // Lite tank: rotate turret toward ground target too (Ctrl+Click force-fire)
             let _ffAimDir = null;
-            if (u.kind==="tank" && !u.inTransport && dEff<=(u.range||0)){
+            if ((u.kind==="tank" || u.kind==="ifv") && !u.inTransport && dEff<=(u.range||0)){
               _ffAimDir = worldVecToDir8(tx - u.x, ty - u.y);
               _tankUpdateTurret(u, _ffAimDir, dt, Math.atan2(ty-u.y, tx-u.x));
               u.fireDir = _ffAimDir;
@@ -3636,7 +3636,7 @@
             } else {
               u.path=null;
               u.vx=0; u.vy=0;
-              if (u.shootCd<=0 && (u.kind!=="tank" || (_ffAimDir!=null && _tankAimReady(u, _ffAimDir)))){
+              if (u.shootCd<=0 && (!["tank","ifv"].includes(u.kind) || (_ffAimDir!=null && _tankAimReady(u, _ffAimDir)))){
                 u.shootCd=u.rof*getVeteranROF(u);
                 u.holdPosT = 0.10;
                 u.fireHoldT = Math.max(u.fireHoldT||0, 0.28);
@@ -3830,7 +3830,7 @@
             }
             // Turret aim (lite tank): rotate turret independently of hull.
             let _tankAimDir = null;
-            if (u.kind==="tank" && !u.inTransport && !needMove){
+            if ((u.kind==="tank" || u.kind==="ifv") && !u.inTransport && !needMove){
               _tankAimDir = worldVecToDir8(t.x - u.x, t.y - u.y);
               _tankUpdateTurret(u, _tankAimDir, dt, Math.atan2(t.y-u.y, t.x-u.x));
               u.fireDir = _tankAimDir;
@@ -3838,7 +3838,7 @@
             }
     
             // Fire whenever in range (even if we are still sliding into position).
-            if (dEff <= u.range && u.shootCd<=0 && (u.kind!=="tank" || _tankAimReady(u, _tankAimDir))){
+            if (dEff <= u.range && u.shootCd<=0 && (!["tank","ifv"].includes(u.kind) || _tankAimReady(u, _tankAimDir))){
               u.shootCd=u.rof*getVeteranROF(u);
               u.holdPosT = 0.12;
               u.fireHoldT = Math.max(u.fireHoldT||0, 0.28);
@@ -3930,7 +3930,7 @@
           // - If no valid unit target in range, turret looks where the hull is moving.
           // - If an enemy unit is in range, turret tracks that unit.
           // - Buildings are ignored for auto-tracking.
-          if (u.kind === "tank"){
+          if (u.kind === "tank" || u.kind === "ifv"){
             const ot = u.order ? u.order.type : null;
             if (ot !== "attack" && ot !== "forcefire" && !u.flowGoal && !(u.path && u.pathI<u.path.length)){
               let desired = null;

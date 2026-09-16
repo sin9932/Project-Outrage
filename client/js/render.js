@@ -2667,20 +2667,7 @@
         const pp = worldToScreen(prt.x, prt.y);
         const a = clamp(prt.life / Math.max(0.001, prt.ttl), 0, 1);
 
-        if (prt.kind==="streak"){
-          const len = (TILE*1.40*e.size) * z * (0.7 + (1-a)*1.2);
-          const dx = (prt.vx) * 0.006 * z;
-          const dy = (prt.vy) * 0.006 * z;
-          const norm = Math.hypot(dx,dy) || 1;
-          const ux = dx/norm, uy = dy/norm;
-          ctx.globalAlpha = 0.70 * a;
-          ctx.lineWidth = prt.w * z;
-          ctx.strokeStyle = "rgba(255,230,150,1)";
-          ctx.beginPath();
-          ctx.moveTo(pp.x - ux*len, pp.y - uy*len);
-          ctx.lineTo(pp.x + ux*len*0.15, pp.y + uy*len*0.15);
-          ctx.stroke();
-        } else if (prt.kind==="ember"){
+        if (prt.kind==="ember"){
           const rr = (prt.r * z) * (0.35 + (1-a)*0.25);
           ctx.globalAlpha = 0.65 * a;
           const ge = ctx.createRadialGradient(pp.x, pp.y, 0, pp.x, pp.y, rr);

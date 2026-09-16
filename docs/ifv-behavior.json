@@ -1,0 +1,63 @@
+{
+  "yaws": [
+    0,
+    0.7853981633974483,
+    1.5707963267948966,
+    2.356194490192345,
+    3.141592653589793,
+    -2.356194490192345,
+    -1.5707963267948966,
+    -0.7853981633974483
+  ],
+  "modes": {
+    "empty": {
+      "passKind": null,
+      "hidden": false,
+      "pose": {
+        "bodyRotation": 2.356194490192345,
+        "turretRotation": 8.881784197001252e-16,
+        "barrelScale": 1,
+        "missile": true,
+        "occupied": false,
+        "repair": false
+      }
+    },
+    "infantry": {
+      "passKind": "infantry",
+      "hidden": true,
+      "pose": {
+        "bodyRotation": 2.356194490192345,
+        "turretRotation": 8.881784197001252e-16,
+        "barrelScale": 1,
+        "missile": false,
+        "occupied": true,
+        "repair": false
+      }
+    },
+    "sniper": {
+      "passKind": "sniper",
+      "hidden": true,
+      "pose": {
+        "bodyRotation": 2.356194490192345,
+        "turretRotation": 8.881784197001252e-16,
+        "barrelScale": 1.6,
+        "missile": false,
+        "occupied": true,
+        "repair": false
+      }
+    },
+    "engineer": {
+      "passKind": "engineer",
+      "hidden": true,
+      "pose": {
+        "bodyRotation": 2.356194490192345,
+        "turretRotation": 8.881784197001252e-16,
+        "barrelScale": 1,
+        "missile": false,
+        "occupied": false,
+        "repair": true
+      }
+    }
+  },
+  "errors": []
+}

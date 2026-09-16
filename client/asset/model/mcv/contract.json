@@ -2474,8 +2474,8 @@
         1.02
       ],
       "opened": [
-        -2.25,
-        -1.65,
+        -3.05,
+        -0.85,
         3.03
       ],
       "rotation": [
@@ -2709,7 +2709,7 @@
       ],
       "opened": [
         0.75,
-        1.35,
+        1.85,
         0.07
       ],
       "rotation": [
@@ -2735,7 +2735,7 @@
       ],
       "opened": [
         0.0,
-        -1.4044999241828917,
+        -1.669499909877777,
         0.0
       ],
       "rotation": [
@@ -2917,7 +2917,7 @@
       ],
       "opened": [
         0.0,
-        1.4044999241828917,
+        1.669499909877777,
         0.0
       ],
       "rotation": [
@@ -3099,7 +3099,7 @@
       ],
       "opened": [
         0.0,
-        -2.8142998480796813,
+        -3.3442998194694518,
         0.13919999599456787
       ],
       "rotation": [
@@ -3385,7 +3385,7 @@
       ],
       "opened": [
         0.0,
-        2.8142998480796813,
+        3.3442998194694518,
         0.13919999599456787
       ],
       "rotation": [
@@ -3766,173 +3766,17 @@
       "end": 72,
       "motion": "glide"
     },
-    "ControlCabinFront": {
-      "parent": "ControlCabin",
-      "closed": [
-        0,
-        -1.225,
-        0.13
-      ],
-      "opened": [
-        0,
-        -1.225,
-        0.13
-      ],
-      "rotation": [
-        -1.5707963267948966,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 46,
-      "end": 84,
-      "motion": "glide"
-    },
-    "ControlCabinRight": {
-      "parent": "ControlCabin",
-      "closed": [
-        0.9,
-        0,
-        0.13
-      ],
-      "opened": [
-        0.9,
-        0,
-        0.13
-      ],
-      "rotation": [
-        0,
-        -1.5707963267948966,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 46,
-      "end": 84,
-      "motion": "glide"
-    },
-    "ControlCabinRear": {
-      "parent": "ControlCabin",
-      "closed": [
-        0,
-        1.225,
-        0.13
-      ],
-      "opened": [
-        0,
-        1.225,
-        0.13
-      ],
-      "rotation": [
-        1.5707963267948966,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 46,
-      "end": 84,
-      "motion": "glide"
-    },
-    "ControlCabinLeft": {
-      "parent": "ControlCabin",
-      "closed": [
-        -0.9,
-        0,
-        0.13
-      ],
-      "opened": [
-        -0.9,
-        0,
-        0.13
-      ],
-      "rotation": [
-        0,
-        1.5707963267948966,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 46,
-      "end": 84,
-      "motion": "glide"
-    },
-    "CommandRoofRiser_0": {
-      "parent": "ControlCabin",
-      "closed": [
-        0,
-        0,
-        0.018
-      ],
-      "opened": [
-        0,
-        0,
-        0.415
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 48,
-      "end": 72,
-      "motion": "glide"
-    },
-    "CommandRoofRiser_1": {
-      "parent": "CommandRoofRiser_0",
-      "closed": [
-        0,
-        0,
-        0.018
-      ],
-      "opened": [
-        0,
-        0,
-        0.415
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "turn": [
-        0,
-        0,
-        0
-      ],
-      "start": 51,
-      "end": 75,
-      "motion": "glide"
-    },
     "ControlCabinRoof": {
-      "parent": "CommandRoofRiser_1",
+      "parent": "ControlCabin",
       "closed": [
         0,
         0,
-        0.65
+        0.2
       ],
       "opened": [
         0,
         0,
-        0.65
+        1.36
       ],
       "rotation": [
         0,
@@ -3944,8 +3788,60 @@
         0,
         0
       ],
-      "start": 31,
-      "end": 88,
+      "start": 47,
+      "end": 85,
+      "motion": "glide"
+    },
+    "CommandFin_-1": {
+      "parent": "ControlCabin",
+      "closed": [
+        -0.2,
+        0.25,
+        0.1
+      ],
+      "opened": [
+        -1.03,
+        0.35,
+        0.1
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 53,
+      "end": 79,
+      "motion": "glide"
+    },
+    "CommandFin_1": {
+      "parent": "ControlCabin",
+      "closed": [
+        0.2,
+        0.25,
+        0.1
+      ],
+      "opened": [
+        1.03,
+        0.35,
+        0.1
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ],
+      "turn": [
+        0,
+        0,
+        0
+      ],
+      "start": 53,
+      "end": 79,
       "motion": "glide"
     },
     "UtilityPlant": {

@@ -157,7 +157,7 @@ for m,out,original,target,ao,emit in restore:
 for o in meshes:o.data.uv_layers.active_index=0
 print('CONTACT_OCCLUSION_COMPLETE',flush=True)
 nodes={}
-origins=[('Hull',(0,0,0)),('Floor',(0,0,0)),('WallL',(0,0,0)),('WallR',(0,0,0)),('Rear',(0,0,0)),('Front',(0,0,0)),('Ramp',(0,0,0)),('RoofFrame',(0,0,0)),('RoofL',(0,-6.4,2.6)),('RoofR',(0,6.4,2.6)),('Door',(9.5,0,6.45)),('Equipment',(0,0,0))]
+origins=[('Hull',(0,0,0)),('Floor',(0,0,0)),('WallL',(0,0,0)),('WallR',(0,0,0)),('Rear',(0,0,0)),('Front',(0,0,0)),('Ramp',(0,0,0)),('RoofFrame',(0,0,0)),('RoofL',(0,-6.4,1.8)),('RoofR',(0,6.4,1.8)),('Door',(9.5,0,4.93)),('Equipment',(0,0,0))]
 for name,origin in origins:
  o=bpy.data.objects.new(name,None);scene.collection.objects.link(o);o.location=origin;nodes[name]=o
 bpy.context.view_layer.update()

@@ -1,0 +1,16 @@
+{
+  "burst": [
+    {
+      "ttl": 0.45,
+      "count": 20,
+      "streaks": 0
+    },
+    {
+      "ttl": 0.45,
+      "count": 20,
+      "streaks": 0
+    }
+  ],
+  "remainingAfter750ms": 0,
+  "errors": []
+}

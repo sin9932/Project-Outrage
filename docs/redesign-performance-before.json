@@ -1,0 +1,175 @@
+{
+  "idle": {
+    "render": {
+      "n": 252,
+      "median": 4.100000023841858,
+      "p95": 10,
+      "max": 16.5
+    },
+    "atlas": {
+      "n": 252,
+      "median": 1.5,
+      "p95": 2.199999988079071,
+      "max": 2.900000035762787
+    },
+    "draws": 60,
+    "time": 2.3323000000000045,
+    "moved": 0
+  },
+  "move": {
+    "render": {
+      "n": 239,
+      "median": 5.300000011920929,
+      "p95": 7.400000035762787,
+      "max": 17.399999976158142
+    },
+    "atlas": {
+      "n": 239,
+      "median": 1.5,
+      "p95": 2.199999988079071,
+      "max": 2.600000023841858
+    },
+    "draws": 60,
+    "time": 4.574100000000009,
+    "moved": 42
+  },
+  "combat": {
+    "render": {
+      "n": 117,
+      "median": 13.600000023841858,
+      "p95": 19.399999976158142,
+      "max": 187.30000001192093
+    },
+    "atlas": {
+      "n": 117,
+      "median": 9.199999988079071,
+      "p95": 13.400000035762787,
+      "max": 180.80000001192093
+    },
+    "draws": 61,
+    "time": 6.614900000000028,
+    "targetHP": 99340.86349999999,
+    "moved": 34
+  },
+  "explosions": {
+    "render": {
+      "n": 113,
+      "median": 16.19999998807907,
+      "p95": 25.399999976158142,
+      "max": 62.200000047683716
+    },
+    "atlas": {
+      "n": 113,
+      "median": 9.800000011920929,
+      "p95": 13.600000023841858,
+      "max": 24.599999964237213
+    },
+    "draws": 61,
+    "time": 8.804800000000034,
+    "targetHP": 98345.60999999991,
+    "moved": 28
+  },
+  "hotspots": [
+    {
+      "name": "WebGLRenderer.setSize",
+      "url": "http://127.0.0.1:8776/vendor/three/three.module.js",
+      "n": 1101
+    },
+    {
+      "name": "(program)",
+      "url": "",
+      "n": 1004
+    },
+    {
+      "name": "drawImage",
+      "url": "",
+      "n": 392
+    },
+    {
+      "name": "drawImage",
+      "url": "",
+      "n": 310
+    },
+    {
+      "name": "drawMain",
+      "url": "http://127.0.0.1:8776/js/render.js?v=render50",
+      "n": 261
+    },
+    {
+      "name": "(idle)",
+      "url": "",
+      "n": 213
+    },
+    {
+      "name": "WebGLProgram.getAttributes",
+      "url": "http://127.0.0.1:8776/vendor/three/three.module.js",
+      "n": 191
+    },
+    {
+      "name": "getImageData",
+      "url": "",
+      "n": 174
+    },
+    {
+      "name": "noise2D",
+      "url": "http://127.0.0.1:8776/js/render.js?v=render50",
+      "n": 138
+    },
+    {
+      "name": "getProgramInfoLog",
+      "url": "",
+      "n": 99
+    },
+    {
+      "name": "restore",
+      "url": "",
+      "n": 99
+    },
+    {
+      "name": "drawIsoTile",
+      "url": "http://127.0.0.1:8776/js/render.js?v=render50",
+      "n": 77
+    },
+    {
+      "name": "fillRect",
+      "url": "",
+      "n": 69
+    },
+    {
+      "name": "tickUnits",
+      "url": "http://127.0.0.1:8776/js/sim.js?v=sim34",
+      "n": 69
+    },
+    {
+      "name": "getBoundingClientRect",
+      "url": "",
+      "n": 64
+    },
+    {
+      "name": "WebGLProgram.getAttributes",
+      "url": "http://127.0.0.1:8776/vendor/three/three.module.js",
+      "n": 59
+    },
+    {
+      "name": "layerNoise",
+      "url": "http://127.0.0.1:8776/js/render.js?v=render50",
+      "n": 58
+    },
+    {
+      "name": "resolveUnitOverlaps",
+      "url": "http://127.0.0.1:8776/js/sim.js?v=sim34",
+      "n": 54
+    },
+    {
+      "name": "drawImage",
+      "url": "",
+      "n": 48
+    },
+    {
+      "name": "updateMatrixWorld",
+      "url": "http://127.0.0.1:8776/vendor/three/three.core.js",
+      "n": 43
+    }
+  ],
+  "errors": []
+}

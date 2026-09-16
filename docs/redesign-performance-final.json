@@ -1,0 +1,175 @@
+{
+  "idle": {
+    "render": {
+      "n": 245,
+      "median": 4.5,
+      "p95": 9.699999988079071,
+      "max": 19.30000001192093
+    },
+    "atlas": {
+      "n": 245,
+      "median": 1.800000011920929,
+      "p95": 2.800000011920929,
+      "max": 3.899999976158142
+    },
+    "draws": 60,
+    "time": 2.3241000000000045,
+    "moved": 0
+  },
+  "move": {
+    "render": {
+      "n": 223,
+      "median": 5.800000011920929,
+      "p95": 8.600000023841858,
+      "max": 15.700000047683716
+    },
+    "atlas": {
+      "n": 223,
+      "median": 1.800000011920929,
+      "p95": 2.699999988079071,
+      "max": 3.5
+    },
+    "draws": 60,
+    "time": 4.532600000000007,
+    "moved": 38
+  },
+  "combat": {
+    "render": {
+      "n": 200,
+      "median": 7,
+      "p95": 12.600000023841858,
+      "max": 31.600000023841858
+    },
+    "atlas": {
+      "n": 200,
+      "median": 2.600000023841858,
+      "p95": 3.800000011920929,
+      "max": 5.900000035762787
+    },
+    "draws": 61,
+    "time": 6.76560000000003,
+    "targetHP": 99239.29300000002,
+    "moved": 26
+  },
+  "explosions": {
+    "render": {
+      "n": 176,
+      "median": 9.5,
+      "p95": 18,
+      "max": 32
+    },
+    "atlas": {
+      "n": 176,
+      "median": 2.800000011920929,
+      "p95": 4.200000047683716,
+      "max": 6.099999964237213
+    },
+    "draws": 61,
+    "time": 8.963700000000035,
+    "targetHP": 98544.43249999998,
+    "moved": 27
+  },
+  "hotspots": [
+    {
+      "name": "(program)",
+      "url": "",
+      "n": 1200
+    },
+    {
+      "name": "drawImage",
+      "url": "",
+      "n": 455
+    },
+    {
+      "name": "drawImage",
+      "url": "",
+      "n": 430
+    },
+    {
+      "name": "drawMain",
+      "url": "http://127.0.0.1:8776/js/render.js?v=render50",
+      "n": 323
+    },
+    {
+      "name": "WebGLProgram.getAttributes",
+      "url": "http://127.0.0.1:8776/vendor/three/three.module.js",
+      "n": 242
+    },
+    {
+      "name": "getImageData",
+      "url": "",
+      "n": 191
+    },
+    {
+      "name": "(idle)",
+      "url": "",
+      "n": 173
+    },
+    {
+      "name": "restore",
+      "url": "",
+      "n": 164
+    },
+    {
+      "name": "noise2D",
+      "url": "http://127.0.0.1:8776/js/render.js?v=render50",
+      "n": 149
+    },
+    {
+      "name": "updateMatrixWorld",
+      "url": "http://127.0.0.1:8776/vendor/three/three.core.js",
+      "n": 88
+    },
+    {
+      "name": "tickUnits",
+      "url": "http://127.0.0.1:8776/js/sim.js?v=sim34",
+      "n": 87
+    },
+    {
+      "name": "WebGLProgram.getAttributes",
+      "url": "http://127.0.0.1:8776/vendor/three/three.module.js",
+      "n": 79
+    },
+    {
+      "name": "drawIsoTile",
+      "url": "http://127.0.0.1:8776/js/render.js?v=render50",
+      "n": 75
+    },
+    {
+      "name": "drawTiledGidAt",
+      "url": "http://127.0.0.1:8776/js/render.js?v=render50",
+      "n": 68
+    },
+    {
+      "name": "updateMatrixWorld",
+      "url": "http://127.0.0.1:8776/vendor/three/three.core.js",
+      "n": 67
+    },
+    {
+      "name": "updateMatrixWorld",
+      "url": "http://127.0.0.1:8776/vendor/three/three.core.js",
+      "n": 66
+    },
+    {
+      "name": "getBoundingClientRect",
+      "url": "",
+      "n": 64
+    },
+    {
+      "name": "restore",
+      "url": "",
+      "n": 63
+    },
+    {
+      "name": "fillRect",
+      "url": "",
+      "n": 62
+    },
+    {
+      "name": "updateMatrixWorld",
+      "url": "http://127.0.0.1:8776/vendor/three/three.core.js",
+      "n": 58
+    }
+  ],
+  "errors": []
+}

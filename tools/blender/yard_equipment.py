@@ -34,44 +34,41 @@ def build_yard_equipment(a):
     # Their hinges are children of the side wall, so every roof section remains
     # attached throughout the double-fold into the original truck capsule.
     hall='Workshop'
-    joint(hall,'RoofSlide_1_0',closed=(0,1.40,-.55),opened=(.75,1.35,.07),start=35,end=66)
-    halfwidth=2.05;sideheight=1.38;rise=1.62;seglen=2.65
+    joint(hall,'RoofSlide_1_0',closed=(0,1.40,-.55),opened=(.75,1.85,.07),start=35,end=66)
+    halfwidth=2.05;sideheight=1.38;rise=1.42;seglen=3.15
     for longitudinal in (-1,1):
         seg=f'WorkshopSegment_{longitudinal}'
         joint(seg,hall,closed=(0,0,0),opened=(0,longitudinal*seglen/2,0),start=39,end=69)
         for s in (-1,1):
             floor=f'WorkshopFloor_{longitudinal}_{s}'
             joint(floor,seg,closed=(s*.05,0,.08),opened=(s*1.025,0,.08),start=38,end=67)
-            box('Hall sliding foundation',(0,0,0),(2.17,2.73,.18),m.panel,floor,.045)
+            box('Hall sliding foundation',(0,0,0),(2.17,3.23,.18),m.panel,floor,.045)
             for y in (-.94,.94):box('Hall foundation runner',(0,y,-.12),(2.21,.15,.17),m.steel,floor,.018)
             side=f'WorkshopSide_{longitudinal}_{s}'
             joint(side,seg,closed=(s*.60,0,.12),opened=(s*halfwidth,0,.12),
                   rotation=(0,-s*math.pi/2,0),turn=(0,0,0),start=42,end=74)
-            box('Hall continuous lower wall',(0,0,sideheight*.5),(.15,2.71,sideheight),m.panel,side,.035)
+            box('Hall continuous lower wall',(0,0,sideheight*.5),(.15,3.21,sideheight),m.panel,side,.035)
             for y in (-1.12,1.12):
                 box('Hall load bearing buttress',(s*.065,y,sideheight*.48),(.24,.24,sideheight+.08),m.armor,side,.05)
-            box('Hall broad faction waist',(s*.105,0,.95),(.055,2.26,.32),m.edge,side,.018)
+            box('Hall broad faction waist',(s*.105,0,.95),(.055,2.76,.32),m.edge,side,.018)
             box('Hall service recess',(s*.116,0,.43),(.045,2.09,.49),sensor,side,.022)
             for y in (-.74,-.25,.25,.74):
                 box('Hall service cassette',(s*.16,y,.44),(.10,.42,.39),m.edge,side,.025)
-            for z in (.10,1.34):box('Hall structural sill',(s*.04,0,z),(.23,2.76,.17),m.edge,side,.022)
+            for z in (.10,1.34):box('Hall structural sill',(s*.04,0,z),(.23,3.26,.17),m.edge,side,.022)
             roof=f'WorkshopVault_{longitudinal}_{s}'
             joint(roof,side,closed=(0,0,sideheight),rotation=(0,s*math.pi,0),turn=(0,0,0),start=57,end=84)
             def arc(angle):
                 return (-s*halfwidth*(1-math.cos(angle)),rise*math.sin(angle))
             for k in range(6):
                 x0,z0=arc(k*math.pi/12);x1,z1=arc((k+1)*math.pi/12)
-                points=[(x0,-1.36,z0),(x0,1.36,z0),(x1,1.36,z1),(x1,-1.36,z1)]
+                points=[(x0,-1.61,z0),(x0,1.61,z0),(x1,1.61,z1),(x1,-1.61,z1)]
                 surface('Vault armored facet',points if s>0 else list(reversed(points)),.10,m.armor,roof)
-                # Broad upper faction panels and dark shoulder cooling bands.
-                if k in (3,4):
-                    points=[(x0,-.91,z0+.02),(x0,.91,z0+.02),(x1,.91,z1+.02),(x1,-.91,z1+.02)]
-                    surface('Vault faction roof panel',points if s>0 else list(reversed(points)),.035,m.edge,roof)
+                # Rolled metal roof with functional eave ventilation.
                 if k==1:
                     points=[(x0,-1.02,z0+.025),(x0,1.02,z0+.025),(x1,1.02,z1+.025),(x1,-1.02,z1+.025)]
                     surface('Vault recessed radiator band',points if s>0 else list(reversed(points)),.035,sensor,roof)
                     for y in (-.82,-.41,0,.41,.82):beam('Radiator transverse rib',(x0,y,z0+.055),(x1,y,z1+.055),.035,m.edge,roof)
-            for y in (-1.33,1.33):
+            for y in (-1.58,1.58):
                 for k in range(6):
                     x0,z0=arc(k*math.pi/12);x1,z1=arc((k+1)*math.pi/12)
                     beam('Vault structural arch',(x0,y,z0+.055),(x1,y,z1+.055),.078,m.edge,roof)
@@ -82,7 +79,7 @@ def build_yard_equipment(a):
     # arched profile, so the endpoint has neither a rectangular cap nor a gap.
     for sy in (-1,1):
         end=f'WorkshopEnd_{sy}'
-        joint(end,hall,closed=(0,0,.10),opened=(0,sy*2.655,.12),start=42,end=72)
+        joint(end,hall,closed=(0,0,.10),opened=(0,sy*3.155,.12),start=42,end=72)
         for sx in (-1,1):
             leaf=f'WorkshopEndHalf_{sy}_{sx}'
             joint(leaf,end,closed=(sx*.05,0,0),opened=(sx*halfwidth/2,0,0),start=44,end=73)
@@ -146,47 +143,25 @@ def build_yard_equipment(a):
     box('Cargo door recessed header',(0,0,1.65),(2.10,.30,.20),m.edge,n,.03)
     box('Cargo threshold',(0,-.025,.025),(1.92,.37,.07),m.steel,n,.012)
 
-    # FRONT COMMAND WEDGE. Its dark band and armored brow continue around the
-    # front/right corners. Inclined faces fold flat and nest under a rising cap.
-    name='ControlCabin';w=1.80;length=2.45;h=1.42
+    # A round observation cabin replaces the previous angular command wedge.
+    name='ControlCabin'
     joint(name,'RoofSlide_1_0',closed=(0,1.4,.10),opened=(1.80,-3.10,.08),start=38,end=68)
-    slab('Command armored foundation',w+.16,length+.16,-.06,.13,m.edge,name,.23)
-    for sx in (-1,1):
-        box('Command foundation skid',(sx*.72,0,-.11),(.19,2.11,.20),m.steel,name,.02)
-        for sy in (-1,1):box('Fixed command lift sleeve',(sx*.75,sy*.86,.32),(.16,.16,.67),m.steel,name,.018)
-    bottom=a.rect_ring(w/2,-length/2,length/2,.24,0)
-    top=a.rect_ring(w/2-.24,-length/2+.20,length/2-.20,.20,h)
-    for kind,edges,origin,rot in [
-        ('Front',(0,),(0,-length/2,.13),(-math.pi/2,0,0)),
-        ('Right',(1,2,3),(w/2,0,.13),(0,-math.pi/2,0)),
-        ('Rear',(4,),(0,length/2,.13),(math.pi/2,0,0)),
-        ('Left',(5,6,7),(-w/2,0,.13),(0,math.pi/2,0))]:
-        n=name+kind;joint(n,name,closed=origin,rotation=rot,turn=(0,0,0),start=54,end=80)
-        ox,oy,_=origin
-        for edge in edges:
-            j=(edge+1)%8
-            b0,b1=bottom[edge],bottom[j];t0,t1=top[edge],top[j]
-            dx=b1[0]-b0[0];dy=b1[1]-b0[1];ll=math.hypot(dx,dy);nx,ny=dy/ll,-dx/ll
-            def face(fr0,fr1,out=0):
-                pts=[]
-                for v,t,f in ((b0,t0,fr0),(b1,t1,fr0),(b1,t1,fr1),(b0,t0,fr1)):
-                    pts.append((v[0]+(t[0]-v[0])*f-ox+nx*out,v[1]+(t[1]-v[1])*f-oy+ny*out,h*f))
-                return pts
-            outer=face(0,1);inner=[(x-nx*.11,y-ny*.11,z) for x,y,z in outer]
-            a.mesh('Command inclined armor',outer+inner,[(0,1,2,3),(7,6,5,4),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)],m.armor,n,.022)
-            surface('Continuous command glazing',face(.51,.77,.022),.022,glazing,n)
-            surface('Integrated command brow',face(.80,.96,.062),.035,m.edge,n)
-            surface('Command faction lower band',face(.18,.28,.033),.022,m.edge,n)
-    travel=h-.59
-    for step in range(2):
-        n=f'CommandRoofRiser_{step}';parent=name if step==0 else 'CommandRoofRiser_0'
-        joint(n,parent,closed=(0,0,.018),opened=(0,0,travel/2),start=48+step*3,end=72+step*3)
-        for sx in (-1,1):
-            for sy in (-1,1):box('Command roof piston',(sx*.75,sy*.86,.31),(.11-step*.025,.11-step*.025,.64),m.edge,n,.015)
-    joint('ControlCabinRoof','CommandRoofRiser_1',closed=(0,0,.65))
-    slab('Command continuous armor cap',1.52,2.19,-.015,.18,m.armor,'ControlCabinRoof',.23)
-    slab('Command roof inset',1.23,1.69,.185,.23,m.panel,'ControlCabinRoof',.20)
-    for x in (-.45,.45):box('Command cooling fin',(x,.35,.265),(.18,.61,.055),m.edge,'ControlCabinRoof',.012)
+    cyl('Command drum foundation',(0,0,.14),1.02,.26,m.edge,name,vertices=24,rad=.025)
+    cyl('Command drum shell',(0,0,.65),.88,.94,m.armor,name,vertices=24,rad=.025)
+    cyl('Command wraparound glass',(0,0,1.12),.90,.30,glazing,name,vertices=24,rad=.012)
+    cyl('Command observation brow',(0,0,1.31),.97,.13,m.edge,name,vertices=24,rad=.015)
+    joint('ControlCabinRoof',name,closed=(0,0,.20),opened=(0,0,1.36),start=55,end=81)
+    rings=[]
+    for k in range(7):
+        t=k*math.pi/12;r=max(.015,.94*math.cos(t))
+        rings.append([(r*math.cos(j*math.tau/24),r*math.sin(j*math.tau/24),.48*math.sin(t)) for j in range(24)])
+    a.loft('Command domed canopy',rings,m.armor,'ControlCabinRoof',.012)
+    for side in (-1,1):
+        n=f'CommandFin_{side}'
+        joint(n,name,closed=(side*.20,.25,.1),opened=(side*1.03,.35,.1),rotation=(math.pi/2,0,0),turn=(0,0,0),start=53,end=79)
+        pts=[(0,-.50,0),(0,.60,0),(0,.65,1.98),(0,.35,2.31),(0,.05,2.15),(0,.12,1.3)]
+        a.loft('Swept command fin',[[(x-.07,y,z) for x,y,z in pts],[(x+.07,y,z) for x,y,z in pts]],m.edge,n,.02)
+    cyl('Command faction collar',(0,0,.42),.89,.16,m.team,name,vertices=24,rad=.01)
 
     # LEFT REAR POWER SPINE: paired telescopic cylinders, armored lower housings
     # and two upright thermal fins. These replace the freestanding generator box.

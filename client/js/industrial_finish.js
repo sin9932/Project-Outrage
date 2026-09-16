@@ -6,6 +6,9 @@ import * as THREE from 'three';
 export function applyIndustrialFinish(material) {
   if (!material.isMeshStandardMaterial || material.userData.industrialFinish) return;
   material.userData.industrialFinish = true;
+  if(!/TeamColor|Safety|safety|glass|lamp|light|lens/i.test(material.name)){
+    const l=material.color.r*.2126+material.color.g*.7152+material.color.b*.0722;material.color.setRGB(l,l,l);
+  }
   const glass = /glass|lamp|light|lens/i.test(material.name);
   if (glass) return;
   const rubber = /rubber|tire/i.test(material.name);

@@ -42,7 +42,7 @@ export class GroundShadows {
     renderer.setViewport(0,0,sw,sh);renderer.clear();renderer.render(this.scene,camera);this.drawCalls+=renderer.info.render.calls;
     let canvas=this.pages[page];if(!canvas)canvas=this.pages[page]=document.createElement('canvas');
     if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
-    const c=canvas.getContext('2d');c.clearRect(0,0,width,height);c.drawImage(renderer.domElement,0,height-sh,sw,sh,0,0,width,height);
+    const c=canvas.getContext('2d');c.clearRect(0,0,width,height);c.drawImage(renderer.domElement,0,renderer.domElement.height-sh,sw,sh,0,0,width,height);
     renderer.setViewport(0,0,width,height);renderer.clear();return canvas;
   }
   draw(ctx,entities,project,time){

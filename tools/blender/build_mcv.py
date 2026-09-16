@@ -261,17 +261,15 @@ for sx in (-1,1):
             box('Corner guide',(0,0,0),(2.6,.22,.18),steel,r,.02)
         n=f'ArmorWing_{sx}_{sy}'
         joint(n,carrier,rotation=(0,-sx*math.pi/2,0),turn=(0,0,0),start=25,end=55)
-        # local x points outward; profile slopes inward toward the roof.
-        profile=[(0,0),(-sx*.15,1.05),(-sx*1.70,3.05),(-sx*2.12,3.10),(-sx*.52,1.00),(-sx*.42,0)]
-        loft('Sloping perimeter armor', [[(x,y,z) for x,z in profile] for y in (-2.36,2.36)],concrete,n,.045)
-        for y in (-2.04,2.04):
-            beam('Recessed armor joint',(sx*.015,y,.24),(-sx*1.60,y,2.98),.09,steel,n)
-        for y in (-1.12,1.12):
-            box('Clipped ceramic armor',(-sx*.87,y,2.10),(2.42,1.93,.18),armor,n,.15,rotation=(0,sx*.912,0))
-            box('Graphite armor lower bevel',(-sx*.19,y,1.09),(.42,1.91,.20),panel,n,.08,rotation=(0,sx*.912,0))
-            box('Inset faction shoulder tile',(-sx*1.49,y,2.87),(.38,1.22,.19),edge,n,.08,rotation=(0,sx*.912,0))
-            for k in (-.40,0,.40):
-                box('Inset cooling channel',(-sx*.02,y+k,.61),(.065,.28,.35),black,n,.025)
+        # Rounded load-bearing corner cells replace the previous armor wedges.
+        cylinder('Corner machine drum',(-sx*.84,0,1.42),1.04,2.76,armor,n,vertices=24,rad=.055)
+        for z in (.12,2.70):cylinder('Drum cast collar',(-sx*.84,0,z),1.11,.18,edge,n,vertices=24,rad=.025)
+        for k in range(12):
+            angle=k*math.tau/12
+            box('Drum cooling slot',(-sx*.84+1.055*math.cos(angle),1.055*math.sin(angle),1.3),(.075,.11,1.62),panel,n,.014,rotation=(0,0,angle))
+        for y in (-1.91,1.91):
+            box('Factory pier',(-sx*.3,y,1.40),(.48,.50,2.8),concrete,n,.05)
+            beam('Diagonal load brace',(-sx*.3,y,.20),(-sx*1.6,y,2.8),.10,steel,n)
         for y in (-2.3,0,2.3):cylinder('Wing hinge',(0,y,.025),.14,.42,edge,n,'Y',16,0)
         # A roof lip folds inward on a second real hinge. It covers wall seams.
         roof=f'RoofWing_{sx}_{sy}'
@@ -290,7 +288,7 @@ for sy in (-1,1):
             leaf=f'EndLeaf_{sx}_{sy}_{half}'
             joint(leaf,w,closed=(0,0,0),opened=(half*1.06,0,0),start=30,end=57)
             rings=[]
-            for x in (-1.06,1.06):rings.append([(x,0,0),(x,-sy*.08,1.0),(x,-sy*1.25,3.13),(x,-sy*1.55,3.13),(x,-sy*.40,.8),(x,-sy*.32,0)])
+            for x in (-1.06,1.06):rings.append([(x,0,0),(x,0,1.0),(x,-sy*.20,3.13),(x,-sy*.45,3.13),(x,-sy*.28,.8),(x,-sy*.28,0)])
             loft('End sloped bulkhead',rings,concrete,leaf,.045)
             beam('End wall brace',(0,-sy*.06,.22),(0,-sy*1.19,2.99),.13,trim,leaf)
             beam('End faction stripe',(0,-sy*.19,.52),(0,-sy*1.10,2.78),.065,edge,leaf)
@@ -343,7 +341,7 @@ joint('RearCenterWall','RearCenterRail',rotation=(math.pi/2,0,0),turn=(0,0,0),st
 loft('Rear central bulkhead',[[(-1.03,y,z),(1.03,y,z),(1.03,y-.18,z),(-1.03,y-.18,z)] for y,z in ((0,0),(-.08,1.0),(-1.25,3.13))],concrete,'RearCenterWall',.035)
 # TELESCOPIC COLUMN: hollow outer sleeve, nested lattice, head, yaw and boom.
 # All four children physically inherit the lift instead of separately flying up.
-joint('TowerSleeve',closed=(0,.15,1.02),opened=(-2.25,-1.65,3.03),start=32,end=62)
+joint('TowerSleeve',closed=(0,.15,1.02),opened=(-3.05,-.85,3.03),start=32,end=62)
 # The sleeve lies along the cargo capsule when packed, then rotates around its
 # permanent carriage before the mast extends. A vertical packed collar pierced
 # the curved skin even though it fit a rectangular vehicle bounding box.

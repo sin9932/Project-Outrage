@@ -67,6 +67,11 @@ function pose(u, time) {
     model.updateMatrixWorld(true);return;
   }
 
+  if(u.kind==='ifv'){
+    const mode=u.passKind||null,heads=assets.get('ifv').weaponModes;
+    heads.missile.visible=!mode;heads.occupied.visible=mode==='infantry'||mode==='sniper';heads.repair.visible=mode==='engineer';
+    barrel.visible=heads.occupied.visible;barrel.scale.z=mode==='sniper'?1.6:1;
+  }
   const m = window.OUTankMotion;
   const {bodyYaw,turretYaw} = m.readPose(u);
   model.rotation.y = Math.PI / 2 - bodyYaw;
@@ -204,10 +209,10 @@ export const ready = (async () => {
     camera = new THREE.OrthographicCamera(-span/2,span/2,span/2,-span/2,.1,100);
     camera.position.set(10,Math.sqrt(200/3),10); // 30 degrees, 2:1 ground projection
     camera.lookAt(0,0,0);
-    scene.add(new THREE.HemisphereLight(0xe4eeff,0x69604c,1.45));
-    const key = new THREE.DirectionalLight(0xffeed5,3.5);
+    scene.add(new THREE.HemisphereLight(0xf0f0f0,0x686868,1.45));
+    const key = new THREE.DirectionalLight(0xffffff,3.5);
     key.position.set(-4,8,3); scene.add(key);
-    const fill = new THREE.DirectionalLight(0xd7e3ff,.65);
+    const fill = new THREE.DirectionalLight(0xffffff,.65);
     fill.position.set(5,3,-4); scene.add(fill);
     const gltf = await new GLTFLoader().loadAsync(new URL(config.modelUrl,import.meta.url).href);
     model = gltf.scene;
@@ -278,9 +283,9 @@ export const ready = (async () => {
     mergeRigidParts();model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember('factory');Object.assign(assets.get('factory'),{buildClip:fClip,buildMixer:fm,buildAction:fa});
     // A complete vehicle replaces the old flat dispatch marker.
     config=IFV_ART;
-    ({model,hull,turret,barrel,wheels,materials}=createIFV());
-    barrelRest=barrel.position.clone();extraParts=[];detailMeshes=[];crowdMeshes=[];
-    mergeRigidParts();model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember('ifv');
+    const ifv=createIFV();({model,hull,turret,barrel,wheels,materials}=ifv);
+    barrelRest=barrel.position.clone();extraParts=Object.values(ifv.weaponModes);detailMeshes=[];crowdMeshes=[];
+    mergeRigidParts();model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember('ifv');assets.get('ifv').weaponModes=ifv.weaponModes;
     selectAsset('tank');api.factoryReady=true;
     const mg=await new GLTFLoader().loadAsync(new URL(window.OUMCV.modelUrl,import.meta.url).href);
     const contract=await fetch(new URL('../asset/model/mcv/contract.json?v=8',import.meta.url)).then(r=>{if(!r.ok)throw Error('MCV contract unavailable');return r.json();});
@@ -312,6 +317,12 @@ export const ready = (async () => {
     turret=barrel=barrelRest=null;wheels=[];extraParts=[...engineer.legs,...engineer.arms];detailMeshes=[];crowdMeshes=[];
     mergeRigidParts();model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember('engineer');
     Object.assign(assets.get('engineer'),{legs:engineer.legs,arms:engineer.arms});
+    // Compile atlas surface variants during asset loading, before first combat.
+    // Synthetic entities are renderer-only; no world state or orders are touched.
+    const warmCanvas=document.createElement('canvas');warmCanvas.width=warmCanvas.height=768;
+    const warmUnits=[...assets.keys()].map((kind,i)=>({id:-10000-i,kind,alive:true,x:0,y:0,bodyYaw:0,turretYaw:0,_placedAt:-100,carry:0,carryMax:1,team:0}));
+    for(const zoom of [1,.6])api.beginFrame(warmUnits,10,{ctx:warmCanvas.getContext('2d'),project:()=>({x:384,y:384}),zoom,color:()=> '#ffffff'});
+    frameSlots.clear();groundShadows.beginFrame();poseByUnit.clear();
     selectAsset('tank');api.mcvReady=true;
 
     return true;
@@ -427,7 +438,7 @@ api.beginFrame = function(units,time,view) {
   for(let start=0;start<group.length;start+=capacity){
     const chunk=group.slice(start,start+capacity);
     const rows=Math.ceil(chunk.length/cols),width=cols*res,height=rows*res;
-    if(renderer.domElement.width!==width||renderer.domElement.height!==height)renderer.setSize(width,height,false);
+    if(renderer.domElement.width<width||renderer.domElement.height<height)renderer.setSize(Math.max(renderer.domElement.width,width),Math.max(renderer.domElement.height,height),false);
     renderer.setScissorTest(false);renderer.setViewport(0,0,width,height);renderer.clear();
     prepareBatchPage(cols,rows);
     let canvas=framePages[pageCount];
@@ -449,7 +460,7 @@ api.beginFrame = function(units,time,view) {
     renderer.render(batchScene,batchCamera);
     api.gpuDrawCalls=renderer.info.render.calls;
     const copy=canvas.getContext('2d');copy.clearRect(0,0,width,height);
-    copy.drawImage(renderer.domElement,0,0);
+    copy.drawImage(renderer.domElement,0,renderer.domElement.height-height,width,height,0,0,width,height);
     for(let i=0;i<chunk.length;i++){
       const entry=settled.get(chunk[i].id);if(!entry)continue;
       const still=document.createElement('canvas');still.width=still.height=res;
@@ -533,3 +544,6 @@ api.factoryPose=(u,time)=>{if(!assets.has('factory'))return null;selectAsset('fa
 api.mcvPose=(u,t)=>{if(!assets.has(u.kind))return null;selectAsset(u.kind);pose(u,t);return Object.fromEntries(extraParts.map(n=>[n.name,{position:n.position.toArray(),quaternion:n.quaternion.toArray(),scale:n.scale.toArray()}]));};
 
 api.artMetrics=(u,time)=>{if(!selectAsset(u.kind))return null;pose(u,time);const size=new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());return {size:size.toArray(),scale:hull.scale.x,shadow:!!groundShadows.slots.get(u.id)};};
+
+api.ifvPose=(u,t)=>{if(!selectAsset('ifv'))return null;pose(u,t);const modes=assets.get('ifv').weaponModes;return {bodyRotation:model.rotation.y,turretRotation:turret.rotation.y,barrelScale:barrel.scale.z,...Object.fromEntries(Object.entries(modes).map(([k,v])=>[k,v.visible]))};
+};

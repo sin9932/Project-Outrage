@@ -663,7 +663,7 @@ function drawBlood(ctx, w2s, cam){
   
 
 // ===== Building Destruction Explosion FX =====
-  // Creates a big flash + ground glow + streak sparks + flame plumes (roughly like the screenshot).
+  // Short destruction flash with bounded flame and ember particles.
   function addBuildingExplosion(b){
     if (!b) return;
     const w = (b.w||0), h = (b.h||0);
@@ -672,30 +672,13 @@ function drawBlood(ctx, w2s, cam){
     const ex = {
       x: b.x, y: b.y,
       t: 0,
-      ttl: 1.15,
+      ttl: 0.45,
       size,
       parts: []
     };
 
-    // Streak sparks (fast, thin)
-    const sparkN = 54;
-    for (let i=0;i<sparkN;i++){
-      const ang = (-Math.PI/2) + (Math.random()*Math.PI) + (Math.random()*0.35 - 0.175);
-      const spd = 420 + Math.random()*520;
-      ex.parts.push({
-        kind:"streak",
-        x: ex.x + (Math.random()*2-1)*TILE*0.10,
-        y: ex.y + (Math.random()*2-1)*TILE*0.10,
-        vx: Math.cos(ang)*spd,
-        vy: Math.sin(ang)*spd,
-        life: 0.28 + Math.random()*0.18,
-        ttl: 0.28 + Math.random()*0.18,
-        w: 1.2 + Math.random()*1.8
-      });
-    }
-
     // Flame plumes (slow, rising)
-    const flameN = 34;
+    const flameN = 12;
     for (let i=0;i<flameN;i++){
       const ang = Math.random()*Math.PI*2;
       const spd = 70 + Math.random()*120;
@@ -706,14 +689,14 @@ function drawBlood(ctx, w2s, cam){
         vx: Math.cos(ang)*spd,
         vy: Math.sin(ang)*spd,
         rise: 160 + Math.random()*190,
-        life: 0.65 + Math.random()*0.35,
-        ttl: 0.65 + Math.random()*0.35,
+        life: 0.28 + Math.random()*0.18,
+        ttl: 0.28 + Math.random()*0.18,
         r: 40 + Math.random()*70
       });
     }
 
     // A few embers (mid speed)
-    const emberN = 28;
+    const emberN = 8;
     for (let i=0;i<emberN;i++){
       const ang = (-Math.PI/2) + (Math.random()*Math.PI);
       const spd = 170 + Math.random()*220;
@@ -723,8 +706,8 @@ function drawBlood(ctx, w2s, cam){
         y: ex.y + (Math.random()*2-1)*TILE*0.14,
         vx: Math.cos(ang)*spd,
         vy: Math.sin(ang)*spd,
-        life: 0.55 + Math.random()*0.25,
-        ttl: 0.55 + Math.random()*0.25,
+        life: 0.22 + Math.random()*0.16,
+        ttl: 0.22 + Math.random()*0.16,
         r: 6 + Math.random()*8
       });
     }
@@ -800,7 +783,7 @@ function drawBlood(ctx, w2s, cam){
     if (window.OURender && typeof window.OURender.isExp1Ready === "function"){
       if (!window.OURender.isExp1Ready()) return;
     }
-    exp1Fxs.push({ x: wx, y: wy, t0: _getTime(), scale, frameDur });
+    exp1Fxs.push({ x: wx, y: wy, t0: _getTime(), scale, frameDur: frameDur*.6 });
   }
 
   function updateExplosions(dt){
@@ -873,21 +856,7 @@ function drawBlood(ctx, w2s, cam){
         const pp = worldToScreen(prt.x, prt.y);
         const a = clamp(prt.life / Math.max(0.001, prt.ttl), 0, 1);
 
-        if (prt.kind==="streak"){
-          // thin streak line
-          const len = (TILE*1.40*e.size) * z * (0.7 + (1-a)*1.2);
-          const dx = (prt.vx) * 0.006 * z;
-          const dy = (prt.vy) * 0.006 * z;
-          const norm = Math.hypot(dx,dy) || 1;
-          const ux = dx/norm, uy = dy/norm;
-          ctx.globalAlpha = 0.70 * a;
-          ctx.lineWidth = prt.w * z;
-          ctx.strokeStyle = "rgba(255,230,150,1)";
-          ctx.beginPath();
-          ctx.moveTo(pp.x - ux*len, pp.y - uy*len);
-          ctx.lineTo(pp.x + ux*len*0.15, pp.y + uy*len*0.15);
-          ctx.stroke();
-        } else if (prt.kind==="ember"){
+        if (prt.kind==="ember"){
           const rr = (prt.r * z) * (0.35 + (1-a)*0.25);
           ctx.globalAlpha = 0.65 * a;
           const ge = ctx.createRadialGradient(pp.x, pp.y, 0, pp.x, pp.y, rr);
