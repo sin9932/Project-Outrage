@@ -174,7 +174,7 @@ for s in (-1,1):
         joint(name,closed=(s*1.49,y,.68),opened=(s*1.05,y,.40),start=12,end=35)
         cylinder('Tire',(0,0,0),.65,.46,rubber,name,'X',28,.025)
         cylinder('Rim',(s*.245,0,0),.39,.065,edge,name,'X',24,0)
-        cylinder('Faction hub',(s*.288,0,0),.27,.055,team,name,'X',20,0)
+        cylinder('Faction hub',(s*.288,0,0),.27,.055,edge,name,'X',20,0)
         cylinder('Wheel bearing',(s*.33,0,0),.11,.07,steel,name,'X',12,0)
         for k in range(6):
             a=k*math.tau/6;cylinder('Lug',(s*.325,math.sin(a)*.19,math.cos(a)*.19),.025,.045,edge,name,'X',6,0)
@@ -269,7 +269,7 @@ for sx in (-1,1):
         for y in (-1.12,1.12):
             box('Clipped ceramic armor',(-sx*.87,y,2.10),(2.42,1.93,.18),armor,n,.15,rotation=(0,sx*.912,0))
             box('Graphite armor lower bevel',(-sx*.19,y,1.09),(.42,1.91,.20),panel,n,.08,rotation=(0,sx*.912,0))
-            box('Inset faction shoulder tile',(-sx*1.49,y,2.87),(.38,1.22,.19),team,n,.08,rotation=(0,sx*.912,0))
+            box('Inset faction shoulder tile',(-sx*1.49,y,2.87),(.38,1.22,.19),edge,n,.08,rotation=(0,sx*.912,0))
             for k in (-.40,0,.40):
                 box('Inset cooling channel',(-sx*.02,y+k,.61),(.065,.28,.35),black,n,.025)
         for y in (-2.3,0,2.3):cylinder('Wing hinge',(0,y,.025),.14,.42,edge,n,'Y',16,0)
@@ -293,7 +293,7 @@ for sy in (-1,1):
             for x in (-1.06,1.06):rings.append([(x,0,0),(x,-sy*.08,1.0),(x,-sy*1.25,3.13),(x,-sy*1.55,3.13),(x,-sy*.40,.8),(x,-sy*.32,0)])
             loft('End sloped bulkhead',rings,concrete,leaf,.045)
             beam('End wall brace',(0,-sy*.06,.22),(0,-sy*1.19,2.99),.13,trim,leaf)
-            beam('End faction stripe',(0,-sy*.19,.52),(0,-sy*1.10,2.78),.065,team,leaf)
+            beam('End faction stripe',(0,-sy*.19,.52),(0,-sy*1.10,2.78),.065,edge,leaf)
             if sy<0:
                 box('Flush access inset',(0,.28,1.5),(1.43,.10,.73),panel,leaf,.06,rotation=(-.50,0,0))
                 for zz in (1.32,1.50,1.68):box('Integrated intake slit',(0,.08+(zz-1)*.549-.064,zz),(1.09,.035,.07),black,leaf,.014,rotation=(-.50,0,0))
@@ -325,7 +325,7 @@ for s in (-1,1):
         joint(n,'RoofLift',closed=(s*.12,0,-.12-j*.06),opened=(s*(2.05+j*1.85),0,-.04-j*.06),start=36+j*3,end=65+j*3)
         box('Sliding upper deck',(0,0,0),(2.15,9.80,.17),roofmat,n,.04)
         for y in (-2.8,0,2.8):panel_details(0,y,.10,1.87,2.24,n)
-        for sy in (-1,1):box('Faction deck fascia',(0,sy*4.92,-.04),(1.66,.05,.19),team,n,.018)
+        for sy in (-1,1):box('Faction deck fascia',(0,sy*4.92,-.04),(1.66,.05,.19),edge,n,.018)
 # Cab becomes the entry mechanism; this gate unfolds in front of the tucked cab.
 joint('EntryRail',closed=(0,-2.90,.65),opened=(0,-6.24,.39),start=18,end=45)
 joint('EntryGate','EntryRail',rotation=(math.pi/2,0,0),turn=(0,0,0),start=37,end=61)
@@ -333,10 +333,10 @@ box('Entry black recess',(0,0,.81),(1.45,.12,1.54),black,'EntryGate',.025)
 for sx in (-1,1):box('Door jamb',(sx*.85,-.05,.82),(.26,.35,1.64),trim,'EntryGate',.05)
 box('Entry lintel',(0,-.07,1.69),(1.94,.40,.23),trim,'EntryGate',.05)
 for x in (-.39,0,.39):box('Door reinforcement',(x,-.075,.80),(.09,.075,1.48),steel,'EntryGate',.01)
-box('Entry faction lamp',(0,-.29,1.70),(.77,.03,.08),team,'EntryGate',.015)
+box('Entry faction lamp',(0,-.29,1.70),(.77,.03,.08),edge,'EntryGate',.015)
 joint('EntryHood','EntryRail',closed=(0,2.4,1.85),opened=(0,0,1.57),rotation=(-math.pi/2,0,0),turn=(0,0,0),start=42,end=65)
 loft('Entry armored hood',[[(-1.04,y,z),(1.04,y,z),(1.04,y+.18,z),(-1.04,y+.18,z)] for y,z in ((0,.03),(1.57,.93))],concrete,'EntryHood',.035)
-box('Door upper fascia',(0,.06,.11),(1.68,.11,.20),team,'EntryHood',.025)
+box('Door upper fascia',(0,.06,.11),(1.68,.11,.20),edge,'EntryHood',.025)
 # Rear central service wall closes the back; it nests inside the front gate cassette.
 joint('RearCenterRail',closed=(0,2.65,1.8),opened=(0,5.58,.39),start=12,end=40)
 joint('RearCenterWall','RearCenterRail',rotation=(math.pi/2,0,0),turn=(0,0,0),start=30,end=60)
@@ -375,7 +375,7 @@ joint('CraneHead','Mast_1',closed=(0,0,.35),opened=(0,0,1.15),start=56,end=80)
 loft('Counterweight machinery',[rect_ring(1.17,-.99,1.08,.20,.00),rect_ring(1.17,-.99,1.08,.20,.82),rect_ring(.98,-.82,.88,.20,1.04)],armor,'CraneHead',.055)
 for sx in (-1,1):
     for y in (-.56,-.18,.20,.58):box('Head service vent',(sx*1.19,y,.44),(.04,.16,.49),black,'CraneHead',0)
-    box('Head faction panel',(sx*1.20,.0,.18),(.03,1.47,.13),team,'CraneHead',.01)
+    box('Head faction panel',(sx*1.20,.0,.18),(.03,1.47,.13),edge,'CraneHead',.01)
 fan(.27,.2,1.08,.48,'CraneHead')
 # Boom stays attached throughout its yaw; distal segment telescopes from inside.
 joint('BoomYaw','CraneHead',closed=(0,0,.78),rotation=(0,0,-math.pi/2),turn=(0,0,math.pi/2),start=66,end=87)
@@ -383,11 +383,11 @@ box('Boom swivel',(0,0,0),(1.05,1.20,.56),steel,'BoomYaw',.07)
 joint('BoomHinge','BoomYaw',closed=(-.34,0,.12),rotation=(0,0,0),turn=(0,.17,0),start=71,end=90)
 loft('Main box boom',[[(-3.5,-.34,-.16),(-3.5,.34,-.16),(.17,.50,-.24),(.17,-.50,-.24)],[(-3.5,-.34,.44),(-3.5,.34,.44),(.17,.50,.46),(.17,-.50,.46)]],armor,'BoomHinge',.04)
 for x in (-.9,-1.85,-2.8):
-    for s in (-1,1):box('Boom faction band',(x,s*.425,.13),(.24,.07,.48),team,'BoomHinge',.015)
+    for s in (-1,1):box('Boom faction band',(x,s*.425,.13),(.24,.07,.48),edge,'BoomHinge',.015)
 joint('BoomExtension','BoomHinge',closed=(-1.34,0,.10),opened=(-3.05,0,.10),start=76,end=90)
 box('Telescopic crane tip',(-.40,0,.0),(2.58,.55,.40),panel,'BoomExtension',.045)
 box('Crane tip cap',(-1.71,0,0),(.18,.65,.51),edge,'BoomExtension',.04)
-box('Crane tip faction badge',(-1.82,0,0),(.04,.42,.30),team,'BoomExtension',.01)
+box('Crane tip faction badge',(-1.82,0,0),(.04,.42,.30),edge,'BoomExtension',.01)
 cylinder('Cable pulley',(-1.42,0,.24),.17,.40,steel,'BoomExtension','Y',16,0)
 # A folded lifting hook lowers only after the boom has cleared the roof.
 joint('Hook','BoomExtension',closed=(-1.45,0,-.04),opened=(-1.45,0,-.70),rotation=(math.pi/2,0,0),turn=(0,0,0),start=84,end=90)
@@ -504,7 +504,8 @@ bpy.ops.object.select_all(action='SELECT');bpy.context.view_layer.objects.active
 bpy.ops.export_scene.gltf(filepath=str(OUT/'mcv.glb'),export_format='GLB',use_selection=True,export_yup=True,export_animations=True,export_animation_mode='NLA_TRACKS',export_force_sampling=True,export_apply=True)
 from yard_clip_contract import normalize_yard_clips
 normalize_yard_clips(OUT/'mcv.glb')
-(OUT/'contract.json').write_text(json.dumps({'revision':8,'motion':'weighted staggered joints with hydraulic braking and restrained settling','hallRigidDimensionsScale':[1.12,1.06,1.16],'workClip':'Work','workSeconds':3.2,'workFacilities':work_facilities,'facilities':facilities,'plinthHeightMetres':2.90,'design':'vaulted production hall with integrated power and control modules','clip':'Deploy','authoringSeconds':3,'runtimeSeconds':.8,'worldUnitsPerMetre':20,'modelScale':1.98,'packedRearMetres':5,'footprint':[5,5],'groundBoundsMetres':[-6.94,-6.925,6.94,6.925],'heading':'+Z','up':'+Y','constantScale':True,'settledYard':'cached exact Deploy endpoint','rig':rig,'assembly':'rigid joints with nested hidden cassettes'},indent=2))
+(OUT/'contract.json').write_text(json.dumps({'revision':8,'motion':'weighted staggered joints with hydraulic braking and restrained settling','hallRigidDimensionsScale':[1.12,1.06,1.16],'workClip':'Work','workSeconds':3.2,'workFacilities':work_facilities,'facilities':facilities,'plinthHeightMetres':2.90,'design':'vaulted production hall with integrated power and control modules','clip':'Deploy','authoringSeconds':3,'runtimeSeconds':.8,'worldUnitsPerMetre':20,'modelScale':1.98,'mobileScale':.8,'packedRearMetres':5,'footprint':[5,5],'groundBoundsMetres':[-6.94,-6.925,6.94,6.925],'heading':'+Z','up':'+Y','constantScale':True,'settledYard':'cached exact Deploy endpoint','rig':rig,'assembly':'rigid joints with nested hidden cassettes'},indent=2))
+if '--asset-only' in sys.argv:raise SystemExit(0)
 # The editable .blend opens on Deploy. Export above includes both named NLA
 # clips; muting Work here only selects the authoring/review view.
 for o in nodes.values():

@@ -3269,6 +3269,14 @@
       }
     }
 
+    // Same discovery/visibility rules as the entity pass, before any sprites.
+    window.OUTank3D?.drawGroundShadows?.(ctx,drawables.filter(ent=>{
+      if(ent.hidden||ent.inTransport||ent.civ||ent.kind==='_tree')return false;
+      if(ent.kind==='sniper'&&ent.cloaked&&ent.team===TEAM.ENEMY)return false;
+      const isB=!!BUILD[ent.kind],tx=isB?ent.tx:(ent.x/TILE)|0,ty=isB?ent.ty:(ent.y/TILE)|0;
+      return !(ent.team===TEAM.ENEMY&&inMap(tx,ty)&&!explored[TEAM.PLAYER][idx(tx,ty)]);
+    }),worldToScreen,state.t);
+
     const depthKeys=new Map();
     const refineries=buildings.filter(b=>b.alive&&b.kind==='refinery');
     for(const ent of drawables){
@@ -3322,11 +3330,10 @@
         if (ent.team===TEAM.ENEMY){  fill="rgba(70,10,10,0.9)"; stroke=state.colors.enemy; }
 
         if(ent.kind==='hq'){
-          drawBuildingShadow(ent);
+          if(!window.OUTank3D?.mcvReady)drawBuildingShadow(ent);
           if(window.OUTank3D?.mcvReady)window.OUTank3D.draw(ctx,ent,screenPos,cam.zoom,ent.team===TEAM.PLAYER?state.colors.player:state.colors.enemy,state.t);
           else drawBuildingSpriteLocal(ent);
         } else if((ent.kind==='turret'&&window.OUTank3D?.sentryReady)||(ent.kind==='factory'&&window.OUTank3D?.factoryReady)||(ent.kind==='repair'&&window.OUTank3D?.mcvReady)){
-          drawBuildingShadow(ent);
           window.OUTank3D.draw(ctx,ent,screenPos,cam.zoom,ent.team===TEAM.PLAYER?state.colors.player:state.colors.enemy,state.t);
         } else if (buildSprite && buildSprite[ent.kind]){
           drawBuildingShadow(ent);

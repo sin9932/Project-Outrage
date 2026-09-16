@@ -1,0 +1,61 @@
+import * as THREE from 'three';
+
+// Directional silhouette projection, matching key light (-4,8,3).
+// All masks are composited once BEFORE entities; overlapping parts cannot
+// repeatedly darken the ground or paint shadows over another unit.
+export class GroundShadows {
+  constructor(){
+    this.scene=new THREE.Scene();this.batches=new Map();this.pages=[];
+    this.slots=new Map();this.layer=document.createElement('canvas');
+    this.projection=new THREE.Matrix4().set(1,.5,0,0, 0,0,0,.025, 0,-.375,1,0, 0,0,0,1);
+    this.matrix=new THREE.Matrix4();this.projected=new THREE.Matrix4();this.drawCalls=0;
+  }
+  beginFrame(){this.slots.clear();this.drawCalls=0;}
+  beginPage(){for(const b of this.batches.values()){b.mesh.count=0;b.mesh.visible=false;}}
+  append(src,offset,capacity){
+    if(src.material?.transparent&&src.material.opacity<.5)return;
+    let b=this.batches.get(src.uuid);
+    if(!b||b.capacity<capacity){
+      if(b){this.scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.material.dispose();b.mesh.dispose();}
+      const geometry=src.geometry.clone(),height=new THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4);
+      geometry.setAttribute('shadowHeightRow',height);
+      const material=new THREE.MeshBasicMaterial({color:0x000000,side:THREE.DoubleSide,depthTest:false,depthWrite:false,toneMapped:false});
+      material.onBeforeCompile=shader=>{
+        shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 shadowHeightRow; varying float shadowSourceHeight;');
+        shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nshadowSourceHeight=dot(shadowHeightRow,vec4(position,1.0));');
+        shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float shadowSourceHeight;');
+        shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(shadowSourceHeight<0.01)discard;');
+      };
+      material.customProgramCacheKey=()=> 'ground-silhouette-v1';
+      const mesh=new THREE.InstancedMesh(geometry,material,capacity);mesh.frustumCulled=false;mesh.count=0;
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.scene.add(mesh);
+      b={mesh,height,capacity};this.batches.set(src.uuid,b);
+    }
+    const n=b.mesh.count++,m=src.matrixWorld.elements;
+    b.height.setXYZW(n,m[1],m[5],m[9],m[13]);
+    this.projected.multiplyMatrices(this.projection,src.matrixWorld);
+    this.matrix.multiplyMatrices(offset,this.projected);b.mesh.setMatrixAt(n,this.matrix);b.mesh.visible=true;
+  }
+  capture(renderer,camera,page,width,height){
+    for(const b of this.batches.values())if(b.mesh.count){b.mesh.instanceMatrix.needsUpdate=true;b.height.needsUpdate=true;}
+    const sw=Math.ceil(width/2),sh=Math.ceil(height/2);
+    renderer.setViewport(0,0,sw,sh);renderer.clear();renderer.render(this.scene,camera);this.drawCalls+=renderer.info.render.calls;
+    let canvas=this.pages[page];if(!canvas)canvas=this.pages[page]=document.createElement('canvas');
+    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+    const c=canvas.getContext('2d');c.clearRect(0,0,width,height);c.drawImage(renderer.domElement,0,height-sh,sw,sh,0,0,width,height);
+    renderer.setViewport(0,0,width,height);renderer.clear();return canvas;
+  }
+  draw(ctx,entities,project,time){
+    const layer=this.layer;
+    if(layer.width!==ctx.canvas.width||layer.height!==ctx.canvas.height){layer.width=ctx.canvas.width;layer.height=ctx.canvas.height;}
+    const c=layer.getContext('2d');c.clearRect(0,0,layer.width,layer.height);
+    let count=0;
+    for(const u of entities){
+      const slot=this.slots.get(u.id);if(!slot)continue;
+      const p=project(u.x,u.y),{canvas,x,y,res,size}=slot;
+      c.globalAlpha=u._factoryDeath!=null||u._sentryDeath!=null?Math.max(0,1-(time-(u._factoryDeath??u._sentryDeath))/(u.kind==='factory'?window.OUFactory:window.OUSentry).deathSeconds):1;
+      c.drawImage(canvas,x,y,res,res,p.x-size/2,p.y-size/2,size,size);count++;
+    }
+    c.globalAlpha=1;ctx.save();ctx.globalAlpha*=.32;ctx.drawImage(layer,0,0);ctx.restore();return count;
+  }
+}

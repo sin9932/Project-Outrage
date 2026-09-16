@@ -57,6 +57,8 @@
   "runtimeSeconds": 0.8,
   "worldUnitsPerMetre": 20,
   "modelScale": 1.98,
+  "mobileScale": 0.8,
+  "packedRearMetres": 5,
   "footprint": [
     5,
     5
@@ -4623,6 +4625,5 @@
       "motion": "glide"
     }
   },
-  "assembly": "rigid joints with nested hidden cassettes",
-  "packedRearMetres": 5
+  "assembly": "rigid joints with nested hidden cassettes"
 }

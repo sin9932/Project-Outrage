@@ -22,7 +22,7 @@ const {chromium}=require(process.env.OUTRAGE_PLAYWRIGHT),fs=require('fs'),assert
   mg.scene.getObjectByName('Hull').scale.setScalar(OUMCV.modelScale);mg.scene.updateMatrixWorld(true);
   const ground=new T.Box3();mg.scene.traverse(o=>{if(!o.isMesh&&/^(Deck_|CenterApron_)/.test(o.name))ground.expandByObject(o);});
   const v=ground.getSize(new T.Vector3());
-  mx.setTime(0);mg.scene.updateMatrixWorld(true);const mobile=new T.Box3().setFromObject(mg.scene).getSize(new T.Vector3());
+  mx.setTime(0);mg.scene.getObjectByName('Hull').scale.setScalar(OUMCV.mobileScale);mg.scene.updateMatrixWorld(true);const mobile=new T.Box3().setFromObject(mg.scene).getSize(new T.Vector3());
   const fg=await new GLTFLoader().loadAsync('/asset/model/factory/factory.glb');const fm=new T.AnimationMixer(fg.scene),fa=fm.clipAction(fg.animations.find(a=>a.name==='Build'));fa.setLoop(T.LoopOnce,1);fa.clampWhenFinished=true;fa.play();fm.setTime(2);fg.scene.updateMatrixWorld(true);
   const pad=new T.Box3().setFromObject(fg.scene.getObjectByName('Hull_Geometry')).getSize(new T.Vector3());
   return {yardFill:[v.x*20/(yard.tw*g.TILE),v.z*20/(yard.th*g.TILE)],factoryFill:[pad.x*20/(fac.tw*g.TILE),pad.z*20/(fac.th*g.TILE)],factoryTiles:[fac.tw,fac.th],mobileMetres:mobile.toArray(),modelScale:OUMCV.modelScale};

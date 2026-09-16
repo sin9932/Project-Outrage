@@ -11,7 +11,7 @@
  // Keep the large MCV inside the depth-tested factory pass until its rear
  // clears the portal. Spawning at the first outside tile exposes its tail
  // on top of the factory roof when ordinary unit rendering takes over.
- F.release=(b,T,kind)=>{const p=F.exit(b,T);if(kind==='mcv'){const M=g.OUMCV;p.x=Math.max(p.x,b.x+F.portalX*F.scale+M.packedRearMetres*M.modelScale*M.scale+12);}return p;};
+ F.release=(b,T,kind)=>{const p=F.exit(b,T);if(kind==='mcv'){const M=g.OUMCV;p.x=Math.max(p.x,b.x+F.portalX*F.scale+M.packedRearMetres*M.mobileScale*M.scale+12);}return p;};
  F.clearance=(b,T)=>{const end=F.exit(b,T);return{x:end.x+T*2,y:end.y};};
  F.door=(b,t)=>b._factoryDispatch?clamp((t-b._factoryDispatch.started)/F.doorSeconds):clamp(1-(t-(b._factoryDoorClosedAt??-100))/F.closeSeconds);
  // Aircraft are not in the current roster; their launch uses this simulation hook.

@@ -184,7 +184,7 @@ def build_work_equipment(a):
         box('Cargo side protective frame', (side*.477, 0, 0), (.035, .92, .48), m.edge, name, .02)
         for y in (-.37, .37):
             box('Cargo grip socket', (side*.498, y, .19), (.042, .15, .14), m.black, name, .01)
-        box('Cargo faction identification', (0, side*.558, .04), (.57, .025, .16), m.team, name, .014)
+        box('Cargo faction identification', (0, side*.558, .04), (.57, .025, .16), m.edge, name, .014)
         box('Container stacking foot', (side*.33, 0, -.374), (.15, .96, .09), m.steel, name, .015)
     for y in (-.35, .35):
         box('Container lid reinforcement', (0, y, .407), (.85, .07, .05), m.edge, name, .015)

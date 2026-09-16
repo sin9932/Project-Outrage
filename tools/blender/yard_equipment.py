@@ -50,7 +50,7 @@ def build_yard_equipment(a):
             box('Hall continuous lower wall',(0,0,sideheight*.5),(.15,2.71,sideheight),m.panel,side,.035)
             for y in (-1.12,1.12):
                 box('Hall load bearing buttress',(s*.065,y,sideheight*.48),(.24,.24,sideheight+.08),m.armor,side,.05)
-            box('Hall broad faction waist',(s*.105,0,.95),(.055,2.26,.32),m.team,side,.018)
+            box('Hall broad faction waist',(s*.105,0,.95),(.055,2.26,.32),m.edge,side,.018)
             box('Hall service recess',(s*.116,0,.43),(.045,2.09,.49),sensor,side,.022)
             for y in (-.74,-.25,.25,.74):
                 box('Hall service cassette',(s*.16,y,.44),(.10,.42,.39),m.edge,side,.025)
@@ -66,7 +66,7 @@ def build_yard_equipment(a):
                 # Broad upper faction panels and dark shoulder cooling bands.
                 if k in (3,4):
                     points=[(x0,-.91,z0+.02),(x0,.91,z0+.02),(x1,.91,z1+.02),(x1,-.91,z1+.02)]
-                    surface('Vault faction roof panel',points if s>0 else list(reversed(points)),.035,m.team,roof)
+                    surface('Vault faction roof panel',points if s>0 else list(reversed(points)),.035,m.edge,roof)
                 if k==1:
                     points=[(x0,-1.02,z0+.025),(x0,1.02,z0+.025),(x1,1.02,z1+.025),(x1,-1.02,z1+.025)]
                     surface('Vault recessed radiator band',points if s>0 else list(reversed(points)),.035,sensor,roof)
@@ -176,7 +176,7 @@ def build_yard_equipment(a):
             a.mesh('Command inclined armor',outer+inner,[(0,1,2,3),(7,6,5,4),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)],m.armor,n,.022)
             surface('Continuous command glazing',face(.51,.77,.022),.022,glazing,n)
             surface('Integrated command brow',face(.80,.96,.062),.035,m.edge,n)
-            surface('Command faction lower band',face(.18,.28,.033),.022,m.team,n)
+            surface('Command faction lower band',face(.18,.28,.033),.022,m.edge,n)
     travel=h-.59
     for step in range(2):
         n=f'CommandRoofRiser_{step}';parent=name if step==0 else 'CommandRoofRiser_0'
@@ -197,7 +197,7 @@ def build_yard_equipment(a):
         box('Power spine skid',(sx*.72,0,-.10),(.18,1.56,.17),m.steel,n,.02)
         x=sx*.59
         cyl('Power column armored base',(x,-.10,.40),.48,.49,m.edge,n,vertices=12,rad=.035)
-        cyl('Power column faction collar',(x,-.10,.30),.493,.16,m.team,n,vertices=12,rad=.018)
+        cyl('Power column faction collar',(x,-.10,.30),.493,.16,m.edge,n,vertices=12,rad=.018)
         cyl('Fixed turbine sleeve',(x,-.10,.88),.38,.92,m.armor,n,vertices=16,rad=.025)
         for k in range(8):
             angle=k*math.tau/8
@@ -206,7 +206,7 @@ def build_yard_equipment(a):
         joint(topname,n,closed=(x,-.10,.43),opened=(x,-.10,1.21),start=58,end=81)
         cyl('Power telescopic inner column',(0,0,.29),.29,.81,m.edge,topname,vertices=16,rad=.02)
         cyl('Power emitter cap',(0,0,.73),.44,.25,m.armor,topname,vertices=12,rad=.035)
-        cyl('Power emitter faction belt',(0,0,.65),.447,.11,m.team,topname,vertices=12,rad=.012)
+        cyl('Power emitter faction belt',(0,0,.65),.447,.11,m.edge,topname,vertices=12,rad=.012)
         a.fan(0,0,.87,.31,topname)
         fin=f'ThermalFin_{sx}'
         joint(fin,n,closed=(sx*.63,.71,.20),rotation=(math.pi/2,0,0),turn=(0,0,0),start=61,end=84)
@@ -214,7 +214,7 @@ def build_yard_equipment(a):
         verts=[(-.27,-.10,0),(.27,-.10,0),(.22,-.10,2.14),(-.15,-.10,2.30),
                (-.27,.10,0),(.27,.10,0),(.22,.10,2.14),(-.15,.10,2.30)]
         a.mesh('Tall armored thermal fin',verts,[(0,1,2,3),(7,6,5,4),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)],m.edge,fin,.035)
-        box('Thermal fin faction field',(0,-.118,1.28),(.34,.025,1.64),m.team,fin,.014)
+        box('Thermal fin faction field',(0,-.118,1.28),(.34,.025,1.64),m.edge,fin,.014)
         for z in (.57,.91,1.25,1.59):box('Thermal fin radiator',(0,.125,z),(.33,.045,.17),sensor,fin,.012)
 
     # INTEGRATED FRONT-LEFT SENSOR BAY. A substantial armored lid opens before the
@@ -228,7 +228,7 @@ def build_yard_equipment(a):
     box('Sensor bay dark well',(0,0,.245),(1.33,1.45,.055),sensor,n,.03)
     joint('RadarBayLid',n,closed=(0,.79,.43),rotation=(0,0,0),turn=(-1.74,0,0),start=61,end=77)
     box('Sensor folding armored lid',(0,-.72,0),(1.65,1.57,.15),m.armor,'RadarBayLid',.065)
-    box('Sensor lid faction center',(0,-.72,.087),(1.08,1.16,.035),m.team,'RadarBayLid',.025)
+    box('Sensor lid faction center',(0,-.72,.087),(1.08,1.16,.035),m.edge,'RadarBayLid',.025)
     cyl('Sensor fixed piston',(0,0,.49),.22,.70,m.edge,n,vertices=12,rad=.025)
     joint('RadarMast',n,closed=(0,-.08,.25),opened=(0,-.08,.99),start=69,end=83)
     cyl('Sensor yoke piston',(0,0,0),.14,.66,m.armor,'RadarMast',vertices=12,rad=.014)
@@ -256,7 +256,7 @@ def build_yard_equipment(a):
     box('Supply magazine black opening',(0,-.395,.48),(1.49,.035,.44),sensor,n,.025)
     for x in (-.48,0,.48):
         box('Interlocked supply cartridge',(x,-.428,.48),(.42,.10,.34),m.panel,n,.025)
-        box('Cartridge identification',(x,-.49,.54),(.20,.025,.08),m.team,n,.008)
+        box('Cartridge identification',(x,-.49,.54),(.20,.025,.08),m.edge,n,.008)
     box('Supply magazine integrated brow',(0,-.40,.85),(1.89,.26,.17),m.edge,n,.035)
     cargo_root('BeamRack','Apron_1_1_-1')
     n='BeamRack'
@@ -266,7 +266,7 @@ def build_yard_equipment(a):
         for y in (-.18,.13):
             box('Captured stock beam',(0,y,z),(1.42,.16,.10),m.edge,n,.012)
     box('Stock cassette bridge',(0,.01,.74),(1.73,.87,.18),m.panel,n,.035)
-    box('Stock cassette faction badge',(0,-.446,.75),(.65,.035,.12),m.team,n,.01)
+    box('Stock cassette faction badge',(0,-.446,.75),(.65,.035,.12),m.edge,n,.01)
     cargo_root('ServiceDrums','Apron_-1_0_-1',-.81)
     n='ServiceDrums'
     for x in (-.39,.39):

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GroundShadows } from './ground_shadows.js';
 import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js';
 import { createIFV, IFV_ART } from './ifv_art.js';
 import { applyIndustrialFinish, buildServiceDepot } from './industrial_finish.js';
@@ -18,6 +19,7 @@ const assets=new Map();
 const poseByUnit = new Map();
 const frameSlots = new Map();
 const framePages = [];
+const groundShadows=new GroundShadows();
 let detailMeshes=[], crowdMeshes=[];
 const ray = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
@@ -32,6 +34,7 @@ function pose(u, time) {
     a.buildAction.time=M.progress(u,time)*a.buildClip.duration;
     if(work!=null)a.workAction.time=work*a.workClip.duration;
     a.buildMixer.update(0);
+    hull.scale.setScalar(M.visualScale(u,time));
     model.rotation.set(0,u.kind==='mcv'?Math.PI/2-window.OUTankMotion.readPose(u).bodyYaw:0,0);
     model.position.y=u._mcvSelling?-Math.max(0,time-u._mcvSellT0-M.seconds)*20:0;
     if(u.kind==='mcv')animateWheels(u,time,window.OUTankMotion.readPose(u).bodyYaw);
@@ -228,10 +231,7 @@ export const ready = (async () => {
     model.updateMatrixWorld(true);
     buildCrowdDetail();
     scene.add(model);
-    // Contact shadow on the ground plane, attached to the hull's orientation.
-    const shadow = new THREE.Mesh(new THREE.CircleGeometry(1,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.2,depthWrite:false}));
-    shadow.rotation.x=-Math.PI/2; shadow.scale.set(1.65,2.25,1); shadow.position.y=.012;
-    hull.add(shadow);
+    // Ground silhouettes are rendered in a dedicated ground pass.
     remember('tank');
     api.status='ready';
     api.asset = { animations:gltf.animations.map(a=>a.name), meshCount:0 };
@@ -248,7 +248,7 @@ export const ready = (async () => {
     }
     model.traverse(o=>{if(/^Wheel_[LR]_\d$/.test(o.name))wheels.push(o);if(o.isMesh)for(const mat of Array.isArray(o.material)?o.material:[o.material])if(/TeamColor|Lamp/.test(mat.name)&&!materials.includes(mat))materials.push(mat);});
     mergeRigidParts();model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);
-    const hs=shadow.clone();hull.add(hs);remember('harvester');selectAsset('tank');
+    remember('harvester');selectAsset('tank');
     api.harvesterReady=true;
     const sg=await new GLTFLoader().loadAsync(new URL(window.OUSentry.modelUrl,import.meta.url).href);
     config=window.OUSentry;model=sg.scene;hull=model.getObjectByName('Hull');turret=model.getObjectByName('Turret');barrel=model.getObjectByName('Barrel');
@@ -284,17 +284,17 @@ export const ready = (async () => {
     selectAsset('tank');api.factoryReady=true;
     const mg=await new GLTFLoader().loadAsync(new URL(window.OUMCV.modelUrl,import.meta.url).href);
     const contract=await fetch(new URL('../asset/model/mcv/contract.json?v=8',import.meta.url)).then(r=>{if(!r.ok)throw Error('MCV contract unavailable');return r.json();});
-    if(contract.revision!==8||contract.runtimeSeconds!==window.OUMCV.seconds||contract.worldUnitsPerMetre!==window.OUMCV.scale||contract.packedRearMetres!==window.OUMCV.packedRearMetres||contract.modelScale!==window.OUMCV.modelScale||contract.up!=='+Y'||contract.heading!=='+Z')throw Error('MCV model dimensions/timing contract mismatch');
+    if(contract.revision!==8||contract.runtimeSeconds!==window.OUMCV.seconds||contract.worldUnitsPerMetre!==window.OUMCV.scale||contract.packedRearMetres!==window.OUMCV.packedRearMetres||contract.modelScale!==window.OUMCV.modelScale||contract.mobileScale!==window.OUMCV.mobileScale||contract.up!=='+Y'||contract.heading!=='+Z')throw Error('MCV model dimensions/timing contract mismatch');
     const mc=mg.animations.find(c=>c.name==='Deploy');if(!mc||Math.abs(mc.duration-3)>.02||mc.tracks.some(t=>t.name.endsWith('.scale')))throw Error('Rigid MCV Deploy clip contract mismatch');
     const work=mg.animations.find(c=>c.name==='Work');
     if(contract.workClip!=='Work'||contract.workSeconds!==window.OUHQWork.seconds||!work||Math.abs(work.duration-contract.workSeconds)>.02||work.tracks.some(t=>t.name.endsWith('.scale')))throw Error('Rigid construction-yard Work clip contract mismatch');
     const deployTracks=new Set(mc.tracks.map(t=>t.name));
     if(work.tracks.length!==mc.tracks.length||work.tracks.some(t=>!deployTracks.has(t.name)))throw Error('Construction-yard Work pose coverage mismatch');
     for(const kind of ['mcv','hq']){
-      config={...window.OUMCV,renderSpan:kind==='hq'?window.OUMCV.hqSpan:window.OUMCV.renderSpan};
+      config={...window.OUMCV,modelScale:kind==='hq'?window.OUMCV.modelScale:window.OUMCV.mobileScale,renderSpan:kind==='hq'?window.OUMCV.hqSpan:window.OUMCV.renderSpan};
       model=mg.scene.clone(true);hull=model.getObjectByName('Hull');turret=barrel=barrelRest=null;
       wheels=[];materials=[];extraParts=[];detailMeshes=[];crowdMeshes=[];
-      hull?.scale.setScalar(window.OUMCV.modelScale);
+      hull?.scale.setScalar(config.modelScale);
       if(!hull||['Cab','Container_1','ArmorWing_1_1','TowerSleeve','Mast_1','BoomHinge','BoomExtension','Workshop','ControlCabin','RadarDish','UtilityPlant','WorkGimbal','WorkCable_0','WorkCable_1','WorkCable_2','WorkCable_3','WorkGripper','WorkJaw_-1','WorkJaw_1','WorkContainer','WorkSupplyLid','WarehouseShutter_0','WarehouseShutter_1'].some(n=>!model.getObjectByName(n)))throw Error('Mechanical MCV hierarchy incomplete');
       model.traverse(o=>{if(!o.isMesh)extraParts.push(o);if(/^Wheel_[LR]_\d$/.test(o.name))wheels.push(o);if(o.isMesh)for(const mat of Array.isArray(o.material)?o.material:[o.material])if(/TeamColor/.test(mat.name)&&!materials.includes(mat))materials.push(mat);});
       const mx=new THREE.AnimationMixer(model),ac=mx.clipAction(mc);ac.setLoop(THREE.LoopOnce,1);ac.clampWhenFinished=true;ac.play();ac.paused=true;ac.time=kind==='hq'?mc.duration:0;mx.update(0);
@@ -338,6 +338,7 @@ function prepareBatchPage(cols,rows){
   batchCamera.left=-span*cols/2;batchCamera.right=span*cols/2;
   batchCamera.top=span*rows/2;batchCamera.bottom=-span*rows/2;batchCamera.updateProjectionMatrix();
   for(const b of batches.values()){b.mesh.count=0;b.mesh.visible=false;}
+  groundShadows.beginPage();
 }
 function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=null){
   selectAsset(u.kind);pose(u,time);
@@ -372,6 +373,7 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
       const mesh=new THREE.InstancedMesh(geometry,mat,capacity);mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       b={mesh,ground,team,capacity,dark:src.material.name.includes('recessed')};batches.set(src.uuid,b);batchScene.add(mesh);
     }
+    groundShadows.append(src,offsetMatrix,capacity);
     const n=b.mesh.count++;b.mesh.visible=true;
     if(b.ground)b.ground.setX(n,offsetMatrix.elements[13]);
     instanceMatrix.multiplyMatrices(offsetMatrix,src.matrixWorld);b.mesh.setMatrixAt(n,instanceMatrix);
@@ -383,7 +385,7 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
 // This is real-time geometry, not stored directional sprites: pages are redrawn
 // every frame. Each page crosses WebGL -> Canvas2D once, instead of once per tank.
 api.beginFrame = function(units,time,view) {
-  api.draws=0; api.gpuDrawCalls=0; frameSlots.clear();
+  api.draws=0; api.gpuDrawCalls=0; frameSlots.clear();groundShadows.beginFrame();
   const live=new Set(units.filter(u=>u.alive&&assets.has(u.kind)).map(u=>u.id));
   for(const [id,p] of poseByUnit) if(!live.has(id)||time<p.seen) poseByUnit.delete(id);
   if(api.status!=='ready'||!view) return;
@@ -403,8 +405,8 @@ api.beginFrame = function(units,time,view) {
     if(isSettled(u)){
       const res=pixelSize(viewSpan),k=cache.key(color(u),res),size=viewSpan*20/Math.sqrt(2)*zoom;
       settled.set(u.id,{k,res,size});
-      const canvas=cache.get(k);
-      if(canvas){frameSlots.set(u.id,{canvas,x:0,y:0,res,size});continue;}
+      const canvas=cache.get(k),shadowCanvas=cache.get(k+':shadow');
+      if(canvas&&shadowCanvas){frameSlots.set(u.id,{canvas,x:0,y:0,res,size});groundShadows.slots.set(u.id,{canvas:shadowCanvas,x:0,y:0,res,size});continue;}
       if(pending.has(k))continue;
       pending.set(k,u.id);
     }
@@ -442,6 +444,8 @@ api.beginFrame = function(units,time,view) {
       frameSlots.set(u.id,{canvas,x,y,res,size});
     }
     for(const b of batches.values())if(b.mesh.count){b.mesh.instanceMatrix.needsUpdate=true;b.mesh.instanceColor.needsUpdate=true;if(b.ground)b.ground.needsUpdate=true;}
+    const shadowCanvas=groundShadows.capture(renderer,batchCamera,pageCount,width,height);
+    for(let i=0;i<chunk.length;i++)groundShadows.slots.set(chunk[i].id,{canvas:shadowCanvas,x:(i%cols)*res,y:Math.floor(i/cols)*res,res,size});
     renderer.render(batchScene,batchCamera);
     api.gpuDrawCalls=renderer.info.render.calls;
     const copy=canvas.getContext('2d');copy.clearRect(0,0,width,height);
@@ -451,6 +455,9 @@ api.beginFrame = function(units,time,view) {
       const still=document.createElement('canvas');still.width=still.height=res;
       still.getContext('2d').drawImage(canvas,(i%cols)*res,Math.floor(i/cols)*res,res,res,0,0,res,res);
       cache.put(entry.k,still);
+      const shadowStill=document.createElement('canvas');shadowStill.width=shadowStill.height=res;
+      shadowStill.getContext('2d').drawImage(shadowCanvas,(i%cols)*res,Math.floor(i/cols)*res,res,res,0,0,res,res);
+      cache.put(entry.k+':shadow',shadowStill);
     }
     pageCount++;
   }
@@ -460,10 +467,14 @@ api.beginFrame = function(units,time,view) {
   for(const [id,entry] of settled){
     const canvas=cache.get(entry.k);
     if(canvas)frameSlots.set(id,{canvas,x:0,y:0,res:entry.res,size:entry.size});
+    const shadowCanvas=cache.get(entry.k+':shadow');if(shadowCanvas)groundShadows.slots.set(id,{canvas:shadowCanvas,x:0,y:0,res:entry.res,size:entry.size});
   }
+  groundShadows.pages.length=pageCount;api.shadowDrawCalls=groundShadows.drawCalls;
   api.pages=pageCount;
   api.yardCache=cache.stats();
 };
+
+api.drawGroundShadows=(ctx,entities,project,time)=>{api.shadowEntities=groundShadows.draw(ctx,entities,project,time);};
 
 api.draw = function(ctx,u,p,zoom,color,time) {
   if(api.status!=='ready'||!assets.has(u.kind))return false;
@@ -520,3 +531,5 @@ api.factoryGhosts=time=>{for(let i=factoryGhosts.length-1;i>=0;i--)if(time<facto
 api.factoryPose=(u,time)=>{if(!assets.has('factory'))return null;selectAsset('factory');pose(u,time);return Object.fromEntries(extraParts.map(n=>[n.name,{position:n.position.toArray(),quaternion:n.quaternion.toArray(),scale:n.scale.toArray()}]));};
 
 api.mcvPose=(u,t)=>{if(!assets.has(u.kind))return null;selectAsset(u.kind);pose(u,t);return Object.fromEntries(extraParts.map(n=>[n.name,{position:n.position.toArray(),quaternion:n.quaternion.toArray(),scale:n.scale.toArray()}]));};
+
+api.artMetrics=(u,time)=>{if(!selectAsset(u.kind))return null;pose(u,time);const size=new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());return {size:size.toArray(),scale:hull.scale.x,shadow:!!groundShadows.slots.get(u.id)};};

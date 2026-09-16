@@ -51,7 +51,7 @@ def build(a):
     for side in (-1,1):
         group='WallL' if side<0 else 'WallR'
         box('Hall graphite sill',(-.70,side*6.35,1.30),(20.0,.55,2.30),panel,group,.12)
-        box('Faction lower band',(-.7,side*6.66,1.77),(19.7,.08,.40),team,group,.015)
+        box('Faction lower band',(-.7,side*6.66,1.77),(19.7,.08,.40),edge,group,.015)
         box('Foot armor molding',(-.7,side*6.70,.50),(20.0,.43,.40),edge,group,.06)
         for x in (-9.8,-5.2,-.6,4.0,8.4):
             box('Angled structural foot',(x,side*6.73,1.17),(.65,1.30,2.24),trim,group,.08,
@@ -74,9 +74,9 @@ def build(a):
             for k in range(8):
                 t0=begin+(end-begin)*k/8; t1=begin+(end-begin)*(k+1)/8
                 roof_patch('Vault ceramic armor',x0,x1,t0,t1,armor,group)
-            for k in range(2,5):
-                t0=begin+(end-begin)*(k+.06)/8; t1=begin+(end-begin)*(k+.94)/8
-                roof_patch('Vault broad faction insert',x0+.38,x1-.38,t0,t1,team,group,.035)
+            for k in (range(2,5) if bay==2 else []):
+                t0=begin+(end-begin)*k/8; t1=begin+(end-begin)*(k+1)/8
+                roof_patch('Vault broad faction insert',x0+.08,x1-.08,t0,t1,team,group,.035)
             for x in (x0+.07,x1-.02):
                 for k in range(8):
                     roof_patch('Vault dark reinforcement rib',x,x+.12,
@@ -92,7 +92,7 @@ def build(a):
         box('Portal base column',(8.99,side*6.37,1.50),(1.20,1.22,2.72),edge,'Front',.14)
         box('Portal silver cheek',(9.62,side*6.36,1.60),(.12,.67,2.17),armor,'Front',.08)
         box('Portal direction lamp',(9.72,side*6.36,2.23),(.05,.31,.62),a.light,'Front',.035)
-        box('Portal faction badge',(9.73,side*6.36,.79),(.055,.58,.39),team,'Front',.035)
+        box('Portal faction badge',(9.73,side*6.36,.79),(.055,.58,.39),edge,'Front',.035)
         # Low guide rails leave the full arched mouth unobstructed.
         box('Ramp low guide',(11.03,side*5.76,.54),(3.10,.24,.47),edge,'Ramp',.07)
         cyl('Ramp beacon',(12.52,side*5.76,.92),.13,.31,a.light,'Ramp',vertices=12)
@@ -129,7 +129,7 @@ def build(a):
     box('Command tower glazing',(-9.16,-6.13,6.51),(2.24,.065,1.10),black,'Equipment',.03)
     for x in (-9.89,-9.16,-8.43):
         box('Command glazing mullion',(x,-6.18,6.51),(.08,.09,1.12),trim,'Equipment',.01)
-    box('Command faction identifier',(-9.16,-6.14,3.62),(1.85,.06,1.85),team,'Equipment',.09)
+    box('Command faction identifier',(-9.16,-6.14,3.62),(1.85,.06,1.85),edge,'Equipment',.09)
     cyl('Control radar turret',(-9.16,-4.43,8.17),1.10,.44,edge,'Equipment')
     cyl('Radar ceramic rim',(-9.16,-4.43,8.46),1.02,.14,armor,'Equipment')
     box('Radar support',(-9.16,-4.43,9.0),(.23,.30,1.0),steel,'Equipment',.025)
@@ -143,7 +143,7 @@ def build(a):
         cyl('Cooling fan recess',(-9.44,y,3.91),.77,.09,black,'Equipment')
         for k in range(5):box('Cooling fan blade',(-9.44,y,3.98),(.14,1.25,.06),steel,'Equipment',.012,rotation=(0,0,k*math.pi/5))
         cyl('Cooling fan hub',(-9.44,y,4.03),.18,.12,edge,'Equipment')
-        box('Power cassette faction belt',(-10.69,y,2.88),(.065,1.93,.40),team,'Equipment',.018)
+        box('Power cassette faction belt',(-10.69,y,2.88),(.065,1.93,.40),edge,'Equipment',.018)
     # Mounted service lockers and crates stay clear of the production lane.
     for x in (-5.8,-3.9):
         box('Attached service locker',(x,-7.31,1.10),(1.58,1.26,1.34),a.concrete,'WallL',.09)

@@ -1,0 +1,25 @@
+{
+  "shaders": {
+    "status": "ready",
+    "draws": 6,
+    "calls": 437,
+    "detail": "full"
+  },
+  "ifv": {
+    "drawn": true,
+    "pixels": 2769,
+    "unchanged": true
+  },
+  "motion": {
+    "distance": 71.58910531638176,
+    "alive": true
+  },
+  "crowd": {
+    "detail": "crowd",
+    "draws": 63,
+    "calls": 46,
+    "medianMs": 41.80000000000109,
+    "p95Ms": 50.100000000000364
+  },
+  "errors": []
+}
