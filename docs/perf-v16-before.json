@@ -1,0 +1,122 @@
+{
+  "normal": {
+    "median": 8.399999999999636,
+    "p95": 16.69999999999891,
+    "render3D": 4.953333333465788,
+    "draws": 374,
+    "shadow": 374,
+    "pages": 1,
+    "units": 1,
+    "buildings": 1
+  },
+  "base": {
+    "median": 33.399999999999636,
+    "p95": 41.79999999999927,
+    "render3D": 29.20999999774827,
+    "draws": 57,
+    "shadow": 674,
+    "pages": 8,
+    "units": 14,
+    "buildings": 8
+  },
+  "without3D": {
+    "median": 8.30000000000291,
+    "p95": 16.600000000000364,
+    "render3D": 0,
+    "draws": 57,
+    "shadow": 674,
+    "pages": 8,
+    "units": 14,
+    "buildings": 8
+  },
+  "hot": [
+    [
+      "(program) :-1",
+      464
+    ],
+    [
+      "getProgramInfoLog :-1",
+      257
+    ],
+    [
+      "getParameters three.module.js:6825",
+      250
+    ],
+    [
+      "drawImage :-1",
+      244
+    ],
+    [
+      "updateMatrixWorld three.core.js:14279",
+      203
+    ],
+    [
+      "closePath :-1",
+      194
+    ],
+    [
+      "drawMain render.js?v=render54:2888",
+      154
+    ],
+    [
+      "getProgram three.module.js:16873",
+      122
+    ],
+    [
+      "(idle) :-1",
+      113
+    ],
+    [
+      "bufferSubData :-1",
+      87
+    ],
+    [
+      "noise2D render.js?v=render54:360",
+      71
+    ],
+    [
+      "refreshUniformsCommon three.module.js:14036",
+      61
+    ],
+    [
+      "upload three.module.js:5535",
+      59
+    ],
+    [
+      "multiplyMatrices three.core.js:11842",
+      56
+    ],
+    [
+      "bindBuffer :-1",
+      52
+    ],
+    [
+      "setProgram three.module.js:17020",
+      46
+    ],
+    [
+      "getProgramCacheKey three.module.js:7153",
+      46
+    ],
+    [
+      "WebGLRenderer.renderBufferDirect three.module.js:15934",
+      43
+    ],
+    [
+      "needsUpdate three.module.js:1722",
+      41
+    ],
+    [
+      "update three.module.js:3877",
+      40
+    ],
+    [
+      "draw game.js?v=g_ui10_prog_api_113:2686",
+      36
+    ],
+    [
+      "update three.module.js:240",
+      34
+    ]
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "normal": {
+    "median": 8.300000000001091,
+    "p95": 8.400000000001455,
+    "render3D": 1.6733333349227906,
+    "draws": 0,
+    "shadow": 0,
+    "pages": 0,
+    "units": 1,
+    "buildings": 1
+  },
+  "base": {
+    "median": 16.700000000000728,
+    "p95": 33.399999999999636,
+    "render3D": 13.598888894584444,
+    "draws": 142,
+    "shadow": 138,
+    "pages": 3,
+    "units": 14,
+    "buildings": 8
+  },
+  "without3D": {
+    "median": 8.399999999999636,
+    "p95": 16.700000000000728,
+    "render3D": 0,
+    "draws": 142,
+    "shadow": 138,
+    "pages": 3,
+    "units": 14,
+    "buildings": 8
+  },
+  "hot": [
+    [
+      "(program) :-1",
+      475
+    ],
+    [
+      "getProgramInfoLog :-1",
+      260
+    ],
+    [
+      "(idle) :-1",
+      232
+    ],
+    [
+      "drawImage :-1",
+      206
+    ],
+    [
+      "closePath :-1",
+      197
+    ],
+    [
+      "drawMain render.js?v=render54:2888",
+      153
+    ],
+    [
+      "getParameters three.module.js:6825",
+      78
+    ],
+    [
+      "noise2D render.js?v=render54:360",
+      65
+    ],
+    [
+      "updateMatrixWorld three.core.js:14279",
+      59
+    ],
+    [
+      "getProgram three.module.js:16873",
+      43
+    ],
+    [
+      "bufferSubData :-1",
+      38
+    ],
+    [
+      "draw game.js?v=g_ui10_prog_api_113:2686",
+      31
+    ],
+    [
+      "getBoundingClientRect :-1",
+      29
+    ],
+    [
+      "drawIsoTile render.js?v=render54:1889",
+      26
+    ],
+    [
+      "(garbage collector) :-1",
+      26
+    ],
+    [
+      "multiplyMatrices three.core.js:11842",
+      22
+    ],
+    [
+      "fill :-1",
+      22
+    ],
+    [
+      "setProgram three.module.js:17020",
+      21
+    ],
+    [
+      "getBaseOffset camera.js?v=cam1:45",
+      18
+    ],
+    [
+      "drawTiledGidAt render.js?v=render54:471",
+      18
+    ],
+    [
+      "bindBuffer :-1",
+      17
+    ],
+    [
+      "refreshUniformsCommon three.module.js:14036",
+      17
+    ]
+  ]
+}

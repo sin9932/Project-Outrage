@@ -470,12 +470,39 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
 }
 
 // Render fresh poses into frame-local pages before painter-order composition.
-// This is real-time geometry, not stored directional sprites: pages are redrawn
-// every frame. Each page crosses WebGL -> Canvas2D once, instead of once per tank.
+// Pages hold live geometry samples. Each refreshed page crosses WebGL ->
+// Canvas2D once, while completed cells can be reused between animation samples.
+// Retain completed atlas cells between animation samples. Camera panning still
+// composites at display refresh; geometry/shadow updates use authored motion rates.
+const animatedSnapshots=new Map();
+function animationRate(u){
+ if(u.kind==='turret')return 0;
+ if(DESTRUCTION_KINDS.includes(u.kind))return 15;
+ if(u.kind==='engineer')return 24;
+ if(u.kind==='mcv')return 24;
+ return 0;
+}
+function snapshotKey(u,time,zoom,color,power,crowd){
+ const rate=animationRate(u);if(!rate)return null;
+ const tick=Math.floor(time*rate+(u.kind==='engineer'?0:(Number(u.id)||0)*.381966));
+ return [tick,zoom,color,power,crowd,u.hp/u.hpMax<.2,u.dir,u.faceDir,u._engineerDeath,
+ u.proneAt,u.proneUntil,u._hqWork?.started,u._placedAt,u._industrialSelling,u._mcvSelling,u._mcvPhase,u._factoryDeath,
+ u._collapseAt,u._activeT0,!!u._factoryDispatch,!!u.inTransport].join('|');
+}
+function retainCell(map,id,unit,key,source,sourceShadow,x,y,res,size){
+ let item=map.get(id);
+ if(!item||item.res!==res)item={canvas:document.createElement('canvas'),shadow:document.createElement('canvas')};
+ for(const [canvas,src] of [[item.canvas,source],[item.shadow,sourceShadow]]){
+  if(canvas.width!==res||canvas.height!==res)canvas.width=canvas.height=res;
+  const c=canvas.getContext('2d');c.clearRect(0,0,res,res);c.drawImage(src,x,y,res,res,0,0,res,res);
+ }
+ Object.assign(item,{unit,key,res,size});map.set(id,item);
+}
 api.beginFrame = function(units,time,view) {
   api.draws=0; api.gpuDrawCalls=0; frameSlots.clear();groundShadows.beginFrame();destruction.beginFrame(time);
   const live=new Set(units.filter(u=>u.alive&&assets.has(u.kind)).map(u=>u.id));
   for(const [id,p] of poseByUnit) if(!live.has(id)||time<p.seen) poseByUnit.delete(id);
+  for(const id of animatedSnapshots.keys())if(!live.has(id))animatedSnapshots.delete(id);
   if(api.status!=='ready'||!view) return;
   const {ctx,project,zoom,color}=view;
   lightPower=view.lightPower||(()=>1);
@@ -485,7 +512,8 @@ api.beginFrame = function(units,time,view) {
     const size=assets.get(u.kind).config.renderSpan*assets.get(u.kind).config.scale/Math.sqrt(2)*zoom,p=project(u.x,u.y);
     return p.x+size/2>=0&&p.y+size/2>=0&&p.x-size/2<=viewWidth&&p.y-size/2<=ctx.canvas.height;
   });
-  const groups=new Map(),settled=new Map(),pending=new Map();
+  const groups=new Map(),settled=new Map(),pending=new Map(),animationKeys=new Map();
+  api.animationCacheHits=0;api.animationUpdates=0;api.animationCacheEntries=animatedSnapshots.size;
   const isSettled=u=>isRedDamage(u)||u.kind==='power'||hasMovingMechanics(assets.get(u.kind)?.model)?false:u._collapseAt!=null?collapseSettled(u,time):u.kind==='hq'?!u._mcvPhase&&!u._mcvSelling&&window.OUHQWork.progress(u,time)==null:
     u.kind==='factory'?u._factoryDeath==null&&!u._factoryDispatch&&window.OUFactory.complete(u,time)&&window.OUFactory.door(u,time)===0&&window.OUFactory.roof(u,time)===0:
     ['barracks','refinery','repair','power'].includes(u.kind)&&u._industrialDeath==null&&constructionProgress(u,time)>=1&&!(u.kind==='refinery'&&time-(u._activeT0??-100)<1.4);
@@ -493,6 +521,16 @@ api.beginFrame = function(units,time,view) {
   const cache=window.OUHQAssembly;
   for(const u of visible){
     const viewSpan=assets.get(u.kind).config.renderSpan;
+    const animatedKey=snapshotKey(u,time,zoom,color(u),lightPower(u),visible.length>=48);
+    if(animatedKey!=null&&!isSettled(u)){
+     const snap=animatedSnapshots.get(u.id);animationKeys.set(u.id,animatedKey);
+     if(snap&&snap.unit===u&&snap.key===animatedKey){
+      frameSlots.set(u.id,{canvas:snap.canvas,x:0,y:0,res:snap.res,size:snap.size});
+      groundShadows.slots.set(u.id,{canvas:snap.shadow,x:0,y:0,res:snap.res,size:snap.size});
+      api.animationCacheHits++;continue;
+     }
+     api.animationUpdates++;
+    }
     if(isSettled(u)){
       const res=pixelSize(viewSpan),k=cache.key(color(u),res)+(u.kind==='hq'?'':':'+u.kind)+':light'+lightPower(u),size=viewSpan*20/Math.sqrt(2)*zoom;
       settled.set(u.id,{k,res,size});
@@ -501,7 +539,9 @@ api.beginFrame = function(units,time,view) {
       if(pending.has(k))continue;
       pending.set(k,u.id);
     }
-    if(!groups.has(viewSpan))groups.set(viewSpan,[]);groups.get(viewSpan).push(u);
+    const pageSpan=viewSpan<=8?8:viewSpan<=24?24:64;
+    const pageKey=isSettled(u)?'static:'+viewSpan:'animated:'+pageSpan;
+    if(!groups.has(pageKey))groups.set(pageKey,[]);groups.get(pageKey).push(u);
   }
   const res=Math.max(64,Math.min(768,Math.ceil(span*window.OUTankConfig.scale/Math.sqrt(2)*zoom)));
   const crowd=res<=160 || visible.length>=48;
@@ -510,7 +550,8 @@ api.beginFrame = function(units,time,view) {
   const maxSide=Math.min(2048,renderer.capabilities.maxTextureSize);
   renderer.autoClear=false;
   let pageCount=0;
-  for(const [viewSpan,group] of groups){
+  for(const [pageKey,group] of groups){
+  const viewSpan=Number(pageKey.split(':')[1]);
   const size=viewSpan*window.OUTankConfig.scale/Math.sqrt(2)*zoom;
   const res=Math.max(64,Math.min(768,Math.ceil(size)));
   const cols=Math.max(1,Math.min(Math.ceil(Math.sqrt(group.length)),Math.floor(maxSide/res)));
@@ -527,23 +568,26 @@ api.beginFrame = function(units,time,view) {
     for(let i=0;i<chunk.length;i++){
       const u=chunk[i],x=(i%cols)*res,y=Math.floor(i/cols)*res;
       const cx=((i%cols)+.5-cols/2)*span,cy=(rows/2-Math.floor(i/cols)-.5)*span,tint=new THREE.Color(color(u));
-      appendPose(u,time,cx,cy,capacity,tint,viewSpan);
+      const unitSpan=assets.get(u.kind).config.renderSpan,unitSize=unitSpan*20/Math.sqrt(2)*zoom;
+      appendPose(u,time,cx,cy,capacity,tint,unitSpan);
       if(u.kind==='factory'){
         const vehicle=window.OUFactory.vehicle(u,time,u.w/u.tw);
-        if(vehicle&&assets.has(vehicle.kind))appendPose(vehicle,time,cx,cy,capacity,tint,viewSpan,[(vehicle.x-u.x)/20,0,(vehicle.y-u.y)/20]);
+        if(vehicle&&assets.has(vehicle.kind))appendPose(vehicle,time,cx,cy,capacity,tint,unitSpan,[(vehicle.x-u.x)/20,0,(vehicle.y-u.y)/20]);
       }
-      frameSlots.set(u.id,{canvas,x,y,res,size});
+      frameSlots.set(u.id,{canvas,x,y,res,size:unitSize});
     }
     for(const b of batches.values())if(b.mesh.count){b.mesh.instanceMatrix.needsUpdate=true;b.mesh.instanceColor.needsUpdate=true;if(b.ground)b.ground.needsUpdate=true;if(b.fractureFrame)b.fractureFrame.needsUpdate=true;if(b.damage)b.damage.needsUpdate=true;}
     const shadowCanvas=groundShadows.capture(renderer,batchCamera,pageCount,width,height);
-    for(let i=0;i<chunk.length;i++)groundShadows.slots.set(chunk[i].id,{canvas:shadowCanvas,x:(i%cols)*res,y:Math.floor(i/cols)*res,res,size});
+    for(let i=0;i<chunk.length;i++)groundShadows.slots.set(chunk[i].id,{canvas:shadowCanvas,x:(i%cols)*res,y:Math.floor(i/cols)*res,res,size:assets.get(chunk[i].kind).config.renderSpan*20/Math.sqrt(2)*zoom});
     prepareArchitectureShadows(renderer,architectureShadowKey,cols,rows,span,chunk.some(u=>u._collapseAt!=null||DESTRUCTION_KINDS.includes(u.kind)));
     renderer.render(batchScene,batchCamera);
-    api.gpuDrawCalls=renderer.info.render.calls;
+    api.gpuDrawCalls+=renderer.info.render.calls;
     const copy=canvas.getContext('2d');copy.clearRect(0,0,width,height);
     copy.drawImage(renderer.domElement,0,renderer.domElement.height-height,width,height,0,0,width,height);
     for(let i=0;i<chunk.length;i++){
-      const entry=settled.get(chunk[i].id);if(!entry)continue;
+      const u=chunk[i],key=animationKeys.get(u.id);
+      if(key!=null)retainCell(animatedSnapshots,u.id,u,key,canvas,shadowCanvas,(i%cols)*res,Math.floor(i/cols)*res,res,assets.get(u.kind).config.renderSpan*20/Math.sqrt(2)*zoom);
+      const entry=settled.get(u.id);if(!entry)continue;
       const still=document.createElement('canvas');still.width=still.height=res;
       still.getContext('2d').drawImage(canvas,(i%cols)*res,Math.floor(i/cols)*res,res,res,0,0,res,res);
       cache.put(entry.k,still);
