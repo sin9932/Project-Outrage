@@ -1,0 +1,149 @@
+{
+  "buildings": {
+    "hq": {
+      "metrics": {
+        "size": [
+          27.719998583793643,
+          16.70093147851817,
+          27.423000755310056
+        ],
+        "scale": 1.98,
+        "shadow": true
+      },
+      "pose": null,
+      "ready": true
+    },
+    "barracks": {
+      "metrics": {
+        "size": [
+          10.850000381469727,
+          5.124999908208848,
+          10.850000381469727
+        ],
+        "scale": 1,
+        "shadow": true
+      },
+      "pose": {
+        "progress": 1,
+        "base": 0,
+        "body": 0
+      },
+      "ready": true
+    },
+    "refinery": {
+      "metrics": {
+        "size": [
+          21.875,
+          7.724999812841417,
+          16.350000381469727
+        ],
+        "scale": 1,
+        "shadow": true
+      },
+      "pose": {
+        "progress": 1,
+        "base": 0,
+        "body": 0,
+        "rotor": 0
+      },
+      "ready": true
+    },
+    "radar": {
+      "metrics": {
+        "size": [
+          10.850000381469727,
+          13.209143450751155,
+          10.850000381469727
+        ],
+        "scale": 1,
+        "shadow": true
+      },
+      "pose": {
+        "progress": 1,
+        "base": 0,
+        "body": 0,
+        "azimuth": 0.4773770000000008
+      },
+      "ready": true
+    },
+    "repair": {
+      "metrics": {
+        "size": [
+          16.25,
+          7.075000194311143,
+          16.25
+        ],
+        "scale": 1,
+        "shadow": true
+      },
+      "pose": {
+        "progress": 1,
+        "base": 0,
+        "body": 0
+      },
+      "ready": true
+    },
+    "factory": {
+      "metrics": {
+        "size": [
+          24.049999594688416,
+          7.937532901763916,
+          16.350000381469727
+        ],
+        "scale": 1,
+        "shadow": true
+      },
+      "pose": null,
+      "ready": true
+    }
+  },
+  "errors": [],
+  "units": {
+    "infantry": null,
+    "engineer": {
+      "size": [
+        1.6176798200443945,
+        3.5399999743282793,
+        1.5884763104787227
+      ],
+      "scale": 1.18,
+      "shadow": true
+    },
+    "tank": {
+      "size": [
+        7.5758721262216575,
+        3.3896314205974343,
+        4.141899976730348
+      ],
+      "scale": 1.22,
+      "shadow": true
+    },
+    "ifv": {
+      "size": [
+        5.160600023269653,
+        3.2622799691677096,
+        3.373299994182587
+      ],
+      "scale": 1.22,
+      "shadow": true
+    },
+    "harvester": {
+      "size": [
+        5.315198308819504,
+        3.6599108343127833,
+        7.537341497963135
+      ],
+      "scale": 1.22,
+      "shadow": true
+    },
+    "mcv": {
+      "size": [
+        8.520480018615721,
+        3.694160082820629,
+        4.079679832458497
+      ],
+      "scale": 0.976,
+      "shadow": true
+    }
+  }
+}

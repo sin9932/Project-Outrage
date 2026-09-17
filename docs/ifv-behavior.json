@@ -20,7 +20,12 @@
         "missile": true,
         "occupied": false,
         "repair": false
-      }
+      },
+      "sockets": {
+        "maxError": 3.256115871121665e-14,
+        "readOnly": true
+      },
+      "dealtDamage": true
     },
     "infantry": {
       "passKind": "infantry",
@@ -32,7 +37,12 @@
         "missile": false,
         "occupied": true,
         "repair": false
-      }
+      },
+      "sockets": {
+        "maxError": 2.842170943040401e-14,
+        "readOnly": true
+      },
+      "dealtDamage": true
     },
     "sniper": {
       "passKind": "sniper",
@@ -44,7 +54,12 @@
         "missile": false,
         "occupied": true,
         "repair": false
-      }
+      },
+      "sockets": {
+        "maxError": 3.1776437161565096e-14,
+        "readOnly": true
+      },
+      "dealtDamage": true
     },
     "engineer": {
       "passKind": "engineer",
@@ -56,6 +71,10 @@
         "missile": false,
         "occupied": false,
         "repair": true
+      },
+      "sockets": {
+        "maxError": 3.256115871121665e-14,
+        "readOnly": true
       }
     }
   },

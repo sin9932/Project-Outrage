@@ -1,7 +1,7 @@
 /* Harvester contract: simulation owns phase/cargo/yaw; graphics only read it.
  * glTF +Z forward, +Y up. Refinery ramp opens toward world +X. */
 (function(g){
- const H={modelUrl:'../asset/model/harvester/harvester.glb',scale:20,renderSpan:14,wheelRadius:.427,
+ const H={modelUrl:'../asset/model/harvester/harvester.glb',scale:20,modelScale:1.22,renderSpan:14,wheelRadius:.427,
   turnRate:2.6,unloadSeconds:1,harvestRate:125,dockSpeed:140,departureDelay:.5,intake:{forward:2.80,height:.63},discharge:{forward:-2.43,height:1.40}};
  H.ore=Object.freeze({base:48,step:48,max:240,value:120,gemBase:48,gemStep:48,gemMax:240,gemValue:240});
  // Atlas cells 0..4 are gems; 5..9 are ore, sparse to full.
@@ -43,7 +43,7 @@
   u.bodyYaw=m.toward(m.readPose(u).bodyYaw,target,H.turnRate,dt);u.bodyDir=u.dir=dir8(Math.cos(u.bodyYaw),Math.sin(u.bodyYaw));u.bodyTurn=null;
   if(Math.abs(m.wrap(target-u.bodyYaw))>.025){u.travelPhase='hull';return false;}
   u.bodyYaw=target;u.travelPhase='drive';return true;};
- H.socket=(u,key)=>{const a=g.OUTankMotion.readPose(u).bodyYaw,p=H[key];return{x:u.x+Math.cos(a)*p.forward*H.scale,y:u.y+Math.sin(a)*p.forward*H.scale,z:p.height*H.scale};};
+ H.socket=(u,key)=>{const a=g.OUTankMotion.readPose(u).bodyYaw,p=H[key];return{x:u.x+Math.cos(a)*p.forward*H.scale*H.modelScale,y:u.y+Math.sin(a)*p.forward*H.scale*H.modelScale,z:p.height*H.scale*H.modelScale};};
  // Returns true after exiting the bay; caller resumes the normal harvest order.
  H.tickDock=(u,b,dt,c)=>{
   const {T,time,dir8,canMove,getUnit,credit}=c,approach=H.approach(b,T),dock=H.dock(b,T);

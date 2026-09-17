@@ -1,0 +1,10 @@
+{
+  "queue": {
+    "done": 2,
+    "money": 80
+  },
+  "activeCarousel": true,
+  "cancelPreservesCargo": true,
+  "destroyedRefineryReleasesDock": true,
+  "errors": []
+}

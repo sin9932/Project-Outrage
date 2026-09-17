@@ -13,7 +13,7 @@ export class GroundShadows {
   beginFrame(){this.slots.clear();this.drawCalls=0;}
   beginPage(){for(const b of this.batches.values()){b.mesh.count=0;b.mesh.visible=false;}}
   append(src,offset,capacity){
-    if(src.material?.transparent&&src.material.opacity<.5)return;
+    if(src.material?.userData?.noShadow||(src.material?.transparent&&src.material.opacity<.5))return;
     let b=this.batches.get(src.uuid);
     if(!b||b.capacity<capacity){
       if(b){this.scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.material.dispose();b.mesh.dispose();}
@@ -53,7 +53,7 @@ export class GroundShadows {
     for(const u of entities){
       const slot=this.slots.get(u.id);if(!slot)continue;
       const p=project(u.x,u.y),{canvas,x,y,res,size}=slot;
-      c.globalAlpha=u._factoryDeath!=null||u._sentryDeath!=null?Math.max(0,1-(time-(u._factoryDeath??u._sentryDeath))/(u.kind==='factory'?window.OUFactory:window.OUSentry).deathSeconds):1;
+      c.globalAlpha=u._industrialDeath!=null?Math.max(0,1-(time-u._industrialDeath)/.8):u._factoryDeath!=null||u._sentryDeath!=null?Math.max(0,1-(time-(u._factoryDeath??u._sentryDeath))/(u.kind==='factory'?window.OUFactory:window.OUSentry).deathSeconds):1;
       c.drawImage(canvas,x,y,res,res,p.x-size/2,p.y-size/2,size,size);count++;
     }
     c.globalAlpha=1;ctx.save();ctx.globalAlpha*=.32;ctx.drawImage(layer,0,0);ctx.restore();return count;

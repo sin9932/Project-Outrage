@@ -62,11 +62,12 @@
   // muzzle height y=2.23. Physics keeps real ground coordinates and height.
   function muzzle(u, t) {
     const {bodyYaw,turretYaw} = readPose(u);
-    const gun = (C.muzzleForward - recoil(u, t)) * SCALE;
+    const modelScale=C.modelScale||1;
+    const gun = (C.muzzleForward - recoil(u, t)) * SCALE * modelScale;
     return {
-      x: u.x + C.turretForward * SCALE * Math.cos(bodyYaw) + gun * Math.cos(turretYaw),
-      y: u.y + C.turretForward * SCALE * Math.sin(bodyYaw) + gun * Math.sin(turretYaw),
-      z: C.muzzleHeight * SCALE
+      x: u.x + C.turretForward * SCALE * modelScale * Math.cos(bodyYaw) + gun * Math.cos(turretYaw),
+      y: u.y + C.turretForward * SCALE * modelScale * Math.sin(bodyYaw) + gun * Math.sin(turretYaw),
+      z: C.muzzleHeight * SCALE * modelScale
     };
   }
   g.OUTankMotion = { SCALE, HEIGHT_TO_SCREEN, wrap, fromDir, readPose, ensure, toward, hull, turret, drive, ready, recoil, muzzle };

@@ -9,7 +9,7 @@ const dest=process.argv[2];
   const errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   try {
-    await page.goto('http://127.0.0.1:8765/index.html?debug=1&tankdemo=1',{waitUntil:'domcontentloaded'});
+    await page.goto((process.env.OUTRAGE_URL||'http://127.0.0.1:8765/index.html?debug=1')+'&tankdemo=1',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.OUTankTest && window.OUTank3D?.status==='ready',null,{timeout:120000});
     console.log('MODEL_READY');
     await page.locator('#fogOff').check();

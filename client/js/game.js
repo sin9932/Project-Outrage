@@ -1036,6 +1036,7 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
     if (__ou_sim && __ou_sim.recordKill) __ou_sim.recordKill(cause.srcTeam, { targetKind: b.kind, targetCls: null, sniperKill: false });
     if (__ou_sim && __ou_sim.recordLoss) __ou_sim.recordLoss(b.team);
 
+    window.OUTank3D?.onBuildingDestroyed?.(b,state.t);
     if(b.kind==='turret')window.OUTank3D?.onSentryDestroyed?.(b,state.t);
     if(b.kind==='factory'){b._factoryDispatch=null;window.OUTank3D?.onFactoryDestroyed?.(b,state.t);}
 

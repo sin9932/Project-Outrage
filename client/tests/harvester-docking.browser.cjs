@@ -18,6 +18,12 @@ window.dcase={ref,a,list,start:g.state.player.money,done:new Set(),phases:new Ma
 function sample(){for(const u of list){if(u.harvesterDock)dcase.phases.set(u.id,true);if(dcase.phases.has(u.id)&&!u.harvesterDock&&u.carry===0)dcase.done.add(u.id);}requestAnimationFrame(sample)}requestAnimationFrame(sample);
 g.centerCameraOn(a.x,a.y);
 });
+await p.waitForFunction(()=>dcase.list.some(u=>u.harvesterDock?.phase==='unload'),null,{timeout:25000});
+const active=await p.evaluate(()=>{const g=OUTankTest,b=dcase.ref;g.cam.zoom=1.3;g.centerCameraOn(b.x,b.y);return OUTank3D.buildingPose(b,g.state.t).rotor;});
+await p.waitForTimeout(100);
+const next=await p.evaluate(()=>OUTank3D.buildingPose(dcase.ref,OUTankTest.state.t).rotor);
+assert(Math.abs(next-active)>.01,'Ore processor did not animate during real unloading');
+await p.screenshot({path:process.argv[2]+'/refinery-unloading.png'});
 await p.waitForFunction(()=>dcase.done.size===2,{},{timeout:45000});
 const queue=await p.evaluate(()=>({done:dcase.done.size,money:OUTankTest.state.player.money-dcase.start}));
 assert.equal(queue.money,80);
@@ -31,6 +37,6 @@ await p.evaluate(()=>{const u=dcase.list[0],g=OUTankTest;u.x=dcase.a.x;u.y=dcase
 await p.waitForFunction(()=>dcase.list[0].harvesterDock?.phase==='enter');
 await p.evaluate(()=>OUTankTest.destroyBuilding(dcase.ref));await p.waitForTimeout(400);
 assert(await p.evaluate(()=>!dcase.list[0].harvesterDock));assert.equal(errors.length,0);
-const result={queue,cancelPreservesCargo:true,destroyedRefineryReleasesDock:true,errors};
+const result={queue,activeCarousel:true,cancelPreservesCargo:true,destroyedRefineryReleasesDock:true,errors};
 fs.writeFileSync(process.argv[2]+'/harvester-docking-evidence.json',JSON.stringify(result,null,2));console.log(result);
 }finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1});

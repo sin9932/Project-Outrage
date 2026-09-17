@@ -17,6 +17,21 @@ await p.evaluate(kind=>{if(v.passengerId){const old=g.getEntityById(v.passengerI
 if(kind!=='empty'){const u=g.addUnit(0,kind,v.x+25,v.y,{skipMvp:true});g.state.selection.clear();g.state.selection.add(u.id);g.commands.tryBoardIFV(v);}
 g.state.selection.clear();g.centerCameraOn(v.x,v.y);},kind);await p.waitForTimeout(180);
 modes[kind]=await p.evaluate(()=>({passKind:v.passKind||null,hidden:v.passengerId?g.getEntityById(v.passengerId).hidden:false,pose:OUTank3D.ifvPose(v,g.state.t)}));
+modes[kind].sockets=await p.evaluate(()=>{
+ const checks=[],saved=JSON.stringify(v),sample={...v,x:100,y:200};
+ for(let i=0;i<8;i++)for(const age of [0,.055,.4])for(const port of (sample.passKind?[0]:[0,1])){
+  sample.bodyYaw=i*Math.PI/4;sample.turretYaw=sample.bodyYaw+.57;sample.lastShotAt=g.state.t-age;
+  const a=OUIFV.muzzle(sample,g.state.t,port),b=OUTank3D.ifvMuzzleWorld(sample,g.state.t,port);
+  checks.push(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z));
+ }return {maxError:Math.max(...checks),readOnly:saved===JSON.stringify(v)};
+});
+assert(modes[kind].sockets.maxError<.001&&modes[kind].sockets.readOnly,kind+' muzzle differs from model');
+if(kind!=='engineer'){
+ const target=await p.evaluate(()=>{const e=g.addUnit(1,'tank',v.x+200,v.y+100,{skipMvp:true});e.hp=e.hpMax=10000;e.canAttack=false;e.range=0;g.state.selection=new Set([v.id]);g.commands.issueAttack(e.id);return e.id;});
+ await p.waitForFunction(id=>g.getEntityById(id)?.hp<10000,target,{timeout:12000});
+ modes[kind].dealtDamage=true;
+ await p.evaluate(id=>{g.getEntityById(id).alive=false;v.order={type:'idle'};v.target=null;g.state.selection.clear();},target);
+}
 await p.screenshot({path:'docs/ifv-'+kind+'-redesign.png'});
 }
 assert(modes.empty.pose.missile&&!modes.empty.pose.occupied);assert(modes.infantry.hidden&&modes.infantry.pose.occupied&&!modes.infantry.pose.missile);

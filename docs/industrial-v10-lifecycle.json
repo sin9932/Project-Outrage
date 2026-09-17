@@ -1,0 +1,138 @@
+{
+  "errors": [],
+  "start": [
+    {
+      "kind": "barracks",
+      "pose": {
+        "progress": 0,
+        "base": -0.8,
+        "body": -5.3
+      }
+    },
+    {
+      "kind": "refinery",
+      "pose": {
+        "progress": 0,
+        "base": -0.8,
+        "body": -10.5,
+        "rotor": 0
+      }
+    },
+    {
+      "kind": "radar",
+      "pose": {
+        "progress": 0,
+        "base": -0.8,
+        "body": -13.5,
+        "azimuth": 0.0014110000000000312
+      }
+    },
+    {
+      "kind": "repair",
+      "pose": {
+        "progress": 0,
+        "base": -0.8,
+        "body": -7.8
+      }
+    }
+  ],
+  "complete": [
+    {
+      "kind": "barracks",
+      "pose": {
+        "progress": 1,
+        "base": 0,
+        "body": 0
+      },
+      "occupied": true
+    },
+    {
+      "kind": "refinery",
+      "pose": {
+        "progress": 1,
+        "base": 0,
+        "body": 0,
+        "rotor": 0
+      },
+      "occupied": true
+    },
+    {
+      "kind": "radar",
+      "pose": {
+        "progress": 1,
+        "base": 0,
+        "body": 0,
+        "azimuth": 0.30870300000000084
+      },
+      "occupied": true
+    },
+    {
+      "kind": "repair",
+      "pose": {
+        "progress": 1,
+        "base": 0,
+        "body": 0
+      },
+      "occupied": true
+    }
+  ],
+  "selected": [
+    "barracks",
+    "refinery",
+    "radar",
+    "repair"
+  ],
+  "lighting": {
+    "barracks": {
+      "lit": 7055989,
+      "dim": 7039562,
+      "changed": 381,
+      "maxDrop": 87,
+      "restored": true,
+      "readOnly": true
+    },
+    "refinery": {
+      "lit": 18247895,
+      "dim": 18176709,
+      "changed": 2169,
+      "maxDrop": 86,
+      "restored": true,
+      "readOnly": true
+    },
+    "radar": {
+      "lit": 10810423,
+      "dim": 10801418,
+      "changed": 231,
+      "maxDrop": 51,
+      "restored": true,
+      "readOnly": true
+    },
+    "repair": {
+      "lit": 13064258,
+      "dim": 12865537,
+      "changed": 4674,
+      "maxDrop": 106,
+      "restored": true,
+      "readOnly": true
+    }
+  },
+  "selling": [
+    0.9534117647058825,
+    0.9752500000000001
+  ],
+  "refund": 1250,
+  "death": [
+    {
+      "kind": "radar",
+      "alive": false,
+      "ghost": true,
+      "fall": true
+    },
+    {
+      "kind": "repair",
+      "alive": false,
+      "ghost": true,
+      "fall": true
+    }
+  ]
+}

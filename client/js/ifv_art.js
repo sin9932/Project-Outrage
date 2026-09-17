@@ -2,10 +2,10 @@ import * as THREE from 'three';
 
 // Render-only six-wheel IFV. Metres, +Y up, +Z forward.
 // Existing simulation owns heading, weapons, passengers and selection.
-export const IFV_ART = Object.freeze({scale:20,renderSpan:14,wheelRadius:.46});
+export const IFV_ART = window.OUIFV;
 export function createIFV() {
   const model=new THREE.Group(),hull=new THREE.Group(),turret=new THREE.Group(),barrel=new THREE.Group(),wheels=[];
-  model.add(hull);hull.add(turret);turret.position.set(0,1.76,.18);turret.add(barrel);
+  model.add(hull);hull.add(turret);turret.position.set(0,IFV_ART.turretHeight,IFV_ART.turretForward);turret.add(barrel);
   const mat=(name,color,metalness,roughness)=>{const m=new THREE.MeshStandardMaterial({color,metalness,roughness});m.name=name;return m;};
   const armor=mat('IFV | silver armor',0xa9b5bd,.35,.67),frame=mat('IFV | graphite',0x46535f,.35,.72);
   const black=mat('IFV | wells',0x0d1418,.1,.88),rubber=mat('IFV | rubber',0x171a1a,.02,.9);
@@ -72,6 +72,10 @@ export function createIFV() {
   box(repair,'Service stripe',0,.43,-.1,.58,.04,.22,team);
   cyl(barrel,'Autocannon sleeve',0,.30,.74,.10,.65,frame,'z');
   cyl(barrel,'Autocannon barrel',0,.30,1.21,.055,.5,black,'z');
+  const socket=(parent,name,x,y,z)=>{const n=new THREE.Object3D();n.name=name;n.position.set(x,y,z);parent.add(n);};
+  socket(barrel,'IFV_MuzzleGun',0,IFV_ART.gunHeight,IFV_ART.gunForward);
+  for(let i=0;i<2;i++)socket(missile,'IFV_MuzzleMissile_'+i,(i?1:-1)*IFV_ART.missileSide,IFV_ART.missileHeight,IFV_ART.missileForward);
+  socket(repair,'IFV_MuzzleRepair',0,IFV_ART.repairHeight,IFV_ART.repairForward);
   cyl(turret,'Optic',0,.4,.46,.10,.08,glass,'z');
   cyl(hull,'Antenna',-.62,2.14,-1.37,.017,1.05,frame);
   return {model,hull,turret,barrel,wheels,materials:[team],weaponModes:{missile,occupied,repair}};

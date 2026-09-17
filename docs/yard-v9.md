@@ -1,3 +1,5 @@
+> Historical v9 report. Current building designs, lighting and vehicle sizes are documented in [industrial-v10.md](industrial-v10.md).
+
 # Yard v9: completed architecture, reverse assembly and vehicle response
 
 The construction yard now uses the supplied reference's composition: a low open apron, a large barrel-roof hall on the right, a low circular crane platform on the left, two rear cooling drums and swept fins. The former tall perimeter structure and elevated workshop were removed. Non-faction structure is neutral satin metal; the hall's main identification color is one broad eave band.

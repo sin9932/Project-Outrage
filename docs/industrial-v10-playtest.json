@@ -1,0 +1,199 @@
+{
+  "idle": {
+    "render": {
+      "n": 191,
+      "median": 6.100000023841858,
+      "p95": 17.69999998807907,
+      "max": 21.19999998807907
+    },
+    "frame": {
+      "n": 190,
+      "median": 10.800000011920929,
+      "p95": 21.399999976158142,
+      "max": 26.899999976158142
+    },
+    "atlas": {
+      "n": 191,
+      "median": 2.5,
+      "p95": 3.699999988079071,
+      "max": 4.700000047683716
+    },
+    "draws": 65,
+    "time": 2.3318000000000043,
+    "moved": 0
+  },
+  "move": {
+    "render": {
+      "n": 185,
+      "median": 7,
+      "p95": 9.300000011920929,
+      "max": 11.800000011920929
+    },
+    "frame": {
+      "n": 184,
+      "median": 11.800000011920929,
+      "p95": 14.199999988079071,
+      "max": 17.100000023841858
+    },
+    "atlas": {
+      "n": 185,
+      "median": 2.400000035762787,
+      "p95": 3.399999976158142,
+      "max": 3.700000047683716
+    },
+    "draws": 65,
+    "time": 4.564900000000008,
+    "moved": 30
+  },
+  "combat": {
+    "render": {
+      "n": 155,
+      "median": 11,
+      "p95": 14.5,
+      "max": 21
+    },
+    "frame": {
+      "n": 154,
+      "median": 13.699999988079071,
+      "p95": 19,
+      "max": 37.09999996423721
+    },
+    "atlas": {
+      "n": 155,
+      "median": 3.5,
+      "p95": 4.699999988079071,
+      "max": 7.5
+    },
+    "draws": 66,
+    "time": 6.772500000000026,
+    "targetHP": 98333.91949999984,
+    "moved": 21
+  },
+  "explosions": {
+    "render": {
+      "n": 141,
+      "median": 12.300000011920929,
+      "p95": 17.69999998807907,
+      "max": 21.100000023841858
+    },
+    "frame": {
+      "n": 140,
+      "median": 15.100000023841858,
+      "p95": 21.19999998807907,
+      "max": 44.09999996423721
+    },
+    "atlas": {
+      "n": 141,
+      "median": 3.899999976158142,
+      "p95": 4.899999976158142,
+      "max": 8.399999976158142
+    },
+    "draws": 66,
+    "time": 8.980600000000024,
+    "targetHP": 96810.50299999974,
+    "moved": 14
+  },
+  "hotspots": [
+    {
+      "name": "(program)",
+      "url": "",
+      "n": 826
+    },
+    {
+      "name": "drawMain",
+      "url": "http://127.0.0.1:8776/js/render.js?v=render52",
+      "n": 463
+    },
+    {
+      "name": "(idle)",
+      "url": "",
+      "n": 454
+    },
+    {
+      "name": "drawImage",
+      "url": "",
+      "n": 391
+    },
+    {
+      "name": "drawImage",
+      "url": "",
+      "n": 360
+    },
+    {
+      "name": "restore",
+      "url": "",
+      "n": 209
+    },
+    {
+      "name": "restore",
+      "url": "",
+      "n": 206
+    },
+    {
+      "name": "WebGLProgram.getAttributes",
+      "url": "http://127.0.0.1:8776/vendor/three/three.module.js",
+      "n": 200
+    },
+    {
+      "name": "noise2D",
+      "url": "http://127.0.0.1:8776/js/render.js?v=render52",
+      "n": 158
+    },
+    {
+      "name": "WebGLProgram.getAttributes",
+      "url": "http://127.0.0.1:8776/vendor/three/three.module.js",
+      "n": 102
+    },
+    {
+      "name": "OURender.draw",
+      "url": "",
+      "n": 99
+    },
+    {
+      "name": "tickUnits",
+      "url": "http://127.0.0.1:8776/js/sim.js?v=sim36",
+      "n": 88
+    },
+    {
+      "name": "updateMatrixWorld",
+      "url": "http://127.0.0.1:8776/vendor/three/three.core.js",
+      "n": 84
+    },
+    {
+      "name": "getBoundingClientRect",
+      "url": "",
+      "n": 83
+    },
+    {
+      "name": "drawIsoTile",
+      "url": "http://127.0.0.1:8776/js/render.js?v=render52",
+      "n": 81
+    },
+    {
+      "name": "resolveUnitOverlaps",
+      "url": "http://127.0.0.1:8776/js/sim.js?v=sim36",
+      "n": 71
+    },
+    {
+      "name": "updateMatrixWorld",
+      "url": "http://127.0.0.1:8776/vendor/three/three.core.js",
+      "n": 70
+    },
+    {
+      "name": "updateMatrixWorld",
+      "url": "http://127.0.0.1:8776/vendor/three/three.core.js",
+      "n": 70
+    },
+    {
+      "name": "fill",
+      "url": "",
+      "n": 62
+    },
+    {
+      "name": "layerNoise",
+      "url": "http://127.0.0.1:8776/js/render.js?v=render52",
+      "n": 50
+    }
+  ],
+  "errors": []
+}

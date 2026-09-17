@@ -490,7 +490,7 @@
 
 
   PO.buildings.onDestroyed = function(b, state){
-    if (!b || !TYPE_CFG[b.kind]) return;
+    if (!b || !TYPE_CFG[b.kind] || window.OUTank3D?.hasBuilding?.(b.kind)) return;
     const now = (state && state.t!=null) ? state.t : (performance.now()/1000);
 
     // push a ghost destruction animation at the building's world position

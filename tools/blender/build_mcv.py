@@ -27,7 +27,7 @@ def material(name, color, metal=0.0, rough=.45):
     p.inputs['Roughness'].default_value = rough
     return m
 
-armor = material('Armor | silver', (.24,.24,.24), .38,.57)
+armor = material('Armor | silver', (.38,.38,.38), .45,.52)
 edge = material('Armor | machined edges', FRAME, .68,.32)
 panel = material('Armor | recessed panels', RECESS, .55,.40)
 rubber = material('Tracks | charcoal rubber', (.018,.023,.025), .12,.62)
@@ -87,7 +87,7 @@ def loft(name,rings,mat,group,rad=.035):
 import numpy as np
 concrete=material('Composite | blue graphite',COMPOSITE,.46,.42)
 trim=material('Trim | titanium ceramic',TRIM,.5,.34)
-roofmat=material('Roof | graphite decking',DECK,.45,.43)
+roofmat=material('Foundation | concrete deck',(.22,.22,.215),.06,.90)
 dirt=material('Foundation | protected composite',(.075,.1,.13),.2,.65)
 yellow=material('Safety | amber',(.63,.40,.045),.12,.55)
 light=material('Interior | lamps',(.65,.78,.77),.1,.3)
@@ -161,7 +161,7 @@ def panel_details(x,y,z,w,h,group,front=False):
         for side in (-1,1):box('Cover frame',(x+side*w*.49,y-.064,z),(.045,.035,h),edge,group,0)
         for row in (-.3,0,.3):box('Cooling slot',(x,y-.073,z+row*h),(w*.72,.03,.05),black,group,0)
     else:
-        box('Service deck inset',(x,y,z),(w,h,.045),panel,group,.02)
+        box('Service deck inset',(x,y,z),(w,h,.018),roofmat,group,.02)
         for side in (-1,1):box('Deck seam',(x+side*w*.49,y,z+.029),(.035,h,.018),steel,group,0)
 
 # CLOSED VEHICLE: uninterrupted armored cab, capsule load and four axles.
@@ -247,6 +247,8 @@ facilities=build_yard(helpers)
 connect_roof_hinges(helpers)
 from yard_work import build_work_equipment,work_pose
 work_facilities=build_work_equipment(helpers)
+from yard_refit import refit_yard
+facilities.update(refit_yard(helpers))
 from yard_motion import fraction
 for d in rig.values():d['motion']='glide'
 # Bake each joint as a rigid transform. No animated scale or mesh visibility.
@@ -295,7 +297,7 @@ bpy.ops.object.select_all(action='SELECT');bpy.context.view_layer.objects.active
 bpy.ops.export_scene.gltf(filepath=str(OUT/'mcv.glb'),export_format='GLB',use_selection=True,export_yup=True,export_animations=True,export_animation_mode='NLA_TRACKS',export_force_sampling=True,export_apply=True)
 from yard_clip_contract import normalize_yard_clips
 normalize_yard_clips(OUT/'mcv.glb')
-(OUT/'contract.json').write_text(json.dumps({'revision':9,'motion':'connected wall and roof hinges with overlapping eased mechanical phases','workClip':'Work','workSeconds':3.2,'workFacilities':work_facilities,'facilities':facilities,'plinthHeightMetres':.40,'design':'asymmetric ground-level barrel hall, lattice crane and open rail apron','clip':'Deploy','authoringSeconds':3,'runtimeSeconds':.8,'worldUnitsPerMetre':20,'modelScale':1.98,'mobileScale':.8,'packedRearMetres':5,'footprint':[5,5],'groundBoundsMetres':[-6.94,-6.925,6.94,6.925],'heading':'+Z','up':'+Y','constantScale':True,'settledYard':'cached exact Deploy endpoint','rig':rig,'assembly':'completed architecture authored first; reverse nested roof petals, wall leaves, mast and ground cassettes'},indent=2))
+(OUT/'contract.json').write_text(json.dumps({'revision':10,'motion':'connected wall and roof hinges with overlapping eased mechanical phases','workClip':'Work','workSeconds':3.2,'workFacilities':work_facilities,'facilities':facilities,'plinthHeightMetres':.40,'design':'asymmetric ground-level barrel hall, lattice crane and open rail apron','clip':'Deploy','authoringSeconds':3,'runtimeSeconds':.8,'worldUnitsPerMetre':20,'modelScale':1.98,'mobileScale':.976,'packedRearMetres':5,'footprint':[5,5],'groundBoundsMetres':[-6.94,-6.925,6.94,6.925],'heading':'+Z','up':'+Y','constantScale':True,'settledYard':'cached exact Deploy endpoint','rig':rig,'assembly':'completed architecture authored first; reverse nested roof petals, wall leaves, mast and ground cassettes'},indent=2))
 if '--asset-only' in sys.argv:raise SystemExit(0)
 # The editable .blend opens on Deploy. Export above includes both named NLA
 # clips; muting Work here only selects the authoring/review view.

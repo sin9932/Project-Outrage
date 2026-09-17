@@ -4,7 +4,7 @@ The previous tall perimeter fortress is deliberately absent.
 """
 import math
 HALL_X, HALL_Y = 2.65, 1.35
-RADIUS, RISE, SPRING = 3.0, 2.50, 2.95
+RADIUS, RISE, SPRING = 3.05, 3.00, 3.15
 REST_YAW = math.atan2(-1.05, 5.3)+math.pi
 REST_PITCH, REST_EXTENSION = .08, 3.625
 
@@ -47,20 +47,17 @@ def build_yard(a):
             verts=[]
             for yy in (-.865,.865):
                 verts.extend((RADIUS*math.sin(t)-xm,yy,RISE*math.cos(t)-zm) for t in angles)
-                verts.extend(((RADIUS-.10)*math.sin(t)-xm,yy,(RISE-.10)*math.cos(t)-zm) for t in reversed(angles))
+                verts.extend(((RADIUS-.20)*math.sin(t)-xm,yy,(RISE-.20)*math.cos(t)-zm) for t in reversed(angles))
             size=len(angles)*2
             faces=[tuple(reversed(range(size))),tuple(range(size,size*2))]
             for k in range(size):faces.append((k,(k+1)%size,(k+1)%size+size,k+size))
-            mesh('Rolled steel barrel roof',verts,faces,m.armor,n,.015)
-            for yy in (-.80,.80):
+            roof=mesh('Rolled steel barrel roof',verts,faces,m.armor,n,.015)
+            for p in roof.data.polygons:p.use_smooth=p.index>=2 and (p.index-2) not in (6,13)
+            for yy in ((-.86,.86) if bay in (0,3) else ()):
                 for k in range(6):
                     t,u=angles[k],angles[k+1]
                     beam('Roof structural rib',((RADIUS+.035)*math.sin(t)-xm,yy,(RISE+.035)*math.cos(t)-zm),
                          ((RADIUS+.035)*math.sin(u)-xm,yy,(RISE+.035)*math.cos(u)-zm),.06,m.edge,n)
-            # Two neutral inspection hatches interrupt the broad roof surface.
-            if section==1 and bay in (1,3):
-                t=(lo+hi)/2
-                box('Roof inspection hatch',(0,0,.035),(.58,.70,.05),m.panel,n,.025,rotation=(0,-flatten,0))
     # Deep front portal: two piers, arched collar and ribbed telescopic shutters.
     for side in (-1,1):
         n=f'PortalPier_{side}'
@@ -81,8 +78,8 @@ def build_yard(a):
         angles=[lo+(hi-lo)*i/8 for i in range(9)]
         for k in range(8):
             t,u=angles[k],angles[k+1]
-            beam('Cast arch collar',(3.02*math.sin(t)-xm,0,2.52*math.cos(t)-zm),
-                 (3.02*math.sin(u)-xm,0,2.52*math.cos(u)-zm),.16,m.edge,n)
+            beam('Cast arch collar',((RADIUS+.025)*math.sin(t)-xm,0,(RISE+.025)*math.cos(t)-zm),
+                 ((RADIUS+.025)*math.sin(u)-xm,0,(RISE+.025)*math.cos(u)-zm),.16,m.edge,n)
         # Filled arched gable behind the portal above the rectangular shutter.
         verts=[(RADIUS*math.sin(t)-xm,.17,RISE*math.cos(t)-zm) for t in angles]
         verts.extend([(RADIUS*math.sin(hi)-xm,.17,-zm),(RADIUS*math.sin(lo)-xm,.17,-zm)])
@@ -107,45 +104,45 @@ def build_yard(a):
     for i,x in enumerate((-4.92,-2.32)):
         n=f'UtilityPlant_{i}'
         joint(n,closed=(0,1.2+i*1.3,1.02),opened=(x,3.42,.38),start=22,end=58)
-        cyl('Cooling drum',(0,0,.59),1.12,1.15,m.panel,n,vertices=24,rad=.04)
-        cyl('Cast drum top',(0,0,1.17),1.17,.18,m.armor,n,vertices=24,rad=.04)
-        fan(0,0,1.28,.88,n)
+        cyl('Cooling drum',(0,0,1.19),1.23,2.35,m.panel,n,vertices=24,rad=.04)
+        cyl('Cast drum top',(0,0,2.47),1.29,.18,m.armor,n,vertices=24,rad=.04)
+        fan(0,0,2.58,1.04,n)
         for yy in (-.62,.62):
             beam('Coolant pipe',(1.0,yy,.45),(1.45,yy,.45),.12,m.steel,n)
         f=f'ThermalFin_{i}'
         joint(f,closed=((i-.5)*.5,2.55,.93),opened=(x,5.16,.36),
               rotation=(math.pi/2,0,0),turn=(0,0,0),start=47,end=83)
-        profile=[(-.57,0,0),(.57,0,0),(.57,.90,4.75),(-.57,.90,4.48)]
+        profile=[(-.83,0,0),(.83,0,0),(.69,.90,4.75),(-.69,.90,4.75)]
         verts=profile+[(xx,yy+.22,zz) for xx,yy,zz in profile]
         mesh('Swept heat shield',verts,[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],m.armor,f,.04)
         box('Fin inset face',(0,.91,3.85),(.88,.04,.98),m.panel,f,.035)
         cyl('Rear exhaust',(0,-.36,1.38),.18,2.60,m.steel,f,vertices=16,rad=.02)
     # A low circular working platform, three nested mast cylinders, lattice boom.
     joint('CranePlatform',closed=(0,.50,.78),opened=(-3.70,-1.80,.32),start=14,end=48)
-    cyl('Circular crane deck',(0,0,.12),1.62,.24,m.panel,'CranePlatform',vertices=32,rad=.03)
-    cyl('Crane deck rim',(0,0,.25),1.66,.10,m.edge,'CranePlatform',vertices=32,rad=.02)
+    cyl('Circular crane deck',(0,0,.12),2.04,.24,m.panel,'CranePlatform',vertices=32,rad=.03)
+    cyl('Crane deck rim',(0,0,.25),2.09,.14,m.edge,'CranePlatform',vertices=32,rad=.02)
     for k in range(12):
         t=math.pi*.2+k*math.pi*1.35/11
-        beam('Platform rail post',(1.52*math.cos(t),1.52*math.sin(t),.26),(1.52*math.cos(t),1.52*math.sin(t),.81),.035,m.steel,'CranePlatform')
+        beam('Platform rail post',(1.96*math.cos(t),1.96*math.sin(t),.26),(1.96*math.cos(t),1.96*math.sin(t),.81),.035,m.steel,'CranePlatform')
         if k:
             u=math.pi*.2+(k-1)*math.pi*1.35/11
-            beam('Platform hand rail',(1.52*math.cos(u),1.52*math.sin(u),.81),(1.52*math.cos(t),1.52*math.sin(t),.81),.036,m.edge,'CranePlatform')
+            beam('Platform hand rail',(1.96*math.cos(u),1.96*math.sin(u),.81),(1.96*math.cos(t),1.96*math.sin(t),.81),.036,m.edge,'CranePlatform')
     joint('TowerSleeve','CranePlatform',closed=(0,0,.38),opened=(0,0,.35),start=25,end=50)
-    cyl('Pedestal socket',(0,0,.48),.79,.98,m.armor,'TowerSleeve',vertices=24,rad=.035)
+    cyl('Pedestal socket',(0,0,.48),.99,.98,m.armor,'TowerSleeve',vertices=24,rad=.035)
     for j in range(2):
         n=f'Mast_{j}';parent='TowerSleeve' if j==0 else 'Mast_0'
         joint(n,parent,closed=(0,0,.065),opened=(0,0,1.10),start=42+j*8,end=66+j*8)
-        cyl('Nested hydraulic pedestal',(0,0,.5),.66-j*.10,1.14,m.yellow,n,vertices=24,rad=.025)
-        cyl('Pedestal locking ring',(0,0,1.0),.71-j*.10,.13,m.edge,n,vertices=24,rad=.018)
+        cyl('Nested hydraulic pedestal',(0,0,.5),.84-j*.12,1.14,m.yellow,n,vertices=24,rad=.025)
+        cyl('Pedestal locking ring',(0,0,1.0),.91-j*.12,.13,m.edge,n,vertices=24,rad=.018)
     joint('CraneHead','Mast_1',closed=(0,0,.28),opened=(0,0,1.11),start=53,end=76)
     cyl('Slewing bearing',(0,0,.12),.66,.25,m.edge,'CraneHead',vertices=24,rad=.025)
     box('Crane counterweight',(.18,.0,.37),(.9,.9,.5),m.panel,'CraneHead',.07)
     joint('BoomYaw','CraneHead',closed=(0,0,.25),opened=(0,0,.50),
           rotation=(0,0,math.pi/2),turn=(0,0,REST_YAW),start=62,end=89)
     joint('BoomHinge','BoomYaw',closed=(-.34,0,.12),rotation=(0,0,0),turn=(0,REST_PITCH,0),start=68,end=90)
-    for yy in (-.31,.31):
+    for yy in (-.36,.36):
         for zz in (-.18,.30):
-            beam('Lattice chord',(.10,yy,zz),(-3.55,yy,zz),.065,m.yellow,'BoomHinge')
+            beam('Lattice chord',(.10,yy,zz),(-3.55,yy,zz),.09,m.yellow,'BoomHinge')
         for k in range(7):
             x=-k*.51
             beam('Lattice diagonal',(x,yy,-.18),(x-.51,yy,.30),.034,m.yellow,'BoomHinge')
@@ -198,7 +195,7 @@ def connect_roof_hinges(a):
                 a.joint(n,closed=(0,-.35+bay*.85,.50),opened=((HALL_X+side*3.03)*stage/3,yc,.29),start=16,end=43)
                 a.box('Telescopic hall floor guide',(0,0,0),(2.38,.14,.12),a.materials.steel,n,.015)
             outer,inner=(0,1) if side<0 else (3,2)
-            edge=(HALL_X+side*3,yc,SPRING)
+            edge=(HALL_X+side*RADIUS,yc,SPRING)
             corner=(HALL_X+side*RADIUS/math.sqrt(2),yc,SPRING+RISE/math.sqrt(2))
             for sec,pivot,par in [(outer,edge,wall),(inner,corner,f'VaultPetal_{bay}_{outer}')]:
                 name=f'VaultPetal_{bay}_{sec}';data=a.rig[name];old=data['opened']

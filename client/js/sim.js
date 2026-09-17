@@ -2358,10 +2358,10 @@
       const d=Math.hypot(dx,dy)||1;
       const bl = {kind: (opt.kind||"bullet"),team,x,y,vx:dx/d*sp,vy:dy/d*sp,life:(opt.life??0.35),dmg,ownerId, tx:(opt.tx??tx), ty:(opt.ty??ty)};
       if (opt.kind==="missile"){
-        bl.z = 0; bl.vz = opt.vz ?? 80;
+        bl.z = opt.z0 ?? 0; bl.vz = opt.vz ?? 80;
         bl.tid = opt.tid ?? null;
         bl.sp = sp;
-        bl._trail = [{x,y,z:0}];
+        bl._trail = [{x,y,z:bl.z}];
       }
       bullets.push(bl);
     }
@@ -2374,6 +2374,7 @@
     }
 
     function spawnMGTracers(shooter, target){
+      const vehicleMuzzle=shooter.kind==='ifv'?globalThis.OUIFV.muzzle(shooter,state.t):null;
       const dx = target.x - shooter.x;
       const dy = target.y - shooter.y;
       const d = Math.hypot(dx, dy) || 1;
@@ -2404,14 +2405,14 @@
         const mx = shooter.x + px*((Math.random()*2-1)*3) + nx*(6 + Math.random()*4);
         const my = shooter.y + py*((Math.random()*2-1)*3) + ny*(6 + Math.random()*4);
 
-        const m0 = lift(mx, my);
+        const m0 = vehicleMuzzle || lift(mx, my);
         const mx2 = m0.x, my2 = m0.y;
 
-        spawnTrace(mx2, my2, endX, endY, shooter.team, { kind:"mg", life:tracerLife, delay });
+        spawnTrace(mx2, my2, endX, endY, shooter.team, { kind:"mg", life:tracerLife, delay, z0:vehicleMuzzle?.z||0 });
 
         if (flashes.length <= 90){
-          const f0 = lift(shooter.x + nx*14, shooter.y + ny*14);
-          flashes.push({ x: f0.x, y: f0.y, r: 22 + Math.random()*8, life: muzzleLife, delay });
+          const f0 = vehicleMuzzle || lift(shooter.x + nx*14, shooter.y + ny*14);
+          flashes.push({ x: f0.x, y: f0.y, z:vehicleMuzzle?.z||0, r: 22 + Math.random()*8, life: muzzleLife, delay });
         }
 
         if (!lite && !ultraLite){
@@ -2450,6 +2451,7 @@
     }
 
     function spawnSniperTracer(shooter, target){
+      const vehicleMuzzle=shooter.kind==='ifv'?globalThis.OUIFV.muzzle(shooter,state.t):null;
       const dx = target.x - shooter.x;
       const dy = target.y - shooter.y;
       const d = Math.hypot(dx, dy) || 1;
@@ -2464,12 +2466,12 @@
 
       const mx = shooter.x + nx*12;
       const my = shooter.y + ny*12;
-      const m0 = lift(mx, my);
+      const m0 = vehicleMuzzle || lift(mx, my);
 
-      spawnTrace(m0.x, m0.y, target.x, target.y, shooter.team, { kind:"snip", life: 0.80, maxLife: 0.80, delay: 0 });
+      spawnTrace(m0.x, m0.y, target.x, target.y, shooter.team, { kind:"snip", life: 0.80, maxLife: 0.80, delay: 0, z0:vehicleMuzzle?.z||0 });
 
-      const f0 = lift(shooter.x + nx*14, shooter.y + ny*14);
-      flashes.push({ x: f0.x, y: f0.y, r: 18 + Math.random()*6, life: 0.045, delay: 0 });
+      const f0 = vehicleMuzzle || lift(shooter.x + nx*14, shooter.y + ny*14);
+      flashes.push({ x: f0.x, y: f0.y, z:vehicleMuzzle?.z||0, r: 18 + Math.random()*6, life: 0.045, delay: 0 });
     }
 
     function isHitscanUnit(u){
@@ -2491,6 +2493,7 @@
 
     function hitscanShot(shooter,target){
       setFacingForShot(shooter, target);
+      if(shooter.kind==='ifv'){shooter.lastShotAt=state.t;shooter.shotSerial=(shooter.shotSerial||0)+1;}
       if (shooter.kind==="infantry" || (shooter.kind==="ifv" && shooter.passKind==="infantry")){
         spawnMGTracers(shooter, target);
       } else if (shooter.kind==="sniper" || (shooter.kind==="ifv" && shooter.passKind==="sniper")){
@@ -2549,18 +2552,16 @@
 
       for (let i = 0; i < count; i++){
         spawnBullet(team, muzzleX, muzzleY, tx, ty, dmg, ownerId, {
-          sp, kind:"missile", life, tx, ty, tid, aimX:tx, aimY:ty, vz: opt.vz ?? 80
+          sp, kind:"missile", life, tx, ty, tid, aimX:tx, aimY:ty, vz: opt.vz ?? 80, z0:opt.z0??0
         });
       }
     }
 
     function fireIFVMissiles(u, t){
-      const dx = t.x - u.x, dy = t.y - u.y;
-      const dist = Math.hypot(dx,dy) || 1;
-      const nx = dx/dist, ny = dy/dist;
-      // 시뮬레이션은 월드 좌표만 사용. lift(iso 변환)는 궤적을 실제 타겟에서 벗어나게 함
-      const muzzleX = u.x + nx*14, muzzleY = u.y + ny*14;
-      spawnHoverMissile(u.team, muzzleX, muzzleY, t, u.dmg, u.id, { count: 2 });
+      for(let port=0;port<2;port++){
+        const muzzle=globalThis.OUIFV.muzzle(u,state.t,port);
+        spawnHoverMissile(u.team,muzzle.x,muzzle.y,t,u.dmg,u.id,{count:1,z0:muzzle.z});
+      }
     }
 
     function tickUnits(dt){
