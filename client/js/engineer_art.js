@@ -154,7 +154,7 @@ function placeFoot(hip,knee,ankle,y,z,roll){
 function sampleCycle(keys,phase){const f=((phase/(Math.PI*2)%1)+1)%1*keys.length,i=Math.floor(f),t=f-i;return keys[i]+(keys[(i+1)%keys.length]-keys[i])*(t*t*(3-2*t));}
 const clamp01=x=>Math.max(0,Math.min(1,x));
 const ease=x=>{x=clamp01(x);return x*x*(3-2*x);};
-export function poseEngineer(asset,u,time,cache,motion){
+export function sampleEngineerMotion(u,time,cache,motion){
  let prev=cache.get(u.id);
  if(!prev||prev.unit!==u||time<prev.seen)prev={unit:u,x:u.x,y:u.y,phase:0,blend:0,seen:time,idleSince:time,yaw:Math.PI/2-motion.fromDir(u.faceDir??u.dir??6)};
  const dt=Math.max(0,time-prev.seen),distance=Math.hypot(u.x-prev.x,u.y-prev.y);
@@ -165,7 +165,11 @@ export function poseEngineer(asset,u,time,cache,motion){
   // Only actual translation drives gait. A blocked move order must not jog.
   prev.blend=moving?1:0;
  }
- const r=asset.rig,move=prev.blend,phase=prev.phase,death=u._engineerDeath;
+ return {prev,posture,move:prev.blend,phase:prev.phase};
+}
+export function poseEngineer(asset,u,time,cache,motion){
+ const {prev,posture,move,phase}=sampleEngineerMotion(u,time,cache,motion),prone=posture.blend;
+ const r=asset.rig,death=u._engineerDeath;
  for(const n of [r.pelvis,r.torso,r.head,...r.legs,...r.knees,...r.feet,...r.arms,...r.elbows,...r.hands,r.bag])n.rotation.set(0,0,0);
  r.bag.position.set(.025,-.185,0);r.bag.scale.set(1,1,1);
  r.pelvis.position.set(0,1.27,0);r.torso.scale.y=1+Math.sin(time*2.2)*.004*(1-move);
@@ -207,31 +211,44 @@ export function poseEngineer(asset,u,time,cache,motion){
  r.arms[0].rotation.z-=.05;r.arms[1].rotation.z+=.10;
  if(prone>0){
   sequence=posture.state==='prone'?(move?'crawl':'prone'):posture.state;
-  r.pelvis.position.y=r.pelvis.position.y*(1-prone)+(.23+.015*Math.sin(phase*2)*move)*prone;
-  r.pelvis.position.z=-.18*prone;r.pelvis.rotation.x=1.48*prone;
-  r.pelvis.rotation.y*=1-prone;r.pelvis.rotation.z=.035*Math.sin(phase)*move*prone;
-  r.torso.rotation.x=-.10*prone;r.head.rotation.x=-.65*prone;
+  r.pelvis.position.y=r.pelvis.position.y*(1-prone)+(.17+.004*Math.sin(phase*2)*move)*prone;
+  r.pelvis.position.z=-.18*prone;r.pelvis.rotation.x=1.565*prone;
+  r.pelvis.rotation.y*=1-prone;r.pelvis.rotation.z=.018*Math.sin(phase)*move*prone;
+  r.torso.rotation.x=-.035*prone;r.head.rotation.x=-.55*prone;
   for(let i=0;i<2;i++){
    const q=phase+i*Math.PI;
-   r.legs[i].rotation.x=r.legs[i].rotation.x*(1-prone)+(.12+.28*Math.sin(q)*move)*prone;
-   r.legs[i].rotation.z=(i===0?-.16:.16)*prone;
-   r.knees[i].rotation.x=r.knees[i].rotation.x*(1-prone)+(.07+.24*Math.max(0,Math.sin(q))*move)*prone;
-   r.feet[i].rotation.x=-.35*prone;
-   r.arms[i].rotation.x=r.arms[i].rotation.x*(1-prone)+(-2.15+.32*Math.sin(q)*move)*prone;
+   r.legs[i].rotation.x=r.legs[i].rotation.x*(1-prone)+(-.025+.018*Math.sin(q)*move)*prone;
+   r.legs[i].rotation.z=(i===0?-1:1)*(.10+.15*Math.max(0,Math.sin(q))*move)*prone;
+   r.knees[i].rotation.x=r.knees[i].rotation.x*(1-prone)+(.015)*prone;
+   r.knees[i].rotation.z=(i===0?1:-1)*.32*Math.max(0,Math.sin(q))*move*prone;
+   r.feet[i].rotation.x=1.35*prone;
+   r.arms[i].rotation.x=r.arms[i].rotation.x*(1-prone)+(-2.57+.28*Math.sin(q)*move)*prone;
    r.arms[i].rotation.z=(i===0?-.25:.25)*prone;
-   r.elbows[i].rotation.x=-.65*prone;
+   r.elbows[i].rotation.x=(-.62-.25*Math.sin(q)*move)*prone;
   }
  }
  if(death!=null){
-  sequence='die';const age=Math.max(0,time-death),fall=ease(age/.85),settle=Math.sin(Math.min(1,Math.max(0,age-.65)/.35)*Math.PI)*.045;
+  sequence='die';
+  const age=Math.max(0,time-death),flinch=ease(age/.20),kneel=ease((age-.25)/.45),fall=ease((age-.55)/.62);
   const was=u._deathProne||0;
-  r.pelvis.position.y=(1.22*(1-was)+.23*was)*(1-fall)+.20*fall+settle;
-  r.pelvis.position.z=.22*fall;r.pelvis.rotation.set((1.48*was)*(1-fall)+1.48*fall,0,.18*fall);
-  r.torso.rotation.x=-.08*fall;r.head.rotation.x=-.38*fall;
-  r.arms[0].rotation.set(-1.9*fall,0,-.65*fall);r.arms[1].rotation.set(-.9*fall,0,.60*fall);
-  r.elbows[0].rotation.x=-.35;r.elbows[1].rotation.x=-.2;
-  r.legs[0].rotation.x=.18*fall;r.legs[1].rotation.x=-.12*fall;
-  r.knees[0].rotation.x=.42*fall;r.knees[1].rotation.x=.12*fall;
+  if(was>.7){
+   r.pelvis.position.set(0,.23,-.18);r.pelvis.rotation.set(1.48,0,ease(age/.7)*1.3);
+   r.head.rotation.x=-.30;r.arms[0].rotation.x=-1.8;r.arms[1].rotation.x=-1.6;
+  }else{
+   // RA2 frames 134?148: recoil, stagger, knees buckle, backward fall, settle supine.
+   r.pelvis.position.set(0,1.24-.50*kneel-.52*fall,-.38*fall);
+   r.pelvis.rotation.set(-.20*flinch-1.35*fall,.06*Math.sin(age*8)*(1-fall),.08*fall);
+   r.torso.rotation.x=-.18*flinch*(1-fall);r.head.rotation.x=-.26*flinch*(1-fall);
+   r.arms[0].rotation.set(-1.3*flinch*(1-fall)+.3*fall,0,-.50*flinch-.35*fall);
+   r.arms[1].rotation.set(-1.5*flinch*(1-fall)+.15*fall,0,.65*flinch+.15*fall);
+   r.elbows[0].rotation.x=-.45*(1-fall);r.elbows[1].rotation.x=-.65*(1-fall);
+   for(let i=0;i<2;i++){
+    r.legs[i].rotation.x=-.70*kneel*(1-fall)+(i===0?.12:-.10)*fall;
+    r.legs[i].rotation.z=(i===0?-.10:.13)*fall;
+    r.knees[i].rotation.x=1.45*kneel*(1-fall)+.12*fall;
+    r.feet[i].rotation.x=-.30*kneel*(1-fall);
+   }
+  }
  }
  r.bag.rotation.x=move?-.16*Math.sin(phase-.65):-r.arms[1].rotation.x-r.elbows[1].rotation.x;
  r.bag.rotation.z=-r.arms[1].rotation.z+.08*Math.sin(phase)*move;
@@ -241,11 +258,20 @@ export function poseEngineer(asset,u,time,cache,motion){
  prev.yaw=target;asset.model.rotation.y=target;
  asset.model.userData.sequence=sequence;asset.model.userData.phase=phase;
  prev.x=u.x;prev.y=u.y;prev.seen=time;cache.set(u.id,prev);asset.model.updateMatrixWorld(true);
+ if(prone>.5&&death==null){
+  // The document case slides along the ground beside the reaching hand.
+  const pos=new T.Vector3(.43,.105,1.28+.10*Math.sin(phase)*move).applyMatrix4(asset.model.matrixWorld);
+  const rot=new T.Quaternion().setFromEuler(new T.Euler(0,0,Math.PI/2));
+  rot.premultiply(asset.model.getWorldQuaternion(new T.Quaternion()));
+  const relative=r.bag.parent.matrixWorld.clone().invert().multiply(new T.Matrix4().compose(pos,rot,new T.Vector3(1.15,1.15,1.15)));
+  relative.decompose(r.bag.position,r.bag.quaternion,r.bag.scale);asset.model.updateMatrixWorld(true);
+ }
  if(death!=null){
   // Released case stays on the ground instead of following the falling hand.
-  const age=Math.max(0,time-death),drop=ease(age/.23),hand=r.bag.getWorldPosition(new T.Vector3());
-  const floor=new T.Vector3(.68,.09,.02).applyMatrix4(asset.model.matrixWorld);
-  const pos=hand.lerp(floor,drop),rot=new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2,0,.2));
+  const age=Math.max(0,time-death),drop=ease((age-.20)/.18),hand=r.bag.getWorldPosition(new T.Vector3());
+  const flight=Math.max(0,age-.20),height=Math.max(.09,1.42+1.8*flight-4.9*flight*flight);
+  const floor=new T.Vector3(.62+.42*Math.min(1,flight),height,-.15-.3*Math.min(1,flight)).applyMatrix4(asset.model.matrixWorld);
+  const pos=hand.lerp(floor,drop),rot=new T.Quaternion().setFromEuler(new T.Euler(0,.2,Math.PI/2));
   rot.premultiply(asset.model.getWorldQuaternion(new T.Quaternion()));
   const targetMatrix=new T.Matrix4().compose(pos,rot,new T.Vector3(1.15,1.15,1.15));
   const relative=r.bag.parent.matrixWorld.clone().invert().multiply(targetMatrix);

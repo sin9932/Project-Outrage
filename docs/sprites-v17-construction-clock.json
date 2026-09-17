@@ -1,0 +1,383 @@
+{
+  "speed": 1,
+  "result": [
+    {
+      "kind": "power",
+      "frames": [
+        {
+          "progress": 0.923076923076923,
+          "sprite": {
+            "sequence": "power-build",
+            "index": 43
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "power-idle",
+            "index": 11
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "power-idle",
+            "index": 14
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "power-idle",
+            "index": 17
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "power-idle",
+            "index": 20
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "power-idle",
+            "index": 25
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "power-idle",
+            "index": 28
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "power-idle",
+            "index": 31
+          }
+        }
+      ],
+      "wallFinished": 0.7042000000476837,
+      "simFinished": 0.6833999999999995
+    },
+    {
+      "kind": "barracks",
+      "frames": [
+        {
+          "progress": 0.7058823529411764,
+          "sprite": {
+            "sequence": "barracks-build",
+            "index": 33
+          }
+        },
+        {
+          "progress": 0.9647999999999992,
+          "sprite": {
+            "sequence": "barracks-build",
+            "index": 45
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "barracks-idle",
+            "index": 14
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "barracks-idle",
+            "index": 17
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "barracks-idle",
+            "index": 20
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "barracks-idle",
+            "index": 25
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "barracks-idle",
+            "index": 28
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "barracks-idle",
+            "index": 31
+          }
+        }
+      ],
+      "wallFinished": 0.9086000000238419,
+      "simFinished": 0.8999999999999992
+    },
+    {
+      "kind": "refinery",
+      "frames": [
+        {
+          "progress": 0.375,
+          "sprite": {
+            "sequence": "refinery-build",
+            "index": 17
+          }
+        },
+        {
+          "progress": 0.5125499999999996,
+          "sprite": {
+            "sequence": "refinery-build",
+            "index": 24
+          }
+        },
+        {
+          "progress": 0.6749999999999995,
+          "sprite": {
+            "sequence": "refinery-build",
+            "index": 31
+          }
+        },
+        {
+          "progress": 0.8124749999999986,
+          "sprite": {
+            "sequence": "refinery-build",
+            "index": 38
+          }
+        },
+        {
+          "progress": 0.9561749999999983,
+          "sprite": {
+            "sequence": "refinery-build",
+            "index": 44
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "refinery-idle",
+            "index": 25
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "refinery-idle",
+            "index": 28
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "refinery-idle",
+            "index": 31
+          }
+        }
+      ],
+      "wallFinished": 1.7794000000357628,
+      "simFinished": 1.5833999999999973
+    },
+    {
+      "kind": "repair",
+      "frames": [
+        {
+          "progress": 0.31249999999999994,
+          "sprite": {
+            "sequence": "repair-build",
+            "index": 14
+          }
+        },
+        {
+          "progress": 0.42712499999999964,
+          "sprite": {
+            "sequence": "repair-build",
+            "index": 20
+          }
+        },
+        {
+          "progress": 0.5624999999999994,
+          "sprite": {
+            "sequence": "repair-build",
+            "index": 26
+          }
+        },
+        {
+          "progress": 0.6770624999999988,
+          "sprite": {
+            "sequence": "repair-build",
+            "index": 31
+          }
+        },
+        {
+          "progress": 0.7968124999999985,
+          "sprite": {
+            "sequence": "repair-build",
+            "index": 37
+          }
+        },
+        {
+          "progress": 0.9896249999999982,
+          "sprite": {
+            "sequence": "repair-build",
+            "index": 46
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "repair-idle",
+            "index": 28
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "repair-idle",
+            "index": 31
+          }
+        }
+      ],
+      "wallFinished": 1.979300000011921,
+      "simFinished": 1.791699999999996
+    },
+    {
+      "kind": "radar",
+      "frames": [
+        {
+          "progress": 0.27777777777777773,
+          "sprite": {
+            "sequence": "radar-build",
+            "index": 13
+          }
+        },
+        {
+          "progress": 0.3796666666666664,
+          "sprite": {
+            "sequence": "radar-build",
+            "index": 17
+          }
+        },
+        {
+          "progress": 0.49999999999999956,
+          "sprite": {
+            "sequence": "radar-build",
+            "index": 23
+          }
+        },
+        {
+          "progress": 0.6018333333333323,
+          "sprite": {
+            "sequence": "radar-build",
+            "index": 28
+          }
+        },
+        {
+          "progress": 0.7082777777777765,
+          "sprite": {
+            "sequence": "radar-build",
+            "index": 33
+          }
+        },
+        {
+          "progress": 0.8796666666666652,
+          "sprite": {
+            "sequence": "radar-build",
+            "index": 41
+          }
+        },
+        {
+          "progress": 0.9953888888888867,
+          "sprite": {
+            "sequence": "radar-build",
+            "index": 46
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "radar-idle",
+            "index": 5
+          }
+        }
+      ],
+      "wallFinished": 2.181800000011921,
+      "simFinished": 1.9916999999999956
+    },
+    {
+      "kind": "factory",
+      "frames": [
+        {
+          "progress": 0.31249999999999994,
+          "sprite": {
+            "sequence": "factory-build",
+            "index": 14
+          }
+        },
+        {
+          "progress": 0.42712499999999964,
+          "sprite": {
+            "sequence": "factory-build",
+            "index": 20
+          }
+        },
+        {
+          "progress": 0.5624999999999994,
+          "sprite": {
+            "sequence": "factory-build",
+            "index": 26
+          }
+        },
+        {
+          "progress": 0.6770624999999988,
+          "sprite": {
+            "sequence": "factory-build",
+            "index": 31
+          }
+        },
+        {
+          "progress": 0.7968124999999985,
+          "sprite": {
+            "sequence": "factory-build",
+            "index": 37
+          }
+        },
+        {
+          "progress": 0.9896249999999982,
+          "sprite": {
+            "sequence": "factory-build",
+            "index": 46
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "factory-idle",
+            "index": 28
+          }
+        },
+        {
+          "progress": 1,
+          "sprite": {
+            "sequence": "factory-idle",
+            "index": 31
+          }
+        }
+      ],
+      "wallFinished": 1.979300000011921,
+      "simFinished": 1.791699999999996
+    }
+  ]
+}

@@ -3105,7 +3105,8 @@ function sanityCheck(){
     fitCanvas();
     fitMini();
 
-    const dt = Math.min(0.033, (now-last)/1000);
+    // Substep elapsed visible time instead of discarding it below 30 FPS.
+    const dt = Math.max(0,Math.min(.25, (now-last)/1000));
     last=now;
 
     if (state.gameOverFade){
@@ -3121,7 +3122,10 @@ function sanityCheck(){
       }
     } else if (running && !gameOver && !pauseMenuOpen){
       const speedMul = state.speedMul || 1;
-      const simDt = dt * speedMul;
+      const steps=Math.max(1,Math.ceil(dt/(1/60)));
+      for(let step=0;step<steps;step++){
+      const stepDt=dt/steps;
+      const simDt = stepDt * speedMul;
       state.t += simDt;
 
       if (state.gameOverPending && state.t >= state.gameOverPending.endT){
@@ -3136,7 +3140,7 @@ function sanityCheck(){
       updateCamShake(simDt);
       if (window.FX && window.FX.updateSmoke) window.FX.updateSmoke(simDt);
       if (window.FX && window.FX.updateBlood) window.FX.updateBlood(simDt);
-      tickCameraInput(dt);
+      tickCameraInput(stepDt);
 
       let _m0 = 0, _m1 = 0, _m2 = 0, _m3 = 0;
       if (DEBUG_MONEY && state && state.player) _m0 = state.player.money || 0;
@@ -3206,7 +3210,7 @@ function sanityCheck(){
       buildings.length = w;
 
       if (DEV_VALIDATE){
-        state._valAcc = (state._valAcc || 0) + dt;
+        state._valAcc = (state._valAcc || 0) + stepDt;
         if (state._valAcc >= 0.5){
           state._valAcc = 0;
           validateWorld();
@@ -3216,9 +3220,10 @@ function sanityCheck(){
       if (isCallable(__ou_ai, "tick")) __ou_ai.tick();
       checkElimination();
       recomputePower();
+      sanityCheck();
+      } // simulation substeps
       updatePowerBar();
       updateSelectionUI();
-      sanityCheck();
   setButtonText();
 
     // bind price tooltips (one-time)

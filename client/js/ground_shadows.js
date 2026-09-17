@@ -1,3 +1,4 @@
+import {drawSpriteSlot} from './prerendered_sprites.js?v=17';
 import * as THREE from 'three';
 import {installBakedCollapseShader} from './baked_destruction.js?v=11';
 
@@ -62,7 +63,7 @@ export class GroundShadows {
       const slot=this.slots.get(u.id);if(!slot)continue;
       const p=project(u.x,u.y),{canvas,x,y,res,size}=slot;
       c.globalAlpha=u._collapseAt!=null?(window.OUTank3D?.destructionOpacity?.(u,time)??1):u._industrialDeath!=null?Math.max(0,1-(time-u._industrialDeath)/.8):u._factoryDeath!=null||u._sentryDeath!=null?Math.max(0,1-(time-(u._factoryDeath??u._sentryDeath))/(u.kind==='factory'?window.OUFactory:window.OUSentry).deathSeconds):1;
-      c.drawImage(canvas,x,y,res,res,p.x-size/2,p.y-size/2,size,size);count++;
+      drawSpriteSlot(c,slot,p);count++;
     }
     c.globalAlpha=1;ctx.save();ctx.globalAlpha*=.32;ctx.drawImage(layer,0,0);ctx.restore();return count;
   }

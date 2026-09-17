@@ -1,3 +1,4 @@
+import {chooseSprite,pruneSpritePoses,drawSpriteSlot,spriteStats,spriteReady} from './prerendered_sprites.js?v=17';
 import {installBattleWear} from './battle_wear.js?v=13';
 import {prepareBuildingMechanics,poseBuildingMechanics,hasMovingMechanics,mechanicsDiagnostics,generationLightPower} from './building_mechanics.js?v=13';
 import {prepareBuildingDamage,resetBuildingDamage,applyBuildingDamage,isRedDamage,damagedLightPower,damageDiagnostics} from './building_damage.js?v=13';
@@ -7,19 +8,18 @@ import {createArchitectureShadowLight,prepareArchitectureShadows,configureArchit
 import {initializeArchitecturalOcclusion,applyArchitecturalOcclusion,architecturalOcclusionDiagnostics} from './architectural_occlusion.js?v=11';
 import {BakedDestruction,DESTRUCTION_KINDS,installBakedCollapseShader,collapseFrame,collapseSettled,collapseOpacity} from './baked_destruction.js?v=11';
 import {captureDestructionSource,exportDestructionSource} from './destruction_source.js?v=11';
-import { GroundShadows } from './ground_shadows.js?v=11';
-import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js?v=15';
+import { GroundShadows } from './ground_shadows.js?v=17';
+import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js?v=17';
 import { createIFV, IFV_ART } from './ifv_art.js?v=10';
 import { applyIndustrialFinish,initializeIndustrialMaterials,restoreIndustrialEnvironment,prepareIndustrialGeometry,industrialMaterialStats,stampIndustrialCoordinates } from './industrial_finish.js?v=13';
 import { createPowerPlant } from './power_art.js?v=13';
 import { addArchitecturalDetail } from './architectural_detail.js?v=13';
-import { INDUSTRIAL_KINDS,createBuildingArt,poseBuildingArt,constructionProgress,addFactoryLighting,addYardLighting } from './building_art.js?v=13';
+import { INDUSTRIAL_KINDS,createBuildingArt,poseBuildingArt,constructionProgress,addFactoryLighting,addYardLighting } from './building_art.js?v=17';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 
-// Hybrid isometric renderer: rasterize actual geometry at its current arbitrary
-// pose every frame, then composite at the existing world depth-sort position.
-// Units and unfolding yards use rigid poses; settled yards cache the exact endpoint.
+// Fixed isometric renderer: baked building/engineer frames share depth composition
+// with live geometry for vehicles, aimed turrets and factory dispatch.
 const api = window.OUTank3D = { status: 'loading', draws: 0, error: null };
 const enabled = new URLSearchParams(location.search).get('tank3d') !== '0';
 if(new URLSearchParams(location.search).has('bake'))api.exportDestructionSource=exportDestructionSource;
@@ -54,12 +54,12 @@ function poseIntact(u, time) {
     const a=assets.get(u.kind),M=window.OUMCV;
     const work=u.kind==='hq'&&!isRedDamage(u)?window.OUHQWork.progress(u,time):null;
     a.buildAction.enabled=work==null;a.workAction.enabled=work!=null;
-    a.buildAction.time=M.progress(u,time)*a.buildClip.duration;
+    a.buildAction.time=(u._bakeProgress??M.progress(u,time))*a.buildClip.duration;
     if(work!=null)a.workAction.time=work*a.workClip.duration;
     a.buildMixer.update(0);
-    applyCraneClearance(model,M.progress(u,time));
+    applyCraneClearance(model,u._bakeProgress??M.progress(u,time));
     a.workLights.visible=u.kind==='hq'&&M.progress(u,time)>.92;
-    hull.scale.setScalar(M.visualScale(u,time));
+    hull.scale.setScalar(u._bakeProgress!=null?M.mobileScale+(M.modelScale-M.mobileScale)*(u._bakeProgress*u._bakeProgress*(3-2*u._bakeProgress)):M.visualScale(u,time));
     model.rotation.set(0,u.kind==='mcv'?Math.PI/2-window.OUTankMotion.readPose(u).bodyYaw:0,0);
     model.position.y=u._mcvSelling?-Math.max(0,time-u._mcvSellT0-M.seconds)*20:0;
     if(u.kind==='mcv')animateWheels(u,time,window.OUTankMotion.readPose(u).bodyYaw);
@@ -68,7 +68,7 @@ function poseIntact(u, time) {
   if(INDUSTRIAL_KINDS.includes(u.kind)){poseBuildingArt(assets.get(u.kind),u,time);return;}
   if(u.kind==='factory'){
     const F=window.OUFactory,a=assets.get('factory');
-    a.buildAction.time=F.progress(u,u._factoryDeath??time)*a.buildClip.duration;a.buildMixer.update(0);
+    a.buildAction.time=(u._bakeProgress??F.progress(u,u._factoryDeath??time))*a.buildClip.duration;a.buildMixer.update(0);
     model.rotation.set(0,F.modelYaw,0);hull.scale.setScalar(1);
     assets.get('factory').workLights.visible=F.progress(u,u._factoryDeath??time)>.95;
     const roof=F.roof(u,u._factoryDeath??time)*1.22;
@@ -79,7 +79,7 @@ function poseIntact(u, time) {
   }
   if(u.kind==='turret'){
     const C=window.OUSentry,death=u._sentryDeath!=null?Math.max(0,(time-u._sentryDeath)/C.deathSeconds):0;
-    const asset=assets.get('turret'),progress=C.progress(u,u._sentryDeath??time);
+    const asset=assets.get('turret'),progress=u._bakeProgress??C.progress(u,u._sentryDeath??time);
     asset.buildAction.time=progress*asset.buildClip.duration;
     asset.buildMixer.update(0);
     model.rotation.set(0,Math.PI/2,0);hull.scale.setScalar(1);
@@ -388,6 +388,7 @@ export const ready = (async () => {
     const warmUnits=[...assets.keys()].map((kind,i)=>({id:-10000-i,kind,alive:true,x:0,y:0,bodyYaw:0,turretYaw:0,_placedAt:-100,carry:0,carryMax:1,team:0}));
     for(const zoom of [1,.6])api.beginFrame(warmUnits,10,{ctx:warmCanvas.getContext('2d'),project:()=>({x:384,y:384}),zoom,color:()=> '#ffffff'});
     frameSlots.clear();groundShadows.beginFrame();poseByUnit.clear();
+    await spriteReady;
     selectAsset('tank');api.mcvReady=true;
     api.destructionReady=true; // Explosion-only destruction: no fracture assets are loaded.
     return true;
@@ -483,10 +484,10 @@ function animationRate(u){
  return 0;
 }
 function snapshotKey(u,time,zoom,color,power,crowd){
- const rate=animationRate(u);if(!rate)return null;
+ const rate=animationRate(u);if(api.baking||!rate)return null;
  const tick=Math.floor(time*rate+(u.kind==='engineer'?0:(Number(u.id)||0)*.381966));
  return [tick,zoom,color,power,crowd,u.hp/u.hpMax<.2,u.dir,u.faceDir,u._engineerDeath,
- u.proneAt,u.proneUntil,u._hqWork?.started,u._placedAt,u._industrialSelling,u._mcvSelling,u._mcvPhase,u._factoryDeath,
+ u._bakeProgress,u.proneAt,u.proneUntil,u._hqWork?.started,u._placedAt,u._industrialSelling,u._mcvSelling,u._mcvPhase,u._factoryDeath,
  u._collapseAt,u._activeT0,!!u._factoryDispatch,!!u.inTransport].join('|');
 }
 function retainCell(map,id,unit,key,source,sourceShadow,x,y,res,size){
@@ -499,8 +500,11 @@ function retainCell(map,id,unit,key,source,sourceShadow,x,y,res,size){
  Object.assign(item,{unit,key,res,size});map.set(id,item);
 }
 api.beginFrame = function(units,time,view) {
+  if(api.baking&&!api.exporting)return;
+  api.spriteEntities=0;api.sprites=spriteStats;
   api.draws=0; api.gpuDrawCalls=0; frameSlots.clear();groundShadows.beginFrame();destruction.beginFrame(time);
   const live=new Set(units.filter(u=>u.alive&&assets.has(u.kind)).map(u=>u.id));
+  pruneSpritePoses(live,time);
   for(const [id,p] of poseByUnit) if(!live.has(id)||time<p.seen) poseByUnit.delete(id);
   for(const id of animatedSnapshots.keys())if(!live.has(id))animatedSnapshots.delete(id);
   if(api.status!=='ready'||!view) return;
@@ -520,6 +524,8 @@ api.beginFrame = function(units,time,view) {
   const pixelSize=viewSpan=>Math.max(64,Math.min(768,Math.ceil(viewSpan*20/Math.sqrt(2)*zoom)));
   const cache=window.OUHQAssembly;
   for(const u of visible){
+    const baked=!api.baking&&chooseSprite(u,time,zoom,color(u),lightPower(u),constructionProgress);
+    if(baked){frameSlots.set(u.id,baked.color);groundShadows.slots.set(u.id,baked.shadow);api.spriteEntities++;continue;}
     const viewSpan=assets.get(u.kind).config.renderSpan;
     const animatedKey=snapshotKey(u,time,zoom,color(u),lightPower(u),visible.length>=48);
     if(animatedKey!=null&&!isSettled(u)){
@@ -613,6 +619,7 @@ api.beginFrame = function(units,time,view) {
   api.yardCache=cache.stats();
 };
 
+api.spriteFrame=id=>{const s=frameSlots.get(id);return s?.sprite?{sequence:s.sequence,index:s.index}:null;};
 api.hasBuilding=kind=>DESTRUCTION_KINDS.includes(kind)&&assets.has(kind);
 api.onBuildingDestroyed=()=>true;
 api.buildingGhosts=()=>[];
@@ -638,7 +645,7 @@ api.draw = function(ctx,u,p,zoom,color,time) {
   if(slot){
     const {canvas,x,y,res,size}=slot;
     ctx.save();if(u._engineerDeath!=null)ctx.globalAlpha*=Math.min(1,Math.max(0,(4.5-(time-u._engineerDeath))/.8));
-    ctx.drawImage(canvas,x,y,res,res,p.x-size/2,p.y-size/2,size,size);ctx.restore();
+    drawSpriteSlot(ctx,slot,p);ctx.restore();
     api.draws++;destruction.rendered(u);
   }
   return true;
@@ -699,4 +706,14 @@ api.mcvPose=(u,t)=>{if(!assets.has(u.kind))return null;selectAsset(u.kind);pose(
 api.artMetrics=(u,time)=>{if(!selectAsset(u.kind))return null;pose(u,time);const bounds=new THREE.Box3();model.traverseVisible(o=>{if(o.isMesh&&!o.material?.userData?.noShadow)bounds.expandByObject(o);});const size=bounds.getSize(new THREE.Vector3());return {size:size.toArray(),scale:hull.scale.x,shadow:!!groundShadows.slots.get(u.id)};};
 
 api.ifvPose=(u,t)=>{if(!selectAsset('ifv'))return null;pose(u,t);const modes=assets.get('ifv').weaponModes;return {bodyRotation:model.rotation.y,turretRotation:turret.rotation.y,barrelScale:barrel.scale.z,...Object.fromEntries(Object.entries(modes).map(([k,v])=>[k,v.visible]))};
+};
+
+api.exportSprite=(u,time,color='#ff00ff',resolution=512)=>{
+ api.exporting=true;
+ const a=assets.get(u.kind),zoom=resolution/(a.config.renderSpan*20/Math.sqrt(2)),ctx=document.createElement('canvas').getContext('2d');
+ ctx.canvas.width=ctx.canvas.height=resolution;
+ api.beginFrame([u],time,{ctx,project:()=>({x:resolution/2,y:resolution/2}),zoom,color:()=>color,lightPower:()=>u._bakePower??1});
+ const s=frameSlots.get(u.id),shadow=groundShadows.slots.get(u.id);
+ const copy=slot=>{ctx.clearRect(0,0,resolution,resolution);ctx.drawImage(slot.canvas,slot.x,slot.y,slot.res,slot.res,0,0,resolution,resolution);return ctx.canvas.toDataURL();};
+ const result={color:copy(s),shadow:copy(shadow),span:a.config.renderSpan};api.exporting=false;return result;
 };
