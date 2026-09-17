@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "kind": "turret",
+  "format": "AO01",
+  "axes": "Y_UP",
+  "units": "metres",
+  "sourceSHA256": "74165fa980667b23f5b845c33a2ae328ef37499a68433f89be6d61a52c8d9b21",
+  "samplesPerVertex": 48,
+  "radiusMetres": 2.0,
+  "biasMetres": 0.006,
+  "integration": "cosine hemisphere, golden-angle deterministic; finite distance falloff exponent 1.35",
+  "ground": "analytic Y=0 receiver; source triangles clipped at Y=0",
+  "positionQuantization": 0.0001,
+  "normalQuantization": 0.001,
+  "records": 15344,
+  "triangles": 10724,
+  "belowGroundTrianglesExcluded": 0,
+  "visibility": {
+    "minimum": 0.0019056514510881195,
+    "mean": 0.5046937587138426,
+    "p10": 0.07804573119219382,
+    "median": 0.5199203821005917,
+    "p90": 0.9795861711448124,
+    "maximum": 1.0,
+    "exposedFraction": 0.09736704900938478,
+    "occludedFraction": 0.6224582898852972
+  },
+  "binaryBytes": 306896,
+  "bakeSeconds": 1.186
+}

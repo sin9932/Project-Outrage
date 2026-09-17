@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "kind": "hq",
+  "format": "AO01",
+  "axes": "Y_UP",
+  "units": "metres",
+  "sourceSHA256": "d47fe4752d5ab4ddaeedfec1f894cdd85bc719cc47e33ff48055b47a07082ba6",
+  "samplesPerVertex": 48,
+  "radiusMetres": 2.0,
+  "biasMetres": 0.006,
+  "integration": "cosine hemisphere, golden-angle deterministic; finite distance falloff exponent 1.35",
+  "ground": "analytic Y=0 receiver; source triangles clipped at Y=0",
+  "positionQuantization": 0.0001,
+  "normalQuantization": 0.001,
+  "records": 47960,
+  "triangles": 31905,
+  "belowGroundTrianglesExcluded": 1554,
+  "visibility": {
+    "minimum": 0.0,
+    "mean": 0.3932046496667676,
+    "p10": 0.0341563803019298,
+    "median": 0.26126423105551294,
+    "p90": 0.9442488695060197,
+    "maximum": 1.0,
+    "exposedFraction": 0.06634695579649708,
+    "occludedFraction": 0.757652210175146
+  },
+  "binaryBytes": 959216,
+  "bakeSeconds": 4.935
+}

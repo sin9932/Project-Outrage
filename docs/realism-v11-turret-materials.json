@@ -1,0 +1,113 @@
+{
+  "meshes": 55,
+  "unchangedGeometry": true,
+  "teamMeshes": [
+    [
+      "Top_silver_panel",
+      "TeamColor | orchid"
+    ]
+  ],
+  "changed": [
+    {
+      "name": "Base_flange",
+      "from": "TeamColor | orchid",
+      "to": "Armor | machined edges"
+    },
+    {
+      "name": "Team_foot",
+      "from": "TeamColor | orchid",
+      "to": "Armor | machined edges"
+    },
+    {
+      "name": "Team_foot001",
+      "from": "TeamColor | orchid",
+      "to": "Armor | machined edges"
+    },
+    {
+      "name": "Team_foot002",
+      "from": "TeamColor | orchid",
+      "to": "Armor | machined edges"
+    },
+    {
+      "name": "Team_foot003",
+      "from": "TeamColor | orchid",
+      "to": "Armor | machined edges"
+    },
+    {
+      "name": "Team_foot004",
+      "from": "TeamColor | orchid",
+      "to": "Armor | machined edges"
+    },
+    {
+      "name": "Ammo_drum",
+      "from": "TeamColor | orchid",
+      "to": "Tracks | dark steel"
+    },
+    {
+      "name": "Ammo_drum001",
+      "from": "TeamColor | orchid",
+      "to": "Tracks | dark steel"
+    },
+    {
+      "name": "Belt_housing",
+      "from": "TeamColor | recessed orchid",
+      "to": "Tracks | dark steel"
+    },
+    {
+      "name": "Orange_barrel_band",
+      "from": "TeamColor | orchid",
+      "to": "Armor | machined edges"
+    },
+    {
+      "name": "Orange_barrel_band001",
+      "from": "TeamColor | orchid",
+      "to": "Armor | machined edges"
+    },
+    {
+      "name": "Orange_barrel_band002",
+      "from": "TeamColor | orchid",
+      "to": "Armor | machined edges"
+    },
+    {
+      "name": "Orange_barrel_band003",
+      "from": "TeamColor | orchid",
+      "to": "Armor | machined edges"
+    },
+    {
+      "name": "Orange_barrel_band004",
+      "from": "TeamColor | orchid",
+      "to": "Armor | machined edges"
+    },
+    {
+      "name": "Orange_barrel_band005",
+      "from": "TeamColor | orchid",
+      "to": "Armor | machined edges"
+    },
+    {
+      "name": "Orange_barrel_band006",
+      "from": "TeamColor | orchid",
+      "to": "Armor | machined edges"
+    },
+    {
+      "name": "Orange_barrel_band007",
+      "from": "TeamColor | orchid",
+      "to": "Armor | machined edges"
+    },
+    {
+      "name": "Orange_barrel_band008",
+      "from": "TeamColor | orchid",
+      "to": "Armor | machined edges"
+    },
+    {
+      "name": "Orange_receiver",
+      "from": "TeamColor | orchid",
+      "to": "Armor | silver"
+    },
+    {
+      "name": "Top_silver_panel",
+      "from": "Armor | silver",
+      "to": "TeamColor | orchid"
+    }
+  ],
+  "errors": []
+}

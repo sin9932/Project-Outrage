@@ -1,0 +1,26 @@
+{
+  "cycles": [
+    {
+      "newEnvironment": true,
+      "scanObjectsPreserved": true,
+      "meanPixelError": 0,
+      "maxPixelError": 0,
+      "beforeTextures": 10,
+      "afterTextures": 10,
+      "restores": 1,
+      "ready": true
+    },
+    {
+      "newEnvironment": true,
+      "scanObjectsPreserved": true,
+      "meanPixelError": 0,
+      "maxPixelError": 0,
+      "beforeTextures": 10,
+      "afterTextures": 10,
+      "restores": 2,
+      "ready": true
+    }
+  ],
+  "errors": [],
+  "pass": true
+}

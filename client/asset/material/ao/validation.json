@@ -1,0 +1,107 @@
+{
+  "api": {
+    "readyKinds": [
+      "barracks",
+      "repair",
+      "refinery",
+      "radar",
+      "hq",
+      "factory",
+      "power",
+      "turret"
+    ],
+    "failedKinds": {},
+    "bytes": 2967808,
+    "applications": [
+      {
+        "kind": "turret",
+        "ready": true,
+        "vertices": 15606,
+        "matched": 15606,
+        "coverage": 1,
+        "normalFallback": 0,
+        "belowGroundExcluded": 0,
+        "minimum": 0,
+        "mean": 0.5070045960201299
+      },
+      {
+        "kind": "factory",
+        "ready": true,
+        "vertices": 26182,
+        "matched": 26182,
+        "coverage": 1,
+        "normalFallback": 0,
+        "belowGroundExcluded": 0,
+        "minimum": 0,
+        "mean": 0.4570857691484318
+      },
+      {
+        "kind": "hq",
+        "ready": true,
+        "vertices": 52198,
+        "matched": 52198,
+        "coverage": 1,
+        "normalFallback": 0,
+        "belowGroundExcluded": 3540,
+        "minimum": 0,
+        "mean": 0.39428608563624323
+      },
+      {
+        "kind": "barracks",
+        "ready": true,
+        "vertices": 14964,
+        "matched": 14964,
+        "coverage": 1,
+        "normalFallback": 0,
+        "belowGroundExcluded": 42,
+        "minimum": 0,
+        "mean": 0.34132925557284044
+      },
+      {
+        "kind": "refinery",
+        "ready": true,
+        "vertices": 23425,
+        "matched": 23425,
+        "coverage": 1,
+        "normalFallback": 0,
+        "belowGroundExcluded": 42,
+        "minimum": 0,
+        "mean": 0.4710079310273144
+      },
+      {
+        "kind": "radar",
+        "ready": true,
+        "vertices": 10395,
+        "matched": 10395,
+        "coverage": 1,
+        "normalFallback": 0,
+        "belowGroundExcluded": 42,
+        "minimum": 0,
+        "mean": 0.6002478567184505
+      },
+      {
+        "kind": "repair",
+        "ready": true,
+        "vertices": 12528,
+        "matched": 12528,
+        "coverage": 1,
+        "normalFallback": 0,
+        "belowGroundExcluded": 42,
+        "minimum": 0,
+        "mean": 0.42086025342447714
+      },
+      {
+        "kind": "power",
+        "ready": true,
+        "vertices": 20431,
+        "matched": 20431,
+        "coverage": 1,
+        "normalFallback": 0,
+        "belowGroundExcluded": 42,
+        "minimum": 0,
+        "mean": 0.43974794166112746
+      }
+    ]
+  },
+  "errors": []
+}

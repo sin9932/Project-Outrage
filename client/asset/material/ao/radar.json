@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "kind": "radar",
+  "format": "AO01",
+  "axes": "Y_UP",
+  "units": "metres",
+  "sourceSHA256": "1e9a77b493faf11ca980dac28019bab6b2aa8d679456f6f1de2fbdcfe5e6ff42",
+  "samplesPerVertex": 48,
+  "radiusMetres": 2.0,
+  "biasMetres": 0.006,
+  "integration": "cosine hemisphere, golden-angle deterministic; finite distance falloff exponent 1.35",
+  "ground": "analytic Y=0 receiver; source triangles clipped at Y=0",
+  "positionQuantization": 0.0001,
+  "normalQuantization": 0.001,
+  "records": 8622,
+  "triangles": 12302,
+  "belowGroundTrianglesExcluded": 6,
+  "visibility": {
+    "minimum": 0.0008530317006200105,
+    "mean": 0.627175442308343,
+    "p10": 0.06917977459638347,
+    "median": 0.7389755330868576,
+    "p90": 0.9984921012832221,
+    "maximum": 1.0,
+    "exposedFraction": 0.22349802829969845,
+    "occludedFraction": 0.46694502435629787
+  },
+  "binaryBytes": 172456,
+  "bakeSeconds": 0.731
+}

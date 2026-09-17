@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {installBakedCollapseShader} from './baked_destruction.js?v=11';
 
 // Directional silhouette projection, matching key light (-4,8,3).
 // All masks are composited once BEFORE entities; overlapping parts cannot
@@ -12,32 +13,39 @@ export class GroundShadows {
   }
   beginFrame(){this.slots.clear();this.drawCalls=0;}
   beginPage(){for(const b of this.batches.values()){b.mesh.count=0;b.mesh.visible=false;}}
-  append(src,offset,capacity){
+  append(src,offset,capacity,frame=0){
     if(src.material?.userData?.noShadow||(src.material?.transparent&&src.material.opacity<.5))return;
     let b=this.batches.get(src.uuid);
     if(!b||b.capacity<capacity){
       if(b){this.scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.material.dispose();b.mesh.dispose();}
       const geometry=src.geometry.clone(),height=new THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4);
       geometry.setAttribute('shadowHeightRow',height);
+      const collapseKind=src.material?.userData?.collapseKind;
+      const collapseFrame=collapseKind?new THREE.InstancedBufferAttribute(new Float32Array(capacity),1):null;
+      if(collapseFrame)geometry.setAttribute('collapseFrame',collapseFrame);
       const material=new THREE.MeshBasicMaterial({color:0x000000,side:THREE.DoubleSide,depthTest:false,depthWrite:false,toneMapped:false});
       material.onBeforeCompile=shader=>{
         shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 shadowHeightRow; varying float shadowSourceHeight;');
-        shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nshadowSourceHeight=dot(shadowHeightRow,vec4(position,1.0));');
+        shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nshadowSourceHeight=dot(shadowHeightRow,vec4(transformed,1.0));');
         shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float shadowSourceHeight;');
         shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(shadowSourceHeight<0.01)discard;');
       };
-      material.customProgramCacheKey=()=> 'ground-silhouette-v1';
+      material.customProgramCacheKey=()=> 'ground-silhouette-v2';
+      // The shader helper chains this callback and inserts the baked transform
+      // before the height test, so a fallen piece casts its current silhouette.
+      if(collapseKind)installBakedCollapseShader(material,collapseKind,{normals:false});
       const mesh=new THREE.InstancedMesh(geometry,material,capacity);mesh.frustumCulled=false;mesh.count=0;
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.scene.add(mesh);
-      b={mesh,height,capacity};this.batches.set(src.uuid,b);
+      b={mesh,height,collapseFrame,capacity};this.batches.set(src.uuid,b);
     }
     const n=b.mesh.count++,m=src.matrixWorld.elements;
     b.height.setXYZW(n,m[1],m[5],m[9],m[13]);
+    if(b.collapseFrame)b.collapseFrame.setX(n,frame);
     this.projected.multiplyMatrices(this.projection,src.matrixWorld);
     this.matrix.multiplyMatrices(offset,this.projected);b.mesh.setMatrixAt(n,this.matrix);b.mesh.visible=true;
   }
   capture(renderer,camera,page,width,height){
-    for(const b of this.batches.values())if(b.mesh.count){b.mesh.instanceMatrix.needsUpdate=true;b.height.needsUpdate=true;}
+    for(const b of this.batches.values())if(b.mesh.count){b.mesh.instanceMatrix.needsUpdate=true;b.height.needsUpdate=true;if(b.collapseFrame)b.collapseFrame.needsUpdate=true;}
     const sw=Math.ceil(width/2),sh=Math.ceil(height/2);
     renderer.setViewport(0,0,sw,sh);renderer.clear();renderer.render(this.scene,camera);this.drawCalls+=renderer.info.render.calls;
     let canvas=this.pages[page];if(!canvas)canvas=this.pages[page]=document.createElement('canvas');
@@ -53,7 +61,7 @@ export class GroundShadows {
     for(const u of entities){
       const slot=this.slots.get(u.id);if(!slot)continue;
       const p=project(u.x,u.y),{canvas,x,y,res,size}=slot;
-      c.globalAlpha=u._industrialDeath!=null?Math.max(0,1-(time-u._industrialDeath)/.8):u._factoryDeath!=null||u._sentryDeath!=null?Math.max(0,1-(time-(u._factoryDeath??u._sentryDeath))/(u.kind==='factory'?window.OUFactory:window.OUSentry).deathSeconds):1;
+      c.globalAlpha=u._collapseAt!=null?(window.OUTank3D?.destructionOpacity?.(u,time)??1):u._industrialDeath!=null?Math.max(0,1-(time-u._industrialDeath)/.8):u._factoryDeath!=null||u._sentryDeath!=null?Math.max(0,1-(time-(u._factoryDeath??u._sentryDeath))/(u.kind==='factory'?window.OUFactory:window.OUSentry).deathSeconds):1;
       c.drawImage(canvas,x,y,res,res,p.x-size/2,p.y-size/2,size,size);count++;
     }
     c.globalAlpha=1;ctx.save();ctx.globalAlpha*=.32;ctx.drawImage(layer,0,0);ctx.restore();return count;

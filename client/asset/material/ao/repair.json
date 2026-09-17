@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "kind": "repair",
+  "format": "AO01",
+  "axes": "Y_UP",
+  "units": "metres",
+  "sourceSHA256": "3cec0b9db6fe55eea4fbb420c69183df35f627f0a9a1c1f2dacec95734f0e7b1",
+  "samplesPerVertex": 48,
+  "radiusMetres": 2.0,
+  "biasMetres": 0.006,
+  "integration": "cosine hemisphere, golden-angle deterministic; finite distance falloff exponent 1.35",
+  "ground": "analytic Y=0 receiver; source triangles clipped at Y=0",
+  "positionQuantization": 0.0001,
+  "normalQuantization": 0.001,
+  "records": 9832,
+  "triangles": 6978,
+  "belowGroundTrianglesExcluded": 6,
+  "visibility": {
+    "minimum": 3.5360973613784985e-05,
+    "mean": 0.4353723578519435,
+    "p10": 0.020653788032932607,
+    "median": 0.4409913103597022,
+    "p90": 0.9807531011113275,
+    "maximum": 1.0,
+    "exposedFraction": 0.10262408462164362,
+    "occludedFraction": 0.7434906427990235
+  },
+  "binaryBytes": 196656,
+  "bakeSeconds": 0.787
+}

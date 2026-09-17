@@ -3153,9 +3153,10 @@
     updateSnipDeathFx();
     updateExp1Fxs();
 
-    const sentryGhosts=[...(window.OUTank3D?.sentryGhosts?.(state.t)||[]),...(window.OUTank3D?.factoryGhosts?.(state.t)||[]),...(window.OUTank3D?.buildingGhosts?.(state.t)||[])];
-    if (window.OUTank3D) window.OUTank3D.beginFrame([...units,...buildings.filter(b=>["turret","factory","hq","repair","barracks","refinery","radar"].includes(b.kind)),...sentryGhosts], state.t, {ctx,width:cam.viewWidth||ctx.canvas.width,project:worldToScreen,zoom:cam.zoom||1,color:u=>u.team===TEAM.PLAYER?state.colors.player:state.colors.enemy,lightPower:u=>isUnderPower(u.team)?.14:1});
-    const drawables=[...sentryGhosts];
+    const isBuildingDrawable = ent => !!BUILD[ent.sourceKind || ent.kind];
+    const destructionGhosts=[...(window.OUTank3D?.sentryGhosts?.(state.t)||[]),...(window.OUTank3D?.factoryGhosts?.(state.t)||[]),...(window.OUTank3D?.buildingGhosts?.(state.t)||[])];
+    if (window.OUTank3D) window.OUTank3D.beginFrame([...units,...buildings.filter(b=>["turret","factory","hq","repair","barracks","refinery","radar","power"].includes(b.kind)),...destructionGhosts], state.t, {ctx,width:cam.viewWidth||ctx.canvas.width,project:worldToScreen,zoom:cam.zoom||1,color:u=>u.team===TEAM.PLAYER?state.colors.player:state.colors.enemy,lightPower:u=>u._collapseAt!=null?0:isUnderPower(u.team)?.14:1});
+    const drawables=[...destructionGhosts];
     for (const b of buildings) if (b.alive) drawables.push(b);
     for (const u of units) if (u.alive) drawables.push(u);
     for (let i=0;i<infDeathFxs.length;i++){
@@ -3198,21 +3199,21 @@
     window.OUTank3D?.drawGroundShadows?.(ctx,drawables.filter(ent=>{
       if(ent.hidden||ent.inTransport||ent.civ||ent.kind==='_tree')return false;
       if(ent.kind==='sniper'&&ent.cloaked&&ent.team===TEAM.ENEMY)return false;
-      const isB=!!BUILD[ent.kind],tx=isB?ent.tx:(ent.x/TILE)|0,ty=isB?ent.ty:(ent.y/TILE)|0;
+      const isB=isBuildingDrawable(ent),tx=isB?ent.tx:(ent.x/TILE)|0,ty=isB?ent.ty:(ent.y/TILE)|0;
       return !(ent.team===TEAM.ENEMY&&inMap(tx,ty)&&!explored[TEAM.PLAYER][idx(tx,ty)]);
     }),worldToScreen,state.t);
 
     const depthKeys=new Map();
     const refineries=buildings.filter(b=>b.alive&&b.kind==='refinery');
     for(const ent of drawables){
-      let depth=BUILD[ent.kind]?ent.tx+ent.ty+ent.tw+ent.th-2:(ent.x+ent.y)/TILE;
-      if(!BUILD[ent.kind]&&ent.kind!=='_tree')for(const ref of refineries){
+      let depth=isBuildingDrawable(ent)?ent.tx+ent.ty+ent.tw+ent.th-2:(ent.x+ent.y)/TILE;
+      if(!isBuildingDrawable(ent)&&ent.kind!=='_tree')for(const ref of refineries){
         const front=window.OUHarvester.frontDepth(ent,ref,TILE);if(front!=null)depth=Math.max(depth,front);
       }
       depthKeys.set(ent,depth);
     }
     drawables.sort((a,b)=>{
-      const aIsB=!!BUILD[a.kind], bIsB=!!BUILD[b.kind];
+      const aIsB=isBuildingDrawable(a), bIsB=isBuildingDrawable(b);
       const aKey = depthKeys.get(a);
       const bKey = depthKeys.get(b);
       if (aKey !== bKey) return aKey - bKey;
@@ -3234,15 +3235,15 @@
         ctx.restore();
         continue;
       }
-      const isB=!!BUILD[ent.kind];
+      const isB=isBuildingDrawable(ent);
       const tx=isB?ent.tx:(ent.x/TILE)|0;
       const ty=isB?ent.ty:(ent.y/TILE)|0;
       let rX = ent.x, rY = ent.y;
 
       if (ent.team===TEAM.ENEMY && inMap(tx,ty) && !explored[TEAM.PLAYER][idx(tx,ty)]){ ctx.restore(); continue; }
 
-      if(ent._sentryDeath!=null||ent._factoryDeath!=null||ent._industrialDeath!=null){
-        ctx.globalAlpha=ent._industrialDeath!=null?Math.max(0,1-(state.t-ent._industrialDeath)/.8):Math.max(0,1-(state.t-(ent._factoryDeath??ent._sentryDeath))/(ent.kind==='factory'?window.OUFactory:window.OUSentry).deathSeconds);
+      if(ent._collapseAt!=null||ent._sentryDeath!=null||ent._factoryDeath!=null||ent._industrialDeath!=null){
+        ctx.globalAlpha=ent._collapseAt!=null?(window.OUTank3D?.destructionOpacity?.(ent,state.t)??1):ent._industrialDeath!=null?Math.max(0,1-(state.t-ent._industrialDeath)/.8):Math.max(0,1-(state.t-(ent._factoryDeath??ent._sentryDeath))/(ent.kind==='factory'?window.OUFactory:window.OUSentry).deathSeconds);
         window.OUTank3D?.draw(ctx,ent,screenPos,cam.zoom,ent.team===TEAM.PLAYER?state.colors.player:state.colors.enemy,state.t);
         ctx.restore();continue;
       }

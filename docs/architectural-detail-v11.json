@@ -1,0 +1,191 @@
+{
+  "power": {
+    "meshes": 339,
+    "triangles": 13814,
+    "finite": true,
+    "bounds": [
+      10.850000381469727,
+      10.395000003278257,
+      10.850000381469727
+    ],
+    "base": [
+      10.850000381469727,
+      0.8750000071525585,
+      10.850000381469727
+    ],
+    "materials": [
+      "Architecture | concrete",
+      "Architecture | cast edges",
+      "Architecture | service recess",
+      "Light | cyan",
+      "Architecture | black wells",
+      "Light spill | 15058057",
+      "Architecture | satin silver",
+      "TeamColor | architecture",
+      "Metal | brushed pressure pipe",
+      "Light | warm",
+      "Light | white"
+    ]
+  },
+  "barracks": {
+    "meshes": 258,
+    "triangles": 8310,
+    "finite": true,
+    "bounds": [
+      10.850000381469727,
+      5.125000051259996,
+      10.850000381469727
+    ],
+    "base": [
+      10.850000381469727,
+      1.305000003129245,
+      11.075000190734862
+    ],
+    "materials": [
+      "Architecture | concrete",
+      "Architecture | cast edges",
+      "Architecture | service recess",
+      "Light | cyan",
+      "Light spill | 5950431",
+      "Architecture | satin silver",
+      "TeamColor | architecture",
+      "Architecture | black wells",
+      "Light | warm",
+      "Metal | brushed pipe"
+    ],
+    "added": {
+      "min": [
+        -4.621999999433756,
+        0.5500000047683716,
+        -3.316967725753784
+      ],
+      "max": [
+        4.577499999403954,
+        4.47250000089407,
+        4.3625000008940695
+      ]
+    }
+  },
+  "refinery": {
+    "meshes": 323,
+    "triangles": 13528,
+    "finite": true,
+    "bounds": [
+      21.875000095367433,
+      7.735000002235176,
+      16.350000381469727
+    ],
+    "base": [
+      21.875000095367433,
+      1.834999997615816,
+      16.350000381469727
+    ],
+    "materials": [
+      "Architecture | concrete",
+      "Architecture | cast edges",
+      "Architecture | service recess",
+      "Light | cyan",
+      "Architecture | black wells",
+      "Light | molten ore",
+      "Architecture | satin silver",
+      "Safety | ochre",
+      "Light spill | 16755512",
+      "Light spill | 16759390",
+      "TeamColor | architecture",
+      "Light | warm",
+      "Metal | brushed pipe"
+    ],
+    "added": {
+      "min": [
+        -9.08999999165535,
+        0.5042529447357893,
+        -8.16
+      ],
+      "max": [
+        2.0399999916553497,
+        7.709999998658896,
+        7.154999999329448
+      ]
+    }
+  },
+  "radar": {
+    "meshes": 103,
+    "triangles": 12302,
+    "finite": true,
+    "bounds": [
+      10.850000381469727,
+      13.374739087654454,
+      10.850000381469727
+    ],
+    "base": [
+      10.850000381469727,
+      0.5425000036507857,
+      11.225000190734864
+    ],
+    "materials": [
+      "Architecture | concrete",
+      "Architecture | cast edges",
+      "Architecture | service recess",
+      "Light | cyan",
+      "Light spill | 5039359",
+      "Architecture | satin silver",
+      "TeamColor | architecture",
+      "Architecture | black wells",
+      "Architecture | dish ceramic",
+      "Light | warm",
+      "Metal | brushed pipe"
+    ],
+    "added": {
+      "min": [
+        -4.905000013113022,
+        0.5100000005960464,
+        -4.905000013113022
+      ],
+      "max": [
+        4.905000013113022,
+        4.184381008148193,
+        4.905000013113022
+      ]
+    }
+  },
+  "repair": {
+    "meshes": 302,
+    "triangles": 6980,
+    "finite": true,
+    "bounds": [
+      16.25,
+      7.075000009536745,
+      16.25
+    ],
+    "base": [
+      16.25,
+      1.3150000031292457,
+      16.25
+    ],
+    "materials": [
+      "Architecture | concrete",
+      "Architecture | cast edges",
+      "Architecture | service recess",
+      "Light | cyan",
+      "Architecture | black wells",
+      "Architecture | satin silver",
+      "Light spill | 16765587",
+      "Safety | ochre",
+      "TeamColor | architecture",
+      "Light | white",
+      "Metal | brushed pipe"
+    ],
+    "added": {
+      "min": [
+        -6.964999999329447,
+        0.539999885559082,
+        -4.94
+      ],
+      "max": [
+        6.964999999329448,
+        6.8550000029802325,
+        4.708839416503906
+      ]
+    }
+  }
+}

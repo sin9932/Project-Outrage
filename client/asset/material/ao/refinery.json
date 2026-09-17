@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "kind": "refinery",
+  "format": "AO01",
+  "axes": "Y_UP",
+  "units": "metres",
+  "sourceSHA256": "6750e0235f1c2e0ed4ce9da577f9e3f16cd15683ee2c2737ac91e696b9e30442",
+  "samplesPerVertex": 48,
+  "radiusMetres": 2.0,
+  "biasMetres": 0.006,
+  "integration": "cosine hemisphere, golden-angle deterministic; finite distance falloff exponent 1.35",
+  "ground": "analytic Y=0 receiver; source triangles clipped at Y=0",
+  "positionQuantization": 0.0001,
+  "normalQuantization": 0.001,
+  "records": 16618,
+  "triangles": 13526,
+  "belowGroundTrianglesExcluded": 6,
+  "visibility": {
+    "minimum": 1.4106864497875904e-05,
+    "mean": 0.4806422956937976,
+    "p10": 0.021621553458575526,
+    "median": 0.5162848352239378,
+    "p90": 0.9873148914392349,
+    "maximum": 1.0,
+    "exposedFraction": 0.11601877482248164,
+    "occludedFraction": 0.6579612468407751
+  },
+  "binaryBytes": 332376,
+  "bakeSeconds": 1.528
+}

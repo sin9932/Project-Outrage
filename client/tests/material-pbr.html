@@ -1,0 +1,34 @@
+<!doctype html><html><meta charset="utf-8"><title>Industrial PBR validation</title><link rel="icon" href="data:,"><style>body{margin:0;background:#161a20;color:#cad2d9;font:16px system-ui}header{position:absolute;top:20px;left:24px}footer{position:absolute;bottom:20px;left:24px}canvas{display:block}</style><header>PHOTOGRAPHIC MATERIAL VALIDATION<br>Cast alloy · Coated faction metal · Concrete · Rubber</header><footer>Shared 2K / 1K scans · metric edge wear · outdoor HDR reflection</footer>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js"}}</script><script type="module">
+import * as T from 'three';
+import {initializeIndustrialMaterials,restoreIndustrialEnvironment,prepareIndustrialGeometry,stampIndustrialCoordinates,applyIndustrialFinish,industrialMaterialStats} from '../js/industrial_finish.js?v=11';
+import {surfaceMaps} from '../js/industrial_materials.js?v=11';
+import {box,cyl,beam,material} from '../js/architecture_kit.js?v=11';
+const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1;document.body.append(renderer.domElement);
+const scene=new T.Scene();scene.background=new T.Color(0x161a20);await initializeIndustrialMaterials(renderer,scene);
+scene.add(new T.HemisphereLight(0xe8eef4,0x565651,.45));const key=new T.DirectionalLight(0xffffff,2.3);key.position.set(-4,8,3);scene.add(key);
+const camera=new T.OrthographicCamera(-8,8,6,-6,.1,100);camera.position.set(11,10,16);camera.lookAt(0,.5,0);
+const profiles=[['Metal | bare aluminum',0x94999c],['TeamColor | paint',0x296787],['Architecture | concrete',0x777772],['Rubber | service hose',0x303437]];
+for(let i=0;i<4;i++){const group=new T.Group();group.position.set((i%2?1:-1)*3.1,0,(i>1?1:-1)*2.75);scene.add(group);const mat=material(...profiles[i]);
+box(group,'Heavy casing',0,.65,0,3.1,1.3,2.5,mat,.13);const o=cyl(group,'Reservoir',.55,1.85,-.25,.65,1.2,mat,48);o.rotation.z=.13;
+for(const z of [-.85,.85]){box(group,'Panel stiffener',0,1.35,z,2.6,.10,.13,mat,.015);for(const x of [-1.1,1.1])cyl(group,'Bolt',x,1.44,z,.085,.10,mat,6);}
+beam(group,'Pressure pipe',[-1.2,1.4,-.75],[-1.2,2.0,.75],.11,mat,20);
+group.traverse(o=>{if(o.isMesh){o.geometry=prepareIndustrialGeometry(o.geometry);applyIndustrialFinish(o.material);}});}
+const shared=new T.BoxGeometry(1,1,1),qaRoot=new T.Group(),qaA=new T.Mesh(shared),qaB=new T.Mesh(shared);qaRoot.position.set(3,2,-1);qaRoot.rotation.y=.7;qaA.position.set(2,0,0);qaB.position.set(-2,0,0);qaRoot.add(qaA,qaB);qaRoot.updateMatrixWorld(true);
+const expected=new T.Vector3().fromBufferAttribute(shared.attributes.position,0).applyMatrix4(qaA.matrixWorld);stampIndustrialCoordinates(qaRoot);
+const qaCoords=qaA.geometry.getAttribute('industrialCoord'),actual=new T.Vector3().fromBufferAttribute(qaCoords,0),qaNormal=qaA.geometry.getAttribute('industrialBasisNormal');
+const frag=new T.BufferGeometry();frag.setAttribute('position',qaCoords.clone());frag.setAttribute('normal',qaNormal.clone());frag.setAttribute('_rest_position',qaCoords.clone());frag.translate(-4,-2,1);const fixed=prepareIndustrialGeometry(frag);
+const continuity={separateSharedOccurrences:qaA.geometry!==qaB.geometry,canonicalCoordinateError:expected.distanceTo(actual),fragmentCoordinateError:new T.Vector3().fromBufferAttribute(fixed.getAttribute('industrialCoord'),0).distanceTo(actual),basisError:new T.Vector3().fromBufferAttribute(fixed.getAttribute('industrialBasisNormal'),0).distanceTo(new T.Vector3().fromBufferAttribute(qaNormal,0))};
+renderer.render(scene,camera);
+async function restoreCycle(){
+ scene.environmentRotation.set(0,1.1,0);renderer.render(scene,camera);
+ const oldEnvironment=scene.environment,sets=['metal','concrete','rubber'],maps=sets.flatMap(k=>Object.values(surfaceMaps(k)));
+ const read=()=>{const gl=renderer.getContext(),pixels=new Uint8Array(innerWidth*innerHeight*4);gl.readPixels(0,0,innerWidth,innerHeight,gl.RGBA,gl.UNSIGNED_BYTE,pixels);return pixels;},before=read(),beforeTextures=renderer.info.memory.textures;
+ const lost=new Promise(resolve=>renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();resolve();},{once:true}));
+ const restored=new Promise(resolve=>renderer.domElement.addEventListener('webglcontextrestored',()=>resolve(),{once:true}));
+ renderer.forceContextLoss();await lost;await new Promise(resolve=>setTimeout(resolve,80));renderer.forceContextRestore();await restored;
+ await restoreIndustrialEnvironment(renderer,scene);renderer.render(scene,camera);const after=read();let total=0,max=0;for(let i=0;i<before.length;i++){const d=Math.abs(before[i]-after[i]);total+=d;max=Math.max(max,d);}
+ return {newEnvironment:scene.environment!==oldEnvironment,scanObjectsPreserved:sets.flatMap(k=>Object.values(surfaceMaps(k))).every((m,i)=>m===maps[i]),meanPixelError:total/before.length,maxPixelError:max,beforeTextures,afterTextures:renderer.info.memory.textures,restores:industrialMaterialStats.environmentRestores,ready:industrialMaterialStats.ready};
+}
+window.materialFixture={ready:true,restoreCycle,continuity,stats:industrialMaterialStats,profiles:profiles.map(p=>p[0]),snapshot:()=>{renderer.render(scene,camera);return renderer.domElement.toDataURL();},rotateEnvironment:()=>{scene.environmentRotation.y+=1.7;renderer.render(scene,camera);},programs:()=>renderer.info.programs.map(p=>p.diagnostics?.runnable!==false)};
+</script></html>

@@ -1,9 +1,15 @@
 import * as THREE from 'three';
-import { GroundShadows } from './ground_shadows.js?v=10';
+import {createArchitectureShadowLight,prepareArchitectureShadows,configureArchitectureShadowMesh,disposeArchitectureShadowMesh} from './architecture_shadows.js?v=11';
+import {initializeArchitecturalOcclusion,applyArchitecturalOcclusion,architecturalOcclusionDiagnostics} from './architectural_occlusion.js?v=11';
+import {BakedDestruction,DESTRUCTION_KINDS,installBakedCollapseShader,collapseFrame,collapseSettled,collapseOpacity} from './baked_destruction.js?v=11';
+import {captureDestructionSource,exportDestructionSource} from './destruction_source.js?v=11';
+import { GroundShadows } from './ground_shadows.js?v=11';
 import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js';
 import { createIFV, IFV_ART } from './ifv_art.js?v=10';
-import { applyIndustrialFinish } from './industrial_finish.js?v=10';
-import { INDUSTRIAL_KINDS,createBuildingArt,poseBuildingArt,constructionProgress,addFactoryLighting,addYardLighting } from './building_art.js?v=10';
+import { applyIndustrialFinish,initializeIndustrialMaterials,restoreIndustrialEnvironment,prepareIndustrialGeometry,industrialMaterialStats,stampIndustrialCoordinates } from './industrial_finish.js?v=11';
+import { createPowerPlant } from './power_art.js?v=11';
+import { addArchitecturalDetail } from './architectural_detail.js?v=11';
+import { INDUSTRIAL_KINDS,createBuildingArt,poseBuildingArt,constructionProgress,addFactoryLighting,addYardLighting } from './building_art.js?v=11';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 
@@ -12,6 +18,7 @@ import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtil
 // Units and unfolding yards use rigid poses; settled yards cache the exact endpoint.
 const api = window.OUTank3D = { status: 'loading', draws: 0, error: null };
 const enabled = new URLSearchParams(location.search).get('tank3d') !== '0';
+if(new URLSearchParams(location.search).has('bake'))api.exportDestructionSource=exportDestructionSource;
 let config = window.OUTankConfig;
 const span = config.renderSpan;
 let renderer, scene, camera, model, hull, turret, barrel, barrelRest;
@@ -21,6 +28,7 @@ const poseByUnit = new Map();
 const frameSlots = new Map();
 const framePages = [];
 const groundShadows=new GroundShadows();
+const destruction=new BakedDestruction(()=>renderer?.info.memory);
 let detailMeshes=[], crowdMeshes=[];
 let lightPower=()=>1;
 const ray = new THREE.Raycaster();
@@ -28,6 +36,7 @@ const pointer = new THREE.Vector2();
 const v = new THREE.Vector3();
 
 function pose(u, time) {
+  if(u._collapseAt!=null){model.updateMatrixWorld(true);return;}
   if(u.kind==='engineer'){poseEngineer(assets.get('engineer'),u,time,poseByUnit,window.OUTankMotion);return;}
   if(u.kind==='mcv'||u.kind==='hq'){
     const a=assets.get(u.kind),M=window.OUMCV;
@@ -46,18 +55,18 @@ function pose(u, time) {
   if(INDUSTRIAL_KINDS.includes(u.kind)){poseBuildingArt(assets.get(u.kind),u,time);return;}
   if(u.kind==='factory'){
     const F=window.OUFactory,a=assets.get('factory');
-    a.buildAction.time=F.progress(u,time)*a.buildClip.duration;a.buildMixer.update(0);
+    a.buildAction.time=F.progress(u,u._factoryDeath??time)*a.buildClip.duration;a.buildMixer.update(0);
     model.rotation.set(0,F.modelYaw,0);hull.scale.setScalar(1);
-    assets.get('factory').workLights.visible=F.progress(u,time)>.95;
-    const roof=F.roof(u,time)*1.22;
+    assets.get('factory').workLights.visible=F.progress(u,u._factoryDeath??time)>.95;
+    const roof=F.roof(u,u._factoryDeath??time)*1.22;
     model.getObjectByName('RoofL').rotation[F.roofAxis]=roof;model.getObjectByName('RoofR').rotation[F.roofAxis]=-roof;
-    model.getObjectByName('Door').scale.y=1-.98*F.door(u,time);
+    model.getObjectByName('Door').scale.y=1-.98*F.door(u,u._factoryDeath??time);
     if(u._factoryDeath!=null){const d=Math.max(0,(time-u._factoryDeath)/F.deathSeconds);hull.scale.y=Math.max(.02,1-d);}
     model.updateMatrixWorld(true);return;
   }
   if(u.kind==='turret'){
     const C=window.OUSentry,death=u._sentryDeath!=null?Math.max(0,(time-u._sentryDeath)/C.deathSeconds):0;
-    const asset=assets.get('turret'),progress=C.progress(u,time);
+    const asset=assets.get('turret'),progress=C.progress(u,u._sentryDeath??time);
     asset.buildAction.time=progress*asset.buildClip.duration;
     asset.buildMixer.update(0);
     model.rotation.set(0,Math.PI/2,0);hull.scale.setScalar(1);
@@ -125,7 +134,16 @@ function mergeCompatible(geometries){
   for(const name of names)if(!geometries.every(g=>g.hasAttribute(name)))for(const g of geometries)g.deleteAttribute(name);
   return mergeGeometries(geometries,false);
 }
-function mergeRigidParts() {
+function mergeRigidParts(kind) {
+  addArchitecturalDetail(kind,hull);
+  applyArchitecturalOcclusion(kind,model);
+  if(DESTRUCTION_KINDS.includes(kind)){
+    const yaw=model.rotation.y;
+    if(kind==='turret')model.rotation.y=Math.PI/2;
+    model.updateMatrixWorld(true);stampIndustrialCoordinates(model);
+    model.rotation.y=yaw;model.updateMatrixWorld(true);
+  }
+  captureDestructionSource(kind,model);
   model.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])applyIndustrialFinish(m);});
   model.updateMatrixWorld(true);
   const parts=new Set([hull,turret,barrel,...wheels,...extraParts].filter(Boolean));
@@ -165,7 +183,7 @@ function buildCrowdDetail() {
       if(o!==root&&parts.has(o))return;
       if(o!==root&&o.isMesh&&!Array.isArray(o.material)){
         // Keep mapped albedo when batching weathered factory parts.
-        const key=(o.material.map||o.material.aoMap||o.material.emissiveIntensity>1||/TeamColor|Lamp|Light/.test(o.material.name))?o.material:plain;
+        const key=(o.material.userData.industrialSurface||o.material.map||o.material.aoMap||o.material.emissiveIntensity>1||/TeamColor|Lamp|Light/.test(o.material.name))?o.material:plain;
         const list=groups.get(key)||[];list.push(o);groups.set(key,list);
       }
       for(const c of o.children)visit(c);
@@ -191,7 +209,7 @@ function buildCrowdDetail() {
   }
 }
 
-function remember(kind){assets.set(kind,{config,model,hull,turret,barrel,barrelRest,wheels,materials,detailMeshes,crowdMeshes,extraParts});}
+function remember(kind){model.traverse(o=>{if(o.isMesh)o.geometry=prepareIndustrialGeometry(o.geometry);});assets.set(kind,{config,model,hull,turret,barrel,barrelRest,wheels,materials,detailMeshes,crowdMeshes,extraParts});}
 function selectAsset(kind){
  const a=assets.get(kind);if(!a)return false;
  if(model===a.model)return true;
@@ -208,20 +226,31 @@ export const ready = (async () => {
     renderer.setClearColor(0,0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.0;
     renderer.domElement.addEventListener('webglcontextlost', event => {
       event.preventDefault(); api.status='lost'; window.OUHQAssembly?.clear();
     });
-    renderer.domElement.addEventListener('webglcontextrestored', () => { api.status='ready'; });
+    renderer.domElement.addEventListener('webglcontextrestored', async () => {
+      api.status='restoring';
+      try{
+        await restoreIndustrialEnvironment(renderer,scene);
+        if(batchScene){batchScene.environment=scene.environment;batchScene.environmentIntensity=scene.environmentIntensity;batchScene.environmentRotation.copy(scene.environmentRotation);}
+        window.OUHQAssembly?.clear();
+        if(architectureShadowKey)architectureShadowKey.shadow.needsUpdate=true;
+        renderer.shadowMap.needsUpdate=true;api.status='ready';
+      }catch(error){api.status='error';api.error='Environment restoration failed: '+error;console.error('[tank3d context]',error);}
+    });
     scene = new THREE.Scene();
     camera = new THREE.OrthographicCamera(-span/2,span/2,span/2,-span/2,.1,100);
     camera.position.set(10,Math.sqrt(200/3),10); // 30 degrees, 2:1 ground projection
     camera.lookAt(0,0,0);
-    scene.add(new THREE.HemisphereLight(0xf0f0f0,0x686868,1.45));
-    const key = new THREE.DirectionalLight(0xffffff,3.5);
+    scene.add(new THREE.HemisphereLight(0xf0f0f0,0x686868,.45));
+    const key = new THREE.DirectionalLight(0xffffff,2.3);
     key.position.set(-4,8,3); scene.add(key);
-    const fill = new THREE.DirectionalLight(0xffffff,.65);
+    const fill = new THREE.DirectionalLight(0xffffff,.25);
     fill.position.set(5,3,-4); scene.add(fill);
+    await initializeIndustrialMaterials(renderer,scene);api.materialStats=()=>({...industrialMaterialStats});api.materialDiagnostics=api.materialStats;
+    await initializeArchitecturalOcclusion();api.occlusionDiagnostics=architecturalOcclusionDiagnostics;
     const gltf = await new GLTFLoader().loadAsync(new URL(config.modelUrl,import.meta.url).href);
     model = gltf.scene;
     hull = model.getObjectByName('Hull'); turret = model.getObjectByName('Turret'); barrel = model.getObjectByName('Barrel');
@@ -240,7 +269,7 @@ export const ready = (async () => {
         if (/TeamColor|Lamp/.test(mat.name) && !materials.includes(mat)) materials.push(mat);
       }
     });
-    mergeRigidParts();
+    mergeRigidParts('tank');
     model.updateMatrixWorld(true);
     buildCrowdDetail();
     scene.add(model);
@@ -276,7 +305,7 @@ export const ready = (async () => {
     barrelRest=barrel.position.clone();wheels=[];materials=[];detailMeshes=[];crowdMeshes=[];
     extraParts=['Pedestal','HeadAssembly','AmmoRack','GunHinge','GunSlide',...Array.from({length:5},(_,i)=>'Leg_'+i)].map(n=>model.getObjectByName(n));
     if(extraParts.some(n=>!n))throw Error('Sentry assembly nodes missing');
-    mergeRigidParts();model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember('turret');Object.assign(assets.get('turret'),{buildClip,buildMixer,buildAction});selectAsset('tank');
+    mergeRigidParts('turret');model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember('turret');Object.assign(assets.get('turret'),{buildClip,buildMixer,buildAction});selectAsset('tank');
     api.sentryReady=true;
     const fc=await fetch(new URL('../asset/model/factory/contract.json?v=3',import.meta.url)).then(r=>{if(!r.ok)throw Error('Factory contract unavailable');return r.json();});
     if(fc.revision!==3||fc.exitLocal[0]!==window.OUFactory.portalX||fc.roofAxis!==window.OUFactory.roofAxis||JSON.stringify(fc.footprint)!==JSON.stringify(window.OUFactory.footprint)||fc.modelYaw!==window.OUFactory.modelYaw||fc.exitHeading!==window.OUFactory.heading||fc.worldUnitsPerMetre!==window.OUFactory.scale)throw Error('Factory exit axis contract mismatch');
@@ -289,12 +318,12 @@ export const ready = (async () => {
     const fm=new THREE.AnimationMixer(model),fa=fm.clipAction(fClip);fa.setLoop(THREE.LoopOnce,1);fa.clampWhenFinished=true;fa.play();fa.paused=true;fa.time=fClip.duration;fm.update(0);
     model.traverse(o=>{if(o.isMesh)for(const mat of Array.isArray(o.material)?o.material:[o.material])if(/TeamColor/.test(mat.name)&&!materials.includes(mat))materials.push(mat);});
     const factoryLights=addFactoryLighting(hull);extraParts.push(factoryLights);
-    mergeRigidParts();model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember('factory');Object.assign(assets.get('factory'),{buildClip:fClip,buildMixer:fm,buildAction:fa,workLights:factoryLights});
+    mergeRigidParts('factory');model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember('factory');Object.assign(assets.get('factory'),{buildClip:fClip,buildMixer:fm,buildAction:fa,workLights:factoryLights});
     // A complete vehicle replaces the old flat dispatch marker.
     config=IFV_ART;
     const ifv=createIFV();({model,hull,turret,barrel,wheels,materials}=ifv);
     barrelRest=barrel.position.clone();extraParts=Object.values(ifv.weaponModes);detailMeshes=[];crowdMeshes=[];
-    mergeRigidParts();model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember('ifv');assets.get('ifv').weaponModes=ifv.weaponModes;
+    mergeRigidParts('ifv');model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember('ifv');assets.get('ifv').weaponModes=ifv.weaponModes;
     selectAsset('tank');api.factoryReady=true;
     const mg=await new GLTFLoader().loadAsync(new URL(window.OUMCV.modelUrl,import.meta.url).href);
     const contract=await fetch(new URL('../asset/model/mcv/contract.json?v=10',import.meta.url)).then(r=>{if(!r.ok)throw Error('MCV contract unavailable');return r.json();});
@@ -314,13 +343,20 @@ export const ready = (async () => {
       model.traverse(o=>{if(!o.isMesh)extraParts.push(o);if(/^Wheel_[LR]_\d$/.test(o.name))wheels.push(o);if(o.isMesh)for(const mat of Array.isArray(o.material)?o.material:[o.material])if(/TeamColor/.test(mat.name)&&!materials.includes(mat))materials.push(mat);});
       const mx=new THREE.AnimationMixer(model),ac=mx.clipAction(mc);ac.setLoop(THREE.LoopOnce,1);ac.clampWhenFinished=true;ac.play();ac.paused=true;ac.time=kind==='hq'?mc.duration:0;mx.update(0);
       const wa=mx.clipAction(work);wa.setLoop(THREE.LoopOnce,1);wa.clampWhenFinished=true;wa.play();wa.paused=true;wa.enabled=false;
-      mergeRigidParts();model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember(kind);Object.assign(assets.get(kind),{buildClip:mc,buildMixer:mx,buildAction:ac,workClip:work,workAction:wa,workLights:yardLights});
+      if(kind==='mcv'){
+        // Both forms share the complete yard's surface coordinates. Folding a
+        // plate must carry its scratches and paint instead of re-projecting it.
+        hull.scale.setScalar(window.OUMCV.modelScale);ac.time=mc.duration;mx.update(0);model.updateMatrixWorld(true);
+        stampIndustrialCoordinates(model);
+        hull.scale.setScalar(config.modelScale);ac.time=0;mx.update(0);model.updateMatrixWorld(true);
+      }
+      mergeRigidParts(kind);model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember(kind);Object.assign(assets.get(kind),{buildClip:mc,buildMixer:mx,buildAction:ac,workClip:work,workAction:wa,workLights:yardLights});
     }
     // Source-sprite silhouettes rebuilt as proper lit architecture.
     for(const kind of INDUSTRIAL_KINDS){
-      const art=createBuildingArt(kind);({config,model,hull,materials,extraParts}=art);
+      const art=kind==='power'?createPowerPlant():createBuildingArt(kind);({config,model,hull,materials,extraParts}=art);
       turret=barrel=barrelRest=null;wheels=[];detailMeshes=[];crowdMeshes=[];
-      mergeRigidParts();model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember(kind);
+      mergeRigidParts(kind);model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember(kind);
       Object.assign(assets.get(kind),{base:art.base,body:art.body,azimuth:art.azimuth,rotor:art.rotor});
     }
     api.industrialReady=true;
@@ -337,7 +373,13 @@ export const ready = (async () => {
     for(const zoom of [1,.6])api.beginFrame(warmUnits,10,{ctx:warmCanvas.getContext('2d'),project:()=>({x:384,y:384}),zoom,color:()=> '#ffffff'});
     frameSlots.clear();groundShadows.beginFrame();poseByUnit.clear();
     selectAsset('tank');api.mcvReady=true;
-
+    api.destructionReady=false;
+    if(!new URLSearchParams(location.search).has('bake')){
+      api.destructionReady=await destruction.load(a=>{assets.set(a.kind,a);scene.add(a.model);},kind=>assets.get(kind)?.model);
+      const wrecks=DESTRUCTION_KINDS.filter(k=>assets.has('wreck_'+k)).map((sourceKind,i)=>({id:-20000-i,kind:'wreck_'+sourceKind,sourceKind,alive:true,x:0,y:0,_collapseAt:9.9,team:0}));
+      api.beginFrame(wrecks,10,{ctx:warmCanvas.getContext('2d'),project:()=>({x:384,y:384}),zoom:.6,color:()=> '#ffffff'});
+      frameSlots.clear();groundShadows.beginFrame();selectAsset('tank');
+    }
     return true;
   } catch (error) {
     if(assets.has('tank')){selectAsset('tank');api.status='ready';api.assetError=String(error);console.error('[vehicle3d asset]',error);return true;}
@@ -349,13 +391,13 @@ export const ready = (async () => {
 
 // Pool one instanced draw per articulated geometry/material. Camera-plane offsets
 // place live 3D poses into atlas cells, so a page requires one scene submission.
-let batchScene,batchCamera;
+let batchScene,batchCamera,architectureShadowKey;
 const batches=new Map(),offsetMatrix=new THREE.Matrix4(),instanceMatrix=new THREE.Matrix4();
 const cameraRight=new THREE.Vector3(),cameraUp=new THREE.Vector3(),white=new THREE.Color(1,1,1);
 function prepareBatchPage(cols,rows){
   if(!batchScene){
-    batchScene=new THREE.Scene();batchCamera=camera.clone();
-    for(const o of scene.children)if(o.isLight)batchScene.add(o.clone());
+    batchScene=new THREE.Scene();batchScene.environment=scene.environment;batchScene.environmentIntensity=scene.environmentIntensity;batchScene.environmentRotation.copy(scene.environmentRotation);batchCamera=camera.clone();
+    for(const o of scene.children)if(o.isLight){if(o.isDirectionalLight&&!architectureShadowKey){architectureShadowKey=createArchitectureShadowLight(o);batchScene.add(architectureShadowKey,architectureShadowKey.target);}else batchScene.add(o.clone());}
     camera.updateMatrixWorld(true);
     cameraRight.setFromMatrixColumn(camera.matrixWorld,0);cameraUp.setFromMatrixColumn(camera.matrixWorld,1);
   }
@@ -373,10 +415,11 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
     if(!src.isMesh||Array.isArray(src.material))return;
     let b=batches.get(src.uuid);
     if(!b||b.capacity<capacity){
-      if(b){b.mesh.removeFromParent();b.mesh.dispose();b.mesh.material.dispose();if(b.ground)b.mesh.geometry.dispose();}
+      if(b){disposeArchitectureShadowMesh(b.mesh);b.mesh.removeFromParent();b.mesh.dispose();b.mesh.material.dispose();if(b.ground)b.mesh.geometry.dispose();}
       const team=/TeamColor|Lamp/.test(src.material.name),mat=src.material.clone();
       // Material.clone does not copy shader callbacks. Reinstall on atlas copies.
       delete mat.userData.industrialFinish;applyIndustrialFinish(mat);
+      if(mat.userData.collapseKind)installBakedCollapseShader(mat,mat.userData.collapseKind);
       if(team){mat.color.set(0xffffff);if(mat.emissive)mat.emissive.set(0);}
       const luminaire=/^Light\b/i.test(src.material.name);
       if(luminaire&&mat.isMeshStandardMaterial){
@@ -384,8 +427,8 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
         mat.onBeforeCompile=(shader,r)=>{prior.call(mat,shader,r);shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n#ifdef USE_INSTANCING_COLOR\ntotalEmissiveRadiance *= vColor.rgb;\n#endif');};
         mat.customProgramCacheKey=()=>key+'|powered-luminaire';
       }
-      let geometry=src.geometry,ground=null;
-      if(['turret','factory','hq','mcv',...INDUSTRIAL_KINDS].includes(u.kind)){
+      let geometry=src.geometry,ground=null,fractureFrame=null;
+      if(u._collapseAt!=null||['turret','factory','hq','mcv',...INDUSTRIAL_KINDS].includes(u.kind)){
         // Each atlas cell has a different camera-plane offset. Remove that offset
         // before clipping the underground assembly against the real ground plane.
         geometry=src.geometry.clone();ground=new THREE.InstancedBufferAttribute(new Float32Array(capacity),1);
@@ -400,12 +443,15 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
         };
         mat.customProgramCacheKey=()=> surfaceProgram+'|assembly-ground-v2';
       }
+      if(mat.userData.collapseKind){if(geometry===src.geometry)geometry=src.geometry.clone();fractureFrame=new THREE.InstancedBufferAttribute(new Float32Array(capacity),1);geometry.setAttribute('collapseFrame',fractureFrame);}
       const mesh=new THREE.InstancedMesh(geometry,mat,capacity);mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      b={mesh,ground,team,luminaire,capacity,dark:src.material.name.includes('recessed')};batches.set(src.uuid,b);batchScene.add(mesh);
+      configureArchitectureShadowMesh(mesh,u._collapseAt!=null||DESTRUCTION_KINDS.includes(u.kind));
+      b={mesh,ground,fractureFrame,team,luminaire,capacity,dark:src.material.name.includes('recessed')};batches.set(src.uuid,b);batchScene.add(mesh);
     }
-    groundShadows.append(src,offsetMatrix,capacity);
+    groundShadows.append(src,offsetMatrix,capacity,collapseFrame(u,time));
     const n=b.mesh.count++;b.mesh.visible=true;
     if(b.ground)b.ground.setX(n,offsetMatrix.elements[13]);
+    if(b.fractureFrame)b.fractureFrame.setX(n,collapseFrame(u,time));
     instanceMatrix.multiplyMatrices(offsetMatrix,src.matrixWorld);b.mesh.setMatrixAt(n,instanceMatrix);
     b.mesh.setColorAt(n,b.team?(b.dark?tint.clone().multiplyScalar(.45):tint):b.luminaire?white.clone().multiplyScalar(lightPower(u)):white);
   });
@@ -415,7 +461,7 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
 // This is real-time geometry, not stored directional sprites: pages are redrawn
 // every frame. Each page crosses WebGL -> Canvas2D once, instead of once per tank.
 api.beginFrame = function(units,time,view) {
-  api.draws=0; api.gpuDrawCalls=0; frameSlots.clear();groundShadows.beginFrame();
+  api.draws=0; api.gpuDrawCalls=0; frameSlots.clear();groundShadows.beginFrame();destruction.beginFrame(time);
   const live=new Set(units.filter(u=>u.alive&&assets.has(u.kind)).map(u=>u.id));
   for(const [id,p] of poseByUnit) if(!live.has(id)||time<p.seen) poseByUnit.delete(id);
   if(api.status!=='ready'||!view) return;
@@ -428,8 +474,9 @@ api.beginFrame = function(units,time,view) {
     return p.x+size/2>=0&&p.y+size/2>=0&&p.x-size/2<=viewWidth&&p.y-size/2<=ctx.canvas.height;
   });
   const groups=new Map(),settled=new Map(),pending=new Map();
-  const isSettled=u=>u.kind==='hq'?!u._mcvPhase&&!u._mcvSelling&&window.OUHQWork.progress(u,time)==null:
-    ['barracks','refinery','repair'].includes(u.kind)&&u._industrialDeath==null&&constructionProgress(u,time)>=1&&!(u.kind==='refinery'&&time-(u._activeT0??-100)<1.4);
+  const isSettled=u=>u._collapseAt!=null?collapseSettled(u,time):u.kind==='hq'?!u._mcvPhase&&!u._mcvSelling&&window.OUHQWork.progress(u,time)==null:
+    u.kind==='factory'?u._factoryDeath==null&&!u._factoryDispatch&&window.OUFactory.complete(u,time)&&window.OUFactory.door(u,time)===0&&window.OUFactory.roof(u,time)===0:
+    ['barracks','refinery','repair','power'].includes(u.kind)&&u._industrialDeath==null&&constructionProgress(u,time)>=1&&!(u.kind==='refinery'&&time-(u._activeT0??-100)<1.4);
   const pixelSize=viewSpan=>Math.max(64,Math.min(768,Math.ceil(viewSpan*20/Math.sqrt(2)*zoom)));
   const cache=window.OUHQAssembly;
   for(const u of visible){
@@ -475,9 +522,10 @@ api.beginFrame = function(units,time,view) {
       }
       frameSlots.set(u.id,{canvas,x,y,res,size});
     }
-    for(const b of batches.values())if(b.mesh.count){b.mesh.instanceMatrix.needsUpdate=true;b.mesh.instanceColor.needsUpdate=true;if(b.ground)b.ground.needsUpdate=true;}
+    for(const b of batches.values())if(b.mesh.count){b.mesh.instanceMatrix.needsUpdate=true;b.mesh.instanceColor.needsUpdate=true;if(b.ground)b.ground.needsUpdate=true;if(b.fractureFrame)b.fractureFrame.needsUpdate=true;}
     const shadowCanvas=groundShadows.capture(renderer,batchCamera,pageCount,width,height);
     for(let i=0;i<chunk.length;i++)groundShadows.slots.set(chunk[i].id,{canvas:shadowCanvas,x:(i%cols)*res,y:Math.floor(i/cols)*res,res,size});
+    prepareArchitectureShadows(renderer,architectureShadowKey,cols,rows,span,chunk.some(u=>u._collapseAt!=null||DESTRUCTION_KINDS.includes(u.kind)));
     renderer.render(batchScene,batchCamera);
     api.gpuDrawCalls=renderer.info.render.calls;
     const copy=canvas.getContext('2d');copy.clearRect(0,0,width,height);
@@ -497,20 +545,30 @@ api.beginFrame = function(units,time,view) {
   renderer.setScissorTest(false);renderer.autoClear=true;
   framePages.length=pageCount;
   for(const [id,entry] of settled){
-    const canvas=cache.get(entry.k);
+    const canvas=cache.get(entry.k),leader=pending.get(entry.k);
     if(canvas)frameSlots.set(id,{canvas,x:0,y:0,res:entry.res,size:entry.size});
-    const shadowCanvas=cache.get(entry.k+':shadow');if(shadowCanvas)groundShadows.slots.set(id,{canvas:shadowCanvas,x:0,y:0,res:entry.res,size:entry.size});
+    else if(!frameSlots.has(id)&&frameSlots.has(leader))frameSlots.set(id,frameSlots.get(leader));
+    const shadowCanvas=cache.get(entry.k+':shadow');
+    if(shadowCanvas)groundShadows.slots.set(id,{canvas:shadowCanvas,x:0,y:0,res:entry.res,size:entry.size});
+    else if(!groundShadows.slots.has(id)&&groundShadows.slots.has(leader))groundShadows.slots.set(id,groundShadows.slots.get(leader));
   }
   groundShadows.pages.length=pageCount;api.shadowDrawCalls=groundShadows.drawCalls;
   api.pages=pageCount;
   api.yardCache=cache.stats();
 };
 
-api.hasBuilding=kind=>INDUSTRIAL_KINDS.includes(kind)&&assets.has(kind);
+api.hasBuilding=kind=>DESTRUCTION_KINDS.includes(kind)&&assets.has(kind);
 const industrialGhosts=[];
-api.onBuildingDestroyed=(b,time)=>{if(api.hasBuilding(b.kind))industrialGhosts.push({...b,id:-b.id,alive:true,_industrialDeath:time});};
-api.buildingGhosts=time=>{for(let i=industrialGhosts.length-1;i>=0;i--)if(time<industrialGhosts[i]._industrialDeath||time-industrialGhosts[i]._industrialDeath>.8)industrialGhosts.splice(i,1);return industrialGhosts;};
-api.buildingPose=(u,time)=>{if(!api.hasBuilding(u.kind))return null;selectAsset(u.kind);pose(u,time);const a=assets.get(u.kind);return {progress:constructionProgress(u,time),base:a.base.position.y,body:a.body.position.y,azimuth:a.azimuth?.rotation.y,rotor:a.rotor?.rotation.y};};
+api.onBuildingDestroyed=(b,time)=>{
+ const complete=b.kind==='hq'?window.OUMCV.progress(b,time):b.kind==='factory'?window.OUFactory.progress(b,time):b.kind==='turret'?window.OUSentry.progress(b,time):constructionProgress(b,time);
+ // A completed-structure fracture must never materialize unfinished floors.
+ if(complete>=.995&&destruction.create(b,time))return true;if(INDUSTRIAL_KINDS.includes(b.kind)&&assets.has(b.kind))industrialGhosts.push({...b,id:-b.id,alive:true,_industrialDeath:time});return false;};
+api.buildingGhosts=time=>{for(let i=industrialGhosts.length-1;i>=0;i--)if(time<industrialGhosts[i]._industrialDeath||time-industrialGhosts[i]._industrialDeath>.8)industrialGhosts.splice(i,1);return [...destruction.prune(time),...industrialGhosts];};
+api.buildingPose=(u,time)=>{if(!INDUSTRIAL_KINDS.includes(u.kind)||!api.hasBuilding(u.kind))return null;selectAsset(u.kind);pose(u,time);const a=assets.get(u.kind);return {progress:constructionProgress(u,time),base:a.base.position.y,body:a.body.position.y,azimuth:a.azimuth?.rotation.y,rotor:a.rotor?.rotation.y};};
+
+api.destructionOpacity=collapseOpacity;
+api.destructionDiagnostics=()=>destruction.diagnostics();
+api.destructionPose=(id,time)=>destruction.pose(id,time);
 
 api.drawGroundShadows=(ctx,entities,project,time)=>{api.shadowEntities=groundShadows.draw(ctx,entities,project,time);};
 
@@ -520,7 +578,7 @@ api.draw = function(ctx,u,p,zoom,color,time) {
   if(slot){
     const {canvas,x,y,res,size}=slot;
     ctx.drawImage(canvas,x,y,res,res,p.x-size/2,p.y-size/2,size,size);
-    api.draws++;
+    api.draws++;destruction.rendered(u);
   }
   return true;
 };

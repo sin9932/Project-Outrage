@@ -1036,9 +1036,13 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
     if (__ou_sim && __ou_sim.recordKill) __ou_sim.recordKill(cause.srcTeam, { targetKind: b.kind, targetCls: null, sniperKill: false });
     if (__ou_sim && __ou_sim.recordLoss) __ou_sim.recordLoss(b.team);
 
-    window.OUTank3D?.onBuildingDestroyed?.(b,state.t);
-    if(b.kind==='turret')window.OUTank3D?.onSentryDestroyed?.(b,state.t);
-    if(b.kind==='factory'){b._factoryDispatch=null;window.OUTank3D?.onFactoryDestroyed?.(b,state.t);}
+    // The visual ghost reads this final state; gameplay removal remains immediate.
+    const physicalGhost = window.OUTank3D?.onBuildingDestroyed?.(b,state.t) === true;
+    if(b.kind==='turret'&&!physicalGhost)window.OUTank3D?.onSentryDestroyed?.(b,state.t);
+    if(b.kind==='factory'){
+      b._factoryDispatch=null;
+      if(!physicalGhost)window.OUTank3D?.onFactoryDestroyed?.(b,state.t);
+    }
 
     // 1) Evac infantry FIRST (needs the footprint while it's still logically present)
     //    If no valid spawn tile exists, it will safely skip.
@@ -1056,21 +1060,21 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
     }catch(_e){}
     requestAnimationFrame(()=>{
       try{
-        if (window.FX && window.FX.addBuildingExplosion) window.FX.addBuildingExplosion({x:bx, y:by, kind:bKind, w:bw, h:bh, tw:b.tw, th:b.th});
-        if (window.FX && window.FX.addDebris) window.FX.addDebris(bx, by, { minN:3, maxN:8, size: clamp(bSize, 0.5, 1.2) });
-        if (window.FX && window.FX.addSmokeEmitter) window.FX.addSmokeEmitter(bx, by, _smkS);
-        const puffN = Math.min(6, Math.floor(10 * _smkS));
+        if (window.FX && window.FX.addBuildingExplosion) window.FX.addBuildingExplosion({x:bx, y:by, kind:bKind, w:bw, h:bh, tw:b.tw, th:b.th, physical:physicalGhost});
+        if (!physicalGhost && window.FX && window.FX.addDebris) window.FX.addDebris(bx, by, { minN:3, maxN:8, size: clamp(bSize, 0.5, 1.2) });
+        if (!physicalGhost && window.FX && window.FX.addSmokeEmitter) window.FX.addSmokeEmitter(bx, by, _smkS);
+        const puffN = physicalGhost ? 2 : Math.min(6, Math.floor(10 * _smkS));
         for (let i=0;i<puffN;i++){
-          if (window.FX && window.FX.spawnSmokePuff) window.FX.spawnSmokePuff(bx, by, 1.35 * _smkS);
+          if (window.FX && window.FX.spawnSmokePuff) window.FX.spawnSmokePuff(bx, by, (physicalGhost ? .65 : 1.35) * _smkS);
         }
-        const hazeN = Math.min(2, Math.floor(3 * _smkS));
+        const hazeN = physicalGhost ? 1 : Math.min(2, Math.floor(3 * _smkS));
         for (let i=0;i<hazeN;i++){
-          if (window.FX && window.FX.spawnSmokeHaze) window.FX.spawnSmokeHaze(bx, by, 1.10 * _smkS);
+          if (window.FX && window.FX.spawnSmokeHaze) window.FX.spawnSmokeHaze(bx, by, (physicalGhost ? .55 : 1.10) * _smkS);
         }
       }catch(_e){}
     });
     // 2.5) HQ special - 지연 실행
-    if (bKind === "hq"){
+    if (bKind === "hq" && !physicalGhost){
       let sc = 1.0;
       try{
         const fr0 = (window.OURender && typeof OURender.getExp1Frame0 === "function")
@@ -1091,6 +1095,8 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
       });
     }
 
+
+    if (physicalGhost && bKind === 'hq' && typeof startCamShake === 'function') startCamShake(.24, 5, 18);
 
     // 3) Remove from gameplay
     try{ if (window.PO && PO.buildings && PO.buildings.onDestroyed) PO.buildings.onDestroyed(b, state); }catch(_e){}

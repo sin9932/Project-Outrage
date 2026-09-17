@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "kind": "barracks",
+  "format": "AO01",
+  "axes": "Y_UP",
+  "units": "metres",
+  "sourceSHA256": "a293cf7988ac614b8ef20473e22d1ee37ec96f728191d98253273710e768193b",
+  "samplesPerVertex": 48,
+  "radiusMetres": 2.0,
+  "biasMetres": 0.006,
+  "integration": "cosine hemisphere, golden-angle deterministic; finite distance falloff exponent 1.35",
+  "ground": "analytic Y=0 receiver; source triangles clipped at Y=0",
+  "positionQuantization": 0.0001,
+  "normalQuantization": 0.001,
+  "records": 10696,
+  "triangles": 8310,
+  "belowGroundTrianglesExcluded": 6,
+  "visibility": {
+    "minimum": 0.00019277767301062454,
+    "mean": 0.35852067986217256,
+    "p10": 0.01897810902896202,
+    "median": 0.1999447939349041,
+    "p90": 0.9340672557659286,
+    "maximum": 1.0,
+    "exposedFraction": 0.05955497382198953,
+    "occludedFraction": 0.7763649962602842
+  },
+  "binaryBytes": 213936,
+  "bakeSeconds": 0.979
+}

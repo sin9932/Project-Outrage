@@ -1,0 +1,30 @@
+{
+  "continuity": {
+    "separateSharedOccurrences": true,
+    "canonicalCoordinateError": 6.38448968455312e-8,
+    "fragmentCoordinateError": 0,
+    "basisError": 0
+  },
+  "stats": {
+    "ready": true,
+    "sets": 3,
+    "maps": 9,
+    "prepared": 6,
+    "hardEdges": 226
+  },
+  "profiles": [
+    "Metal | bare aluminum",
+    "TeamColor | paint",
+    "Architecture | concrete",
+    "Rubber | service hose"
+  ],
+  "compiled": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "reflectionResponds": true,
+  "errors": [],
+  "pass": true
+}

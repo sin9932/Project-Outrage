@@ -1,0 +1,105 @@
+{
+  "revision": 11,
+  "license": "CC0-1.0 except HDRLoader.js (MIT, Three.js authors)",
+  "sources": [
+    {
+      "asset": "rusty_metal_02",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_metal_02/rusty_metal_02_diff_2k.jpg",
+      "file": "metal-diff.webp",
+      "sha256": "4c887dd400ed8a5964377c65e20654262307d6888443eae85feb80cc6e72287a",
+      "bytes": 1081032,
+      "dimensions": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "asset": "rusty_metal_02",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_metal_02/rusty_metal_02_arm_2k.jpg",
+      "file": "metal-arm.webp",
+      "sha256": "500189e41e84d017937608171370b18e862d2c6d808c2b98963b8e23642b1cd4",
+      "bytes": 1174682,
+      "dimensions": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "asset": "rusty_metal_02",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_metal_02/rusty_metal_02_nor_gl_2k.jpg",
+      "file": "metal-nor_gl.webp",
+      "sha256": "a7aa9c3e4b6859c723c8e9dc5b96d7ed6eed863271358a91641c727555da75ce",
+      "bytes": 802852,
+      "dimensions": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "asset": "concrete_layers_02",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_layers_02/concrete_layers_02_diff_2k.jpg",
+      "file": "concrete-diff.webp",
+      "sha256": "f70070187573ad05457c65c3efe7fb25fe1e071a5490c760e5b90f845aab9b91",
+      "bytes": 1073536,
+      "dimensions": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "asset": "concrete_layers_02",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_layers_02/concrete_layers_02_arm_2k.jpg",
+      "file": "concrete-arm.webp",
+      "sha256": "6e86bf081415d6950c19112d8b11427efa771690b6669251a7d2123305f19250",
+      "bytes": 788052,
+      "dimensions": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "asset": "concrete_layers_02",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_layers_02/concrete_layers_02_nor_gl_2k.jpg",
+      "file": "concrete-nor_gl.webp",
+      "sha256": "6985e0782adb226423d81cdd080b0e06012fdfb20eb3952d2459218fdd3977e9",
+      "bytes": 1859540,
+      "dimensions": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "source": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/overcast_industrial_courtyard_1k.hdr",
+      "file": "overcast-industrial-1k.hdr",
+      "sha256": "34dafd32b607256c61113c3c757a99a6d3e6b211953da77e4417d749d001def3",
+      "bytes": 1492745
+    },
+    {
+      "asset": "Rubber001",
+      "source": "https://ambientcg.com/get?file=Rubber001_1K-JPG.zip",
+      "sourceFile": "Rubber001_1K-JPG_Color.jpg",
+      "file": "rubber-diff.webp",
+      "bytes": 407542,
+      "dimensions": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "asset": "Rubber001",
+      "source": "https://ambientcg.com/get?file=Rubber001_1K-JPG.zip",
+      "sourceFile": "Rubber001_1K-JPG_NormalGL.jpg",
+      "file": "rubber-nor_gl.webp",
+      "bytes": 586524,
+      "dimensions": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "file": "rubber-arm.webp",
+      "derived": "AO=1, Rubber001 Roughness, metalness=0"
+    }
+  ],
+  "loaderSource": "https://raw.githubusercontent.com/mrdoob/three.js/r180/examples/jsm/loaders/HDRLoader.js"
+}

@@ -1,0 +1,283 @@
+{
+  "mode": "gallery",
+  "startedAt": "2026-09-17T02:41:57.432Z",
+  "viewport": {
+    "width": 1800,
+    "height": 1040
+  },
+  "errors": [],
+  "failedRequests": [],
+  "gallery": {
+    "hq": {
+      "metrics": {
+        "size": [
+          27.719998583793643,
+          16.70093147851817,
+          27.423000755310056
+        ],
+        "scale": 1.98,
+        "shadow": true
+      },
+      "pose": null,
+      "ready": true
+    },
+    "power": {
+      "metrics": {
+        "size": [
+          10.850000381469727,
+          10.394999889656901,
+          10.850000381469727
+        ],
+        "scale": 1,
+        "shadow": true
+      },
+      "pose": {
+        "progress": 1,
+        "base": 0,
+        "body": 0
+      },
+      "ready": true
+    },
+    "barracks": {
+      "metrics": {
+        "size": [
+          10.850000381469727,
+          5.124999908208848,
+          10.850000381469727
+        ],
+        "scale": 1,
+        "shadow": true
+      },
+      "pose": {
+        "progress": 1,
+        "base": 0,
+        "body": 0
+      },
+      "ready": true
+    },
+    "refinery": {
+      "metrics": {
+        "size": [
+          21.875,
+          7.735000041723253,
+          16.350000381469727
+        ],
+        "scale": 1,
+        "shadow": true
+      },
+      "pose": {
+        "progress": 1,
+        "base": 0,
+        "body": 0,
+        "rotor": 0
+      },
+      "ready": true
+    },
+    "factory": {
+      "metrics": {
+        "size": [
+          24.049999594688416,
+          7.937532901763916,
+          16.350000381469727
+        ],
+        "scale": 1,
+        "shadow": true
+      },
+      "pose": null,
+      "ready": true
+    },
+    "radar": {
+      "metrics": {
+        "size": [
+          10.850000381469727,
+          13.209143450751155,
+          10.850000381469727
+        ],
+        "scale": 1,
+        "shadow": true
+      },
+      "pose": {
+        "progress": 1,
+        "base": 0,
+        "body": 0,
+        "azimuth": 0.7493430000000002
+      },
+      "ready": true
+    },
+    "repair": {
+      "metrics": {
+        "size": [
+          16.25,
+          7.075000194311143,
+          16.25
+        ],
+        "scale": 1,
+        "shadow": true
+      },
+      "pose": {
+        "progress": 1,
+        "base": 0,
+        "body": 0
+      },
+      "ready": true
+    },
+    "turret": {
+      "metrics": {
+        "size": [
+          4.418999344110489,
+          2.2799999134987594,
+          4.467294674259744
+        ],
+        "scale": 1,
+        "shadow": true
+      },
+      "pose": null,
+      "ready": true
+    },
+    "units": {
+      "infantry": null,
+      "engineer": {
+        "size": [
+          1.6176798200443945,
+          3.5399999743282793,
+          1.5884763104787227
+        ],
+        "scale": 1.18,
+        "shadow": true
+      },
+      "tank": {
+        "size": [
+          7.5758721262216575,
+          3.3896314205974343,
+          4.141899976730348
+        ],
+        "scale": 1.22,
+        "shadow": true
+      },
+      "ifv": {
+        "size": [
+          5.160600023269653,
+          3.2622799691677096,
+          3.373299994182587
+        ],
+        "scale": 1.22,
+        "shadow": true
+      },
+      "harvester": {
+        "size": [
+          4.948054427258574,
+          3.6599108343127833,
+          7.35368022783862
+        ],
+        "scale": 1.22,
+        "shadow": true
+      },
+      "mcv": {
+        "size": [
+          8.520480018615721,
+          3.694160082820629,
+          4.079679832458497
+        ],
+        "scale": 0.976,
+        "shadow": true
+      }
+    },
+    "powered": {
+      "underPower": false,
+      "production": 1370,
+      "use": 135
+    },
+    "powerLoss": {
+      "underPower": true,
+      "production": 20,
+      "use": 135
+    },
+    "materials": {
+      "ready": true,
+      "sets": 3,
+      "maps": 9,
+      "prepared": 1218,
+      "hardEdges": 410573
+    }
+  },
+  "collapse": {},
+  "performance": {},
+  "checks": [
+    "Cold start has model assets and no fatal asset error",
+    "hq has finite 3D bounds",
+    "hq is drawn with a ground shadow",
+    "power has finite 3D bounds",
+    "power is drawn with a ground shadow",
+    "barracks has finite 3D bounds",
+    "barracks is drawn with a ground shadow",
+    "refinery has finite 3D bounds",
+    "refinery is drawn with a ground shadow",
+    "factory has finite 3D bounds",
+    "factory is drawn with a ground shadow",
+    "radar has finite 3D bounds",
+    "radar is drawn with a ground shadow",
+    "repair has finite 3D bounds",
+    "repair is drawn with a ground shadow",
+    "turret has finite 3D bounds",
+    "turret is drawn with a ground shadow",
+    "Work lighting is exercised in powered and low-power game states",
+    "No uncaught script, WebGL shader or asset console errors",
+    "Cold load has no failed script/model/texture requests"
+  ],
+  "result": "PASS",
+  "finishedAt": "2026-09-17T02:42:21.539Z",
+  "screenshots": [
+    {
+      "label": "hq",
+      "file": "docs/realism-v11-hq.png"
+    },
+    {
+      "label": "power",
+      "file": "docs/realism-v11-power.png"
+    },
+    {
+      "label": "barracks",
+      "file": "docs/realism-v11-barracks.png"
+    },
+    {
+      "label": "refinery",
+      "file": "docs/realism-v11-refinery.png"
+    },
+    {
+      "label": "factory",
+      "file": "docs/realism-v11-factory.png"
+    },
+    {
+      "label": "radar",
+      "file": "docs/realism-v11-radar.png"
+    },
+    {
+      "label": "repair",
+      "file": "docs/realism-v11-repair.png"
+    },
+    {
+      "label": "turret",
+      "file": "docs/realism-v11-turret.png"
+    },
+    {
+      "label": "vehicles",
+      "file": "docs/realism-v11-vehicles.png"
+    },
+    {
+      "label": "hq-blue",
+      "file": "docs/realism-v11-hq-blue.png"
+    },
+    {
+      "label": "hq-red",
+      "file": "docs/realism-v11-hq-red.png"
+    },
+    {
+      "label": "hq-powered",
+      "file": "docs/realism-v11-hq-powered.png"
+    },
+    {
+      "label": "hq-power-loss",
+      "file": "docs/realism-v11-hq-power-loss.png"
+    }
+  ]
+}

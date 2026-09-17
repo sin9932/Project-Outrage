@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {palette,box,cyl,beam,plate,octagon,vent,slats,pipe,lightStrip,spill,foundation,barrel,crate,mesh} from './architecture_kit.js?v=10';
 
-export const INDUSTRIAL_KINDS=['barracks','refinery','radar','repair'];
+export const INDUSTRIAL_KINDS=['barracks','refinery','radar','repair','power'];
 const CONFIG={barracks:{renderSpan:26,height:5.3},refinery:{renderSpan:43,height:10.5},radar:{renderSpan:36,height:13.5},repair:{renderSpan:36,height:7.8}};
 function group(parent,name){const g=new T.Group();g.name=name;parent.add(g);return g;}
 
@@ -192,7 +192,8 @@ export function createBuildingArt(kind){
   config:{scale:20,...CONFIG[kind]},base,body,azimuth,rotor};
 }
 export function constructionProgress(u,time){
- const prefix={barracks:'_barrack',refinery:'_refinery'}[u.kind];
+ time=u._industrialDeath??time;
+ const prefix={barracks:'_barrack',refinery:'_refinery',power:'_power'}[u.kind];
  if(prefix){
   if(u[prefix+'Selling']){const duration=Math.max(.01,u[prefix+'SellFinalizeAt']-u[prefix+'SellT0']);return Math.max(0,1-(time-u[prefix+'SellT0'])/duration);}
   const start=u[prefix+'BuildT0']??u._placedAt??0,end=window.PO?.buildings?.constructionEnd(u)??start;
@@ -205,8 +206,8 @@ export function poseBuildingArt(a,u,time){
  a.base.position.y=-.8*(1-smooth(Math.min(1,progress*3)));
  a.body.position.y=-a.config.height*(1-smooth(Math.max(0,(progress-.15)/.85)));
  if(u._industrialDeath!=null){const t=Math.min(1,(time-u._industrialDeath)/.8);a.body.position.y-=a.config.height*smooth(t);a.base.position.y-=t*.65;}
- if(a.azimuth)a.azimuth.rotation.y=time*.17;
- if(a.rotor){const age=time-(u._activeT0??-100);a.rotor.rotation.y=age>=0&&age<1.4?age/1.4*Math.PI*2:0;}
+ if(a.azimuth)a.azimuth.rotation.y=(u._industrialDeath??time)*.17;
+ if(a.rotor){const age=(u._industrialDeath??time)-(u._activeT0??-100);a.rotor.rotation.y=age>=0&&age<1.4?age/1.4*Math.PI*2:0;}
  a.model.updateMatrixWorld(true);
 }
 export function addFactoryLighting(hull){

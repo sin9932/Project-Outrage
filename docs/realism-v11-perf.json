@@ -1,0 +1,534 @@
+{
+  "mode": "perf",
+  "startedAt": "2026-09-17T02:55:32.755Z",
+  "viewport": {
+    "width": 1800,
+    "height": 1040
+  },
+  "errors": [],
+  "failedRequests": [],
+  "gallery": {},
+  "collapse": {},
+  "performance": {
+    "idle": {
+      "render": {
+        "n": 177,
+        "median": 9.599999964237213,
+        "p95": 11.699999988079071,
+        "max": 15.199999988079071
+      },
+      "frame": {
+        "n": 176,
+        "median": 13.5,
+        "p95": 17.200000047683716,
+        "max": 27.5
+      },
+      "atlas": {
+        "n": 177,
+        "median": 4.399999976158142,
+        "p95": 5.899999976158142,
+        "max": 8.100000023841858
+      },
+      "time": 3.232499999999997,
+      "moving": 0,
+      "moved": 0,
+      "destruction": {
+        "readyKinds": [
+          "factory",
+          "refinery",
+          "repair",
+          "radar",
+          "barracks",
+          "turret",
+          "hq",
+          "power"
+        ],
+        "activeCount": 0,
+        "settledCount": 0,
+        "capacity": 32,
+        "memory": {
+          "geometries": 2402,
+          "textures": 34
+        },
+        "lastRenderedIds": [],
+        "durations": {
+          "factory": 12,
+          "refinery": 18,
+          "repair": 9,
+          "radar": 9,
+          "barracks": 9,
+          "turret": 9,
+          "hq": 18,
+          "power": 12
+        },
+        "materialSources": {
+          "factory": {
+            "matched": 14,
+            "mapped": 0,
+            "source": 15
+          },
+          "refinery": {
+            "matched": 11,
+            "mapped": 0,
+            "source": 13
+          },
+          "repair": {
+            "matched": 10,
+            "mapped": 0,
+            "source": 11
+          },
+          "radar": {
+            "matched": 10,
+            "mapped": 0,
+            "source": 11
+          },
+          "barracks": {
+            "matched": 9,
+            "mapped": 0,
+            "source": 10
+          },
+          "turret": {
+            "matched": 5,
+            "mapped": 0,
+            "source": 5
+          },
+          "hq": {
+            "matched": 13,
+            "mapped": 4,
+            "source": 18
+          },
+          "power": {
+            "matched": 10,
+            "mapped": 0,
+            "source": 11
+          }
+        },
+        "errors": []
+      }
+    },
+    "move": {
+      "render": {
+        "n": 155,
+        "median": 11.199999988079071,
+        "p95": 14.199999988079071,
+        "max": 15.800000011920929
+      },
+      "frame": {
+        "n": 154,
+        "median": 15.300000011920929,
+        "p95": 19.399999976158142,
+        "max": 25
+      },
+      "atlas": {
+        "n": 155,
+        "median": 4.600000023841858,
+        "p95": 6.400000035762787,
+        "max": 7.699999988079071
+      },
+      "time": 6.107200000000016,
+      "moving": 32,
+      "moved": 60,
+      "destruction": {
+        "readyKinds": [
+          "factory",
+          "refinery",
+          "repair",
+          "radar",
+          "barracks",
+          "turret",
+          "hq",
+          "power"
+        ],
+        "activeCount": 0,
+        "settledCount": 0,
+        "capacity": 32,
+        "memory": {
+          "geometries": 2402,
+          "textures": 34
+        },
+        "lastRenderedIds": [],
+        "durations": {
+          "factory": 12,
+          "refinery": 18,
+          "repair": 9,
+          "radar": 9,
+          "barracks": 9,
+          "turret": 9,
+          "hq": 18,
+          "power": 12
+        },
+        "materialSources": {
+          "factory": {
+            "matched": 14,
+            "mapped": 0,
+            "source": 15
+          },
+          "refinery": {
+            "matched": 11,
+            "mapped": 0,
+            "source": 13
+          },
+          "repair": {
+            "matched": 10,
+            "mapped": 0,
+            "source": 11
+          },
+          "radar": {
+            "matched": 10,
+            "mapped": 0,
+            "source": 11
+          },
+          "barracks": {
+            "matched": 9,
+            "mapped": 0,
+            "source": 10
+          },
+          "turret": {
+            "matched": 5,
+            "mapped": 0,
+            "source": 5
+          },
+          "hq": {
+            "matched": 13,
+            "mapped": 4,
+            "source": 18
+          },
+          "power": {
+            "matched": 10,
+            "mapped": 0,
+            "source": 11
+          }
+        },
+        "errors": []
+      }
+    },
+    "combat": {
+      "render": {
+        "n": 155,
+        "median": 13.599999964237213,
+        "p95": 17.5,
+        "max": 22
+      },
+      "frame": {
+        "n": 154,
+        "median": 15.099999964237213,
+        "p95": 21.19999998807907,
+        "max": 33.30000001192093
+      },
+      "atlas": {
+        "n": 155,
+        "median": 4.800000011920929,
+        "p95": 6.100000023841858,
+        "max": 8.199999988079071
+      },
+      "time": 8.998600000000021,
+      "targetHP": 98030.44549999981,
+      "moving": 20,
+      "moved": 60,
+      "destruction": {
+        "readyKinds": [
+          "factory",
+          "refinery",
+          "repair",
+          "radar",
+          "barracks",
+          "turret",
+          "hq",
+          "power"
+        ],
+        "activeCount": 0,
+        "settledCount": 0,
+        "capacity": 32,
+        "memory": {
+          "geometries": 2402,
+          "textures": 34
+        },
+        "lastRenderedIds": [],
+        "durations": {
+          "factory": 12,
+          "refinery": 18,
+          "repair": 9,
+          "radar": 9,
+          "barracks": 9,
+          "turret": 9,
+          "hq": 18,
+          "power": 12
+        },
+        "materialSources": {
+          "factory": {
+            "matched": 14,
+            "mapped": 0,
+            "source": 15
+          },
+          "refinery": {
+            "matched": 11,
+            "mapped": 0,
+            "source": 13
+          },
+          "repair": {
+            "matched": 10,
+            "mapped": 0,
+            "source": 11
+          },
+          "radar": {
+            "matched": 10,
+            "mapped": 0,
+            "source": 11
+          },
+          "barracks": {
+            "matched": 9,
+            "mapped": 0,
+            "source": 10
+          },
+          "turret": {
+            "matched": 5,
+            "mapped": 0,
+            "source": 5
+          },
+          "hq": {
+            "matched": 13,
+            "mapped": 4,
+            "source": 18
+          },
+          "power": {
+            "matched": 10,
+            "mapped": 0,
+            "source": 11
+          }
+        },
+        "errors": []
+      }
+    },
+    "collapses": {
+      "render": {
+        "n": 115,
+        "median": 17.600000023841858,
+        "p95": 23.5,
+        "max": 32.60000002384186
+      },
+      "frame": {
+        "n": 114,
+        "median": 21,
+        "p95": 26.400000035762787,
+        "max": 36.200000047683716
+      },
+      "atlas": {
+        "n": 115,
+        "median": 7.699999988079071,
+        "p95": 10.599999964237213,
+        "max": 20.19999998807907
+      },
+      "time": 11.847200000000008,
+      "targetHP": 95436.23099999967,
+      "moving": 13,
+      "moved": 60,
+      "destruction": {
+        "readyKinds": [
+          "factory",
+          "refinery",
+          "repair",
+          "radar",
+          "barracks",
+          "turret",
+          "hq",
+          "power"
+        ],
+        "activeCount": 4,
+        "settledCount": 0,
+        "capacity": 32,
+        "memory": {
+          "geometries": 2402,
+          "textures": 34
+        },
+        "lastRenderedIds": [
+          92,
+          94,
+          96
+        ],
+        "durations": {
+          "factory": 12,
+          "refinery": 18,
+          "repair": 9,
+          "radar": 9,
+          "barracks": 9,
+          "turret": 9,
+          "hq": 18,
+          "power": 12
+        },
+        "materialSources": {
+          "factory": {
+            "matched": 14,
+            "mapped": 0,
+            "source": 15
+          },
+          "refinery": {
+            "matched": 11,
+            "mapped": 0,
+            "source": 13
+          },
+          "repair": {
+            "matched": 10,
+            "mapped": 0,
+            "source": 11
+          },
+          "radar": {
+            "matched": 10,
+            "mapped": 0,
+            "source": 11
+          },
+          "barracks": {
+            "matched": 9,
+            "mapped": 0,
+            "source": 10
+          },
+          "turret": {
+            "matched": 5,
+            "mapped": 0,
+            "source": 5
+          },
+          "hq": {
+            "matched": 13,
+            "mapped": 4,
+            "source": 18
+          },
+          "power": {
+            "matched": 10,
+            "mapped": 0,
+            "source": 11
+          }
+        },
+        "errors": []
+      }
+    },
+    "hotspots": [
+      {
+        "name": "(program)",
+        "url": "",
+        "n": 994
+      },
+      {
+        "name": "drawMain",
+        "url": "http://127.0.0.1:8776/js/render.js?v=render53",
+        "n": 859
+      },
+      {
+        "name": "drawImage",
+        "url": "",
+        "n": 464
+      },
+      {
+        "name": "drawImage",
+        "url": "",
+        "n": 328
+      },
+      {
+        "name": "OURender.draw",
+        "url": "",
+        "n": 305
+      },
+      {
+        "name": "restore",
+        "url": "",
+        "n": 275
+      },
+      {
+        "name": "restore",
+        "url": "",
+        "n": 211
+      },
+      {
+        "name": "noise2D",
+        "url": "http://127.0.0.1:8776/js/render.js?v=render53",
+        "n": 187
+      },
+      {
+        "name": "updateMatrixWorld",
+        "url": "http://127.0.0.1:8776/vendor/three/three.core.js",
+        "n": 135
+      },
+      {
+        "name": "updateMatrixWorld",
+        "url": "http://127.0.0.1:8776/vendor/three/three.core.js",
+        "n": 120
+      },
+      {
+        "name": "bufferSubData",
+        "url": "",
+        "n": 92
+      },
+      {
+        "name": "getBoundingClientRect",
+        "url": "",
+        "n": 92
+      },
+      {
+        "name": "bufferSubData",
+        "url": "",
+        "n": 87
+      },
+      {
+        "name": "fill",
+        "url": "",
+        "n": 83
+      },
+      {
+        "name": "tickUnits",
+        "url": "http://127.0.0.1:8776/js/sim.js?v=sim36",
+        "n": 79
+      },
+      {
+        "name": "drawIsoTile",
+        "url": "http://127.0.0.1:8776/js/render.js?v=render53",
+        "n": 77
+      },
+      {
+        "name": "updateMatrixWorld",
+        "url": "http://127.0.0.1:8776/vendor/three/three.core.js",
+        "n": 70
+      },
+      {
+        "name": "fillRect",
+        "url": "",
+        "n": 70
+      },
+      {
+        "name": "upload",
+        "url": "http://127.0.0.1:8776/vendor/three/three.module.js",
+        "n": 65
+      },
+      {
+        "name": "drawImage",
+        "url": "",
+        "n": 65
+      }
+    ]
+  },
+  "checks": [
+    "Cold start has model assets and no fatal asset error",
+    "Real move command moves the sixty-vehicle formation",
+    "Real attack command applies damage during sixty-vehicle combat",
+    "Simulation continues through movement, combat and simultaneous collapses",
+    "No uncaught script, WebGL shader or asset console errors",
+    "Cold load has no failed script/model/texture requests"
+  ],
+  "result": "PASS",
+  "finishedAt": "2026-09-17T02:56:00.459Z",
+  "screenshots": [
+    {
+      "label": "play-idle",
+      "file": "docs/realism-v11-play-idle.png"
+    },
+    {
+      "label": "play-move",
+      "file": "docs/realism-v11-play-move.png"
+    },
+    {
+      "label": "play-combat",
+      "file": "docs/realism-v11-play-combat.png"
+    },
+    {
+      "label": "play-collapses",
+      "file": "docs/realism-v11-play-collapses.png"
+    }
+  ]
+}

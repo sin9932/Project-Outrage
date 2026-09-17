@@ -1,0 +1,11 @@
+const fs=require('fs'),path=require('path'),{chromium}=require(process.env.OUTRAGE_PLAYWRIGHT||'playwright');
+(async()=>{const out=process.argv[2]||'docs/material-v11';fs.mkdirSync(path.dirname(out),{recursive:true});
+const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--enable-webgl','--ignore-gpu-blocklist']});
+const page=await browser.newPage({viewport:{width:1200,height:900}}),errors=[];
+page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+await page.goto((process.env.OUTRAGE_URL||'http://127.0.0.1:8776/index.html').replace(/index.html.*$/,'tests/material-pbr.html'));
+await page.waitForFunction(()=>window.materialFixture?.ready,{timeout:90000});await page.screenshot({path:out+'.png'});
+const report=await page.evaluate(()=>{const f=materialFixture,a=f.snapshot();f.rotateEnvironment();const b=f.snapshot();return {continuity:f.continuity,stats:f.stats,profiles:f.profiles,compiled:f.programs(),reflectionResponds:a!==b};});
+await page.screenshot({path:out+'-reflected.png'});report.errors=errors;report.pass=report.continuity.separateSharedOccurrences&&report.continuity.canonicalCoordinateError<1e-6&&report.continuity.fragmentCoordinateError<1e-6&&report.continuity.basisError<1e-6&&report.stats.maps===9&&report.stats.hardEdges>20&&report.compiled.every(Boolean)&&report.reflectionResponds&&!errors.length;
+fs.writeFileSync(out+'.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));await browser.close();if(!report.pass)process.exitCode=1;
+})().catch(e=>{console.error(e);process.exitCode=1;});

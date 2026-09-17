@@ -1,0 +1,1127 @@
+{
+  "version": 1,
+  "kind": "hq",
+  "axes": "Y_UP",
+  "units": "metres",
+  "fps": 30,
+  "frames": 541,
+  "duration": 18.0,
+  "pieceCount": 90,
+  "geometry": "hq.glb",
+  "motion": "hq.motion.bin",
+  "layout": "frame-major Float32 little-endian; piece order; x y z qx qy qz qw",
+  "restAttribute": "_rest_position",
+  "staticNodes": [
+    "foundation_static"
+  ],
+  "pieces": [
+    {
+      "name": "piece_000",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -0.3869847357273102,
+        7.330893516540527,
+        -2.2748639583587646
+      ],
+      "vertexCount": 162,
+      "radius": 3.931245892981975
+    },
+    {
+      "name": "piece_001",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -2.7302541732788086,
+        1.4008069038391113,
+        7.395717144012451
+      ],
+      "vertexCount": 899,
+      "radius": 3.812515389692795
+    },
+    {
+      "name": "piece_002",
+      "mass": 2759.981,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -1.76677668094635,
+        9.672795295715332,
+        5.3237810134887695
+      ],
+      "vertexCount": 298,
+      "radius": 4.210349436890052
+    },
+    {
+      "name": "piece_003",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        6.74073600769043,
+        2.901094913482666,
+        -9.662443161010742
+      ],
+      "vertexCount": 82,
+      "radius": 3.304113702920301
+    },
+    {
+      "name": "piece_004",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -7.221898555755615,
+        7.255014419555664,
+        3.5887110233306885
+      ],
+      "vertexCount": 986,
+      "radius": 2.915607850575276
+    },
+    {
+      "name": "piece_005",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        3.4827897548675537,
+        11.51932430267334,
+        0.2612506151199341
+      ],
+      "vertexCount": 540,
+      "radius": 3.7043815605526405
+    },
+    {
+      "name": "piece_006",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        2.412428140640259,
+        1.3576749563217163,
+        -3.6362531185150146
+      ],
+      "vertexCount": 806,
+      "radius": 4.951545839651819
+    },
+    {
+      "name": "piece_007",
+      "mass": 6041.121,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -7.498201370239258,
+        6.732363700866699,
+        4.7995219230651855
+      ],
+      "vertexCount": 366,
+      "radius": 3.456354367806311
+    },
+    {
+      "name": "piece_008",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        3.599436044692993,
+        5.80171537399292,
+        4.708162307739258
+      ],
+      "vertexCount": 324,
+      "radius": 3.5524220237556565
+    },
+    {
+      "name": "piece_009",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -5.662875175476074,
+        5.712167739868164,
+        -6.609341144561768
+      ],
+      "vertexCount": 474,
+      "radius": 2.9728605887292474
+    },
+    {
+      "name": "piece_010",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -9.660749435424805,
+        5.627190589904785,
+        -7.051825523376465
+      ],
+      "vertexCount": 545,
+      "radius": 3.0596385124664622
+    },
+    {
+      "name": "piece_011",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -9.768117904663086,
+        6.18681526184082,
+        -10.151156425476074
+      ],
+      "vertexCount": 250,
+      "radius": 4.694227858192585
+    },
+    {
+      "name": "piece_012",
+      "mass": 1237.164,
+      "releaseFrame": 7,
+      "initialPosition": [
+        5.750585079193115,
+        1.0308469533920288,
+        1.6390570402145386
+      ],
+      "vertexCount": 292,
+      "radius": 2.1252409822680445
+    },
+    {
+      "name": "piece_013",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        11.449637413024902,
+        4.193097114562988,
+        0.8391641974449158
+      ],
+      "vertexCount": 453,
+      "radius": 4.093666923932155
+    },
+    {
+      "name": "piece_014",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -5.433166980743408,
+        8.645711898803711,
+        3.8741793632507324
+      ],
+      "vertexCount": 735,
+      "radius": 3.005696838227965
+    },
+    {
+      "name": "piece_015",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        10.649848937988281,
+        8.369306564331055,
+        0.7282156944274902
+      ],
+      "vertexCount": 189,
+      "radius": 3.041199900900054
+    },
+    {
+      "name": "piece_016",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -1.822765827178955,
+        2.2640368938446045,
+        -6.087149143218994
+      ],
+      "vertexCount": 903,
+      "radius": 3.656650961384622
+    },
+    {
+      "name": "piece_017",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        11.437750816345215,
+        5.0815815925598145,
+        -2.7859063148498535
+      ],
+      "vertexCount": 360,
+      "radius": 2.818773108427815
+    },
+    {
+      "name": "piece_018",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -4.57733678817749,
+        6.492718696594238,
+        -10.225702285766602
+      ],
+      "vertexCount": 229,
+      "radius": 4.4016436584595455
+    },
+    {
+      "name": "piece_019",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -0.2719210684299469,
+        7.7779035568237305,
+        -9.301260948181152
+      ],
+      "vertexCount": 189,
+      "radius": 2.9112552385459143
+    },
+    {
+      "name": "piece_020",
+      "mass": 7119.075,
+      "releaseFrame": 7,
+      "initialPosition": [
+        0.07905925810337067,
+        9.063484191894531,
+        -6.142975807189941
+      ],
+      "vertexCount": 140,
+      "radius": 2.5131788088832834
+    },
+    {
+      "name": "piece_021",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        8.235483169555664,
+        10.953032493591309,
+        4.053062438964844
+      ],
+      "vertexCount": 532,
+      "radius": 3.82394782286325
+    },
+    {
+      "name": "piece_022",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        8.448664665222168,
+        1.8364174365997314,
+        4.6518330574035645
+      ],
+      "vertexCount": 578,
+      "radius": 4.035913328068116
+    },
+    {
+      "name": "piece_023",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -1.6664360761642456,
+        2.4296302795410156,
+        -2.985812187194824
+      ],
+      "vertexCount": 916,
+      "radius": 4.215113421732065
+    },
+    {
+      "name": "piece_024",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -11.39100456237793,
+        1.4598636627197266,
+        5.987959384918213
+      ],
+      "vertexCount": 191,
+      "radius": 2.449659977035764
+    },
+    {
+      "name": "piece_025",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        10.322990417480469,
+        8.761235237121582,
+        -3.134190320968628
+      ],
+      "vertexCount": 90,
+      "radius": 3.090894816918359
+    },
+    {
+      "name": "piece_026",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        8.315018653869629,
+        11.114091873168945,
+        -4.612811088562012
+      ],
+      "vertexCount": 289,
+      "radius": 3.2483503299703633
+    },
+    {
+      "name": "piece_027",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -0.3750501871109009,
+        7.28706169128418,
+        3.1951704025268555
+      ],
+      "vertexCount": 448,
+      "radius": 3.1298955336861214
+    },
+    {
+      "name": "piece_028",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -1.1005367040634155,
+        9.589506149291992,
+        4.005448818206787
+      ],
+      "vertexCount": 774,
+      "radius": 4.149017246778467
+    },
+    {
+      "name": "piece_029",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        3.424144744873047,
+        1.2670129537582397,
+        1.6466550827026367
+      ],
+      "vertexCount": 526,
+      "radius": 3.2061661542001447
+    },
+    {
+      "name": "piece_030",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        7.789433479309082,
+        11.491405487060547,
+        -8.054040908813477
+      ],
+      "vertexCount": 229,
+      "radius": 2.511628856800452
+    },
+    {
+      "name": "piece_031",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        9.990900039672852,
+        9.600764274597168,
+        -7.25684928894043
+      ],
+      "vertexCount": 384,
+      "radius": 3.2533244955875658
+    },
+    {
+      "name": "piece_032",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        2.6928744316101074,
+        1.2001644372940063,
+        7.774449348449707
+      ],
+      "vertexCount": 458,
+      "radius": 4.761570871856144
+    },
+    {
+      "name": "piece_033",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -1.7318484783172607,
+        1.5958592891693115,
+        3.607192277908325
+      ],
+      "vertexCount": 1298,
+      "radius": 3.6491369683769785
+    },
+    {
+      "name": "piece_034",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -0.1816459745168686,
+        4.382469654083252,
+        3.9760444164276123
+      ],
+      "vertexCount": 533,
+      "radius": 3.4260703370489547
+    },
+    {
+      "name": "piece_035",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        11.622796058654785,
+        2.3196492195129395,
+        -5.976414680480957
+      ],
+      "vertexCount": 237,
+      "radius": 2.705795152429881
+    },
+    {
+      "name": "piece_036",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -1.4818800687789917,
+        2.2443206310272217,
+        -8.57126235961914
+      ],
+      "vertexCount": 209,
+      "radius": 3.896051200173866
+    },
+    {
+      "name": "piece_037",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -1.8923077583312988,
+        4.9439496994018555,
+        -8.798271179199219
+      ],
+      "vertexCount": 272,
+      "radius": 3.593605221029643
+    },
+    {
+      "name": "piece_038",
+      "mass": 7576.024,
+      "releaseFrame": 7,
+      "initialPosition": [
+        3.576122522354126,
+        4.908807277679443,
+        -9.656512260437012
+      ],
+      "vertexCount": 74,
+      "radius": 3.123495849175998
+    },
+    {
+      "name": "piece_039",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        1.514568567276001,
+        10.71182918548584,
+        -4.684168815612793
+      ],
+      "vertexCount": 330,
+      "radius": 3.9741834557572515
+    },
+    {
+      "name": "piece_040",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        5.210498809814453,
+        12.092839241027832,
+        -3.502880334854126
+      ],
+      "vertexCount": 285,
+      "radius": 3.110375660274463
+    },
+    {
+      "name": "piece_041",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -6.30330753326416,
+        1.9112154245376587,
+        -6.130737781524658
+      ],
+      "vertexCount": 189,
+      "radius": 3.858428282973503
+    },
+    {
+      "name": "piece_042",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -6.052958011627197,
+        4.646960735321045,
+        -6.332454204559326
+      ],
+      "vertexCount": 246,
+      "radius": 4.0003896761866
+    },
+    {
+      "name": "piece_043",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -4.869299411773682,
+        2.3623483180999756,
+        -9.477773666381836
+      ],
+      "vertexCount": 206,
+      "radius": 2.944303729385664
+    },
+    {
+      "name": "piece_044",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -4.901910305023193,
+        5.017789840698242,
+        -9.2943754196167
+      ],
+      "vertexCount": 336,
+      "radius": 2.9187720442925795
+    },
+    {
+      "name": "piece_045",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        2.1039130687713623,
+        10.377755165100098,
+        4.8433451652526855
+      ],
+      "vertexCount": 749,
+      "radius": 3.804864593394879
+    },
+    {
+      "name": "piece_046",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -12.28531265258789,
+        2.356656789779663,
+        -6.268469333648682
+      ],
+      "vertexCount": 123,
+      "radius": 3.9389754059123763
+    },
+    {
+      "name": "piece_047",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -8.184701919555664,
+        2.14850115776062,
+        -5.398029804229736
+      ],
+      "vertexCount": 109,
+      "radius": 3.49908539197894
+    },
+    {
+      "name": "piece_048",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        2.0250415802001953,
+        9.10125732421875,
+        5.245291233062744
+      ],
+      "vertexCount": 469,
+      "radius": 4.014808668290267
+    },
+    {
+      "name": "piece_049",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        4.541467189788818,
+        7.932209014892578,
+        5.3141374588012695
+      ],
+      "vertexCount": 230,
+      "radius": 2.4208913959186873
+    },
+    {
+      "name": "piece_050",
+      "mass": 7363.399,
+      "releaseFrame": 7,
+      "initialPosition": [
+        11.371203422546387,
+        5.69276762008667,
+        -5.779132843017578
+      ],
+      "vertexCount": 351,
+      "radius": 2.363933000465538
+    },
+    {
+      "name": "piece_051",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        10.977096557617188,
+        5.6384172439575195,
+        -8.387481689453125
+      ],
+      "vertexCount": 298,
+      "radius": 3.545512067777221
+    },
+    {
+      "name": "piece_052",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -12.058307647705078,
+        1.6931318044662476,
+        -8.328929901123047
+      ],
+      "vertexCount": 121,
+      "radius": 3.702149500100827
+    },
+    {
+      "name": "piece_053",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -10.927270889282227,
+        4.689333915710449,
+        -9.545428276062012
+      ],
+      "vertexCount": 132,
+      "radius": 3.2146952375777023
+    },
+    {
+      "name": "piece_054",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        2.0500376224517822,
+        1.6953892707824707,
+        4.758822441101074
+      ],
+      "vertexCount": 935,
+      "radius": 3.153667980129978
+    },
+    {
+      "name": "piece_055",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        3.4022774696350098,
+        1.4892739057540894,
+        4.177146911621094
+      ],
+      "vertexCount": 1326,
+      "radius": 3.006828335352546
+    },
+    {
+      "name": "piece_056",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        6.687904357910156,
+        4.71266508102417,
+        4.480317115783691
+      ],
+      "vertexCount": 177,
+      "radius": 2.5461562230655974
+    },
+    {
+      "name": "piece_057",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        10.410134315490723,
+        4.797106742858887,
+        4.225980758666992
+      ],
+      "vertexCount": 535,
+      "radius": 3.1021465134826354
+    },
+    {
+      "name": "piece_058",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -9.537795066833496,
+        2.6249771118164062,
+        3.414393424987793
+      ],
+      "vertexCount": 480,
+      "radius": 3.078718312201476
+    },
+    {
+      "name": "piece_059",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -9.333212852478027,
+        2.1143696308135986,
+        1.3773441314697266
+      ],
+      "vertexCount": 284,
+      "radius": 3.418966110763334
+    },
+    {
+      "name": "piece_060",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -8.142973899841309,
+        2.5256710052490234,
+        5.764861106872559
+      ],
+      "vertexCount": 449,
+      "radius": 2.924640657286413
+    },
+    {
+      "name": "piece_061",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -6.443721294403076,
+        2.437047243118286,
+        5.838046550750732
+      ],
+      "vertexCount": 309,
+      "radius": 2.7868534417055373
+    },
+    {
+      "name": "piece_062",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        1.7642452716827393,
+        10.969185829162598,
+        -7.7709150314331055
+      ],
+      "vertexCount": 274,
+      "radius": 2.584350375481377
+    },
+    {
+      "name": "piece_063",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        4.790279865264893,
+        12.053574562072754,
+        -7.372993469238281
+      ],
+      "vertexCount": 492,
+      "radius": 2.8500375736446157
+    },
+    {
+      "name": "piece_064",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -6.707596302032471,
+        2.9754183292388916,
+        3.880479574203491
+      ],
+      "vertexCount": 338,
+      "radius": 3.3484589761605124
+    },
+    {
+      "name": "piece_065",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -7.216095447540283,
+        2.5830295085906982,
+        1.3135854005813599
+      ],
+      "vertexCount": 473,
+      "radius": 3.032943891364734
+    },
+    {
+      "name": "piece_066",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -9.013908386230469,
+        1.7953113317489624,
+        -9.102355003356934
+      ],
+      "vertexCount": 241,
+      "radius": 2.9016162170959547
+    },
+    {
+      "name": "piece_067",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -9.218231201171875,
+        4.01530122756958,
+        -9.50084400177002
+      ],
+      "vertexCount": 245,
+      "radius": 3.316552094935909
+    },
+    {
+      "name": "piece_068",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -4.98479700088501,
+        2.0638904571533203,
+        3.642427921295166
+      ],
+      "vertexCount": 382,
+      "radius": 2.7114547324013194
+    },
+    {
+      "name": "piece_069",
+      "mass": 3364.499,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -5.952807426452637,
+        5.233789920806885,
+        3.4930355548858643
+      ],
+      "vertexCount": 245,
+      "radius": 1.84469728550112
+    },
+    {
+      "name": "piece_070",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        8.412935256958008,
+        1.2999308109283447,
+        9.0706787109375
+      ],
+      "vertexCount": 395,
+      "radius": 3.6905084769647503
+    },
+    {
+      "name": "piece_071",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        11.031075477600098,
+        1.4077509641647339,
+        9.451966285705566
+      ],
+      "vertexCount": 795,
+      "radius": 3.4791973437690933
+    },
+    {
+      "name": "piece_072",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -1.4495779275894165,
+        1.9676508903503418,
+        0.18708978593349457
+      ],
+      "vertexCount": 419,
+      "radius": 2.9056664670634387
+    },
+    {
+      "name": "piece_073",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -0.9576446413993835,
+        4.815340042114258,
+        -0.21801890432834625
+      ],
+      "vertexCount": 236,
+      "radius": 2.282995359759016
+    },
+    {
+      "name": "piece_074",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        7.21198034286499,
+        7.990889072418213,
+        4.9229512214660645
+      ],
+      "vertexCount": 55,
+      "radius": 2.43203943498106
+    },
+    {
+      "name": "piece_075",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        10.856977462768555,
+        7.4423651695251465,
+        4.245325088500977
+      ],
+      "vertexCount": 287,
+      "radius": 2.610145155384424
+    },
+    {
+      "name": "piece_076",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -1.7880300283432007,
+        6.05866003036499,
+        -5.757634162902832
+      ],
+      "vertexCount": 488,
+      "radius": 3.1288787040498027
+    },
+    {
+      "name": "piece_077",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -2.110368490219116,
+        5.987883567810059,
+        -7.421778678894043
+      ],
+      "vertexCount": 274,
+      "radius": 3.00473753063745
+    },
+    {
+      "name": "piece_078",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        7.905587196350098,
+        11.215615272521973,
+        1.1709662675857544
+      ],
+      "vertexCount": 420,
+      "radius": 3.2001524553639187
+    },
+    {
+      "name": "piece_079",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        7.686601161956787,
+        11.312063217163086,
+        -0.9250498414039612
+      ],
+      "vertexCount": 180,
+      "radius": 3.0043698016431803
+    },
+    {
+      "name": "piece_080",
+      "mass": 5249.853,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -4.796957969665527,
+        1.4793486595153809,
+        0.6778706312179565
+      ],
+      "vertexCount": 174,
+      "radius": 2.0117581113649647
+    },
+    {
+      "name": "piece_081",
+      "mass": 4520.517,
+      "releaseFrame": 7,
+      "initialPosition": [
+        -3.535487413406372,
+        1.2453956604003906,
+        -3.7519500255584717
+      ],
+      "vertexCount": 65,
+      "radius": 2.8632893347528454
+    },
+    {
+      "name": "piece_082",
+      "mass": 800.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        6.276571750640869,
+        1.008056879043579,
+        -0.43325287103652954
+      ],
+      "vertexCount": 40,
+      "radius": 0.26491130112256717
+    },
+    {
+      "name": "piece_083",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        11.50049114227295,
+        2.123244524002075,
+        -2.802156686782837
+      ],
+      "vertexCount": 240,
+      "radius": 2.4706773176089323
+    },
+    {
+      "name": "piece_084",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        10.942828178405762,
+        2.9402480125427246,
+        -8.11426830291748
+      ],
+      "vertexCount": 111,
+      "radius": 3.62378984837961
+    },
+    {
+      "name": "piece_085",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        11.917323112487793,
+        1.988040804862976,
+        -7.6505842208862305
+      ],
+      "vertexCount": 251,
+      "radius": 3.1031897477600903
+    },
+    {
+      "name": "piece_086",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        2.2870137691497803,
+        1.5077459812164307,
+        -6.731947422027588
+      ],
+      "vertexCount": 424,
+      "radius": 4.321361807517998
+    },
+    {
+      "name": "piece_087",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        3.0840611457824707,
+        1.4087626934051514,
+        -6.766685485839844
+      ],
+      "vertexCount": 146,
+      "radius": 4.426559285581144
+    },
+    {
+      "name": "piece_088",
+      "mass": 8000.0,
+      "releaseFrame": 7,
+      "initialPosition": [
+        4.304098129272461,
+        11.483388900756836,
+        4.477274417877197
+      ],
+      "vertexCount": 494,
+      "radius": 2.9275564428494714
+    },
+    {
+      "name": "piece_089",
+      "mass": 6213.187,
+      "releaseFrame": 7,
+      "initialPosition": [
+        4.977775573730469,
+        12.16984748840332,
+        2.35034441947937
+      ],
+      "vertexCount": 198,
+      "radius": 2.4791593204250537
+    }
+  ],
+  "diagnostics": {
+    "engine": "Blender 5.1.0 / Bullet rigid body",
+    "realPhysics": true,
+    "gravity": [
+      0,
+      -9.81,
+      0
+    ],
+    "substepsPerFrame": 24,
+    "solverIterations": 80,
+    "collisionProxyInset": 0.015,
+    "restitution": 0.02,
+    "friction": 0.82,
+    "fractureCutFaces": 3526,
+    "blastInitialization": "bounded horizontal velocity over one frame then dynamic Bullet",
+    "blastSpeedMetresPerSecond": 4.199999999999999,
+    "blastDurationSeconds": 0.03333333333333333,
+    "hollowArchitecturalShells": true,
+    "groundPenetrationMetres": 0.03213,
+    "maxHeightMetres": 12.5429,
+    "initialHeightMetres": 12.5429,
+    "finalHeightMetres": 10.0471,
+    "settledBodyFraction": 1.0,
+    "finalMaxLinearSpeed": 0.0196,
+    "bodiesFallenOverHalfMetre": 45,
+    "meanVerticalDropMetres": 2.7924,
+    "bakeWallSeconds": 29.62
+  }
+}

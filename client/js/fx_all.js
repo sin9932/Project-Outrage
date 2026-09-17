@@ -668,7 +668,7 @@ function drawBlood(ctx, w2s, cam){
     if (!b) return;
     const w = (b.w||0), h = (b.h||0);
     let size = Math.sqrt((w*w+h*h)) / (TILE*1.25);
-    size = clamp(size, 1.4, 3.6);
+    size = clamp(size, 1.4, 3.6) * (b.physical ? .65 : 1);
     const ex = {
       x: b.x, y: b.y,
       t: 0,
@@ -678,7 +678,7 @@ function drawBlood(ctx, w2s, cam){
     };
 
     // Flame plumes (slow, rising)
-    const flameN = 12;
+    const flameN = b.physical ? 6 : 12;
     for (let i=0;i<flameN;i++){
       const ang = Math.random()*Math.PI*2;
       const spd = 70 + Math.random()*120;
@@ -696,7 +696,7 @@ function drawBlood(ctx, w2s, cam){
     }
 
     // A few embers (mid speed)
-    const emberN = 8;
+    const emberN = b.physical ? 4 : 8;
     for (let i=0;i<emberN;i++){
       const ang = (-Math.PI/2) + (Math.random()*Math.PI);
       const spd = 170 + Math.random()*220;
