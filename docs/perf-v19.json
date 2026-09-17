@@ -1,0 +1,93 @@
+{
+  "normal": {
+    "median": 8.30000000000291,
+    "p95": 8.400000000001455,
+    "render": 1.3677777770492765,
+    "draws": 0,
+    "shadow": 0,
+    "pages": 0,
+    "sprites": 0,
+    "cache": {
+      "ready": true,
+      "hits": 0,
+      "misses": 16,
+      "pages": 17,
+      "bytes": 149479424,
+      "error": null
+    },
+    "clockRatio": 1.0006003602400133
+  },
+  "base": {
+    "median": 8.399999999997817,
+    "p95": 16.700000000000728,
+    "render": 1.201666667064031,
+    "draws": 52,
+    "shadow": 52,
+    "pages": 1,
+    "sprites": 19,
+    "cache": {
+      "ready": true,
+      "hits": 16993,
+      "misses": 104,
+      "pages": 24,
+      "bytes": 200835072,
+      "error": null
+    },
+    "clockRatio": 1.001935911133596
+  },
+  "baseWarm": {
+    "median": 8.399999999997817,
+    "p95": 16.700000000000728,
+    "render": 1.2511111117071576,
+    "draws": 52,
+    "shadow": 52,
+    "pages": 1,
+    "sprites": 19,
+    "cache": {
+      "ready": true,
+      "hits": 27405,
+      "misses": 104,
+      "pages": 24,
+      "bytes": 200835072,
+      "error": null
+    },
+    "clockRatio": 1.001732192523283
+  },
+  "crowd": {
+    "median": 8.400000000001455,
+    "p95": 16.700000000004366,
+    "render": 1.2316666662693023,
+    "draws": 52,
+    "shadow": 52,
+    "pages": 1,
+    "sprites": 86,
+    "cache": {
+      "ready": true,
+      "hits": 87124,
+      "misses": 155,
+      "pages": 25,
+      "bytes": 199909376,
+      "error": null
+    },
+    "clockRatio": 1.0018386686041203
+  },
+  "forcedLowFPS": {
+    "median": 58.400000000001455,
+    "p95": 75,
+    "render": 1.4422222230169508,
+    "draws": 52,
+    "shadow": 52,
+    "pages": 1,
+    "sprites": 86,
+    "cache": {
+      "ready": true,
+      "hits": 90994,
+      "misses": 155,
+      "pages": 25,
+      "bytes": 199909376,
+      "error": null
+    },
+    "clockRatio": 0.9787879882876245
+  },
+  "errors": []
+}

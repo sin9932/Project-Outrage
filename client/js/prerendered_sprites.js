@@ -1,5 +1,6 @@
-import {sampleEngineerMotion} from './engineer_art.js?v=17';
-const root=new URL('../asset/prerendered/v17/',import.meta.url);
+import {sampleEngineerMotion} from './engineer_art.js?v=19';
+import {engineerClip} from './engineer_motion.js?v=19';
+const root=new URL('../asset/prerendered/v19/',import.meta.url);
 const pages=new Map(),pending=new Map(),poses=new Map();
 let serial=0,bytes=0,manifest=null,worker;
 const LIMIT=192*1024*1024;
@@ -35,20 +36,11 @@ export function pruneSpritePoses(live,time){
  for(const [id,p] of poses)if(!live.has(id)||time<p.seen)poses.delete(id);
 }
 function motion(u,time){
- const {prev,posture,move,phase}=sampleEngineerMotion(u,time,poses,window.OUTankMotion);
- let seq='ready',f=(time%2)/2,loop=true;
- if(u._engineerDeath!=null){seq=u._deathProne>.7?'proneDie':'die';f=(time-u._engineerDeath)/(seq==='die'?1.5:1.2);loop=false;}
- else if(posture.state==='down'){seq='down';f=(time-u.proneAt)/.24;loop=false;}
- else if(posture.state==='up'){seq='up';f=(time-u.proneUntil)/.42;loop=false;}
- else if(posture.blend>.5){seq=move?'crawl':'prone';f=phase/(Math.PI*2);}
- else if(move){seq='run';f=phase/(Math.PI*2);}
- else{
-  const idle=time-prev.idleSince,local=(idle-7)%10;
-  if(idle>=7&&local<3.2){seq=Math.floor((idle-7)/10)%2?'idle2':'idle1';f=local/3.2;loop=false;}
- }
- prev.x=u.x;prev.y=u.y;prev.seen=time;poses.set(u.id,prev);
- return {key:'engineer-'+seq+'-'+(((u.faceDir??u.dir??6)%8+8)%8),f,loop};
+ const state=sampleEngineerMotion(u,time,poses,window.OUTankMotion),clip=engineerClip(u,time,state),p=state.prev;
+ p.x=u.x;p.y=u.y;p.seen=time;poses.set(u.id,p);
+ return {key:'engineer-'+clip.name+'-'+(((u.faceDir??u.dir??6)%8+8)%8),f:clip.f,loop:clip.loop};
 }
+
 function building(u,time,power,progress){
  if(u._collapseAt!=null||u._industrialDeath!=null||u._factoryDeath!=null||u._sentryDeath!=null)return null;
  const kind=u.kind,damaged=u.hp/u.hpMax<.2;

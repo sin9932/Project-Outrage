@@ -1,8 +1,9 @@
 import * as T from 'three';
+import {applyEngineerClip,engineerClip,MOTION} from './engineer_motion.js?v=19';
 // Render-only human rig. Y-up, Z-forward; world height and gait in one contract.
-export const ENGINEER_ART=Object.freeze({scale:20,renderSpan:8,modelScale:1.18,thigh:.61,shin:.57,stride:2.5});
+export const ENGINEER_ART=Object.freeze({scale:20,renderSpan:8,modelScale:1.34,thigh:.61,shin:.57,stride:2.5});
 export function createEngineer(){
- const model=new T.Group(),hull=new T.Group();model.add(hull);hull.scale.set(1.25,ENGINEER_ART.modelScale,1.17);
+ const model=new T.Group(),hull=new T.Group();model.add(hull);hull.scale.setScalar(ENGINEER_ART.modelScale);
  const mat=(name,color,roughness=.85)=>{const m=new T.MeshStandardMaterial({color,roughness,metalness:0});m.name=name;m.userData.organic=true;return m;};
  const cloth=mat('Engineer | cotton workwear',0x827956),seam=mat('Engineer | cloth seams',0x41494b),vest=mat('Engineer | light grey protective vest',0xd6d2bd);
  const shirt=mat('Engineer | rolled ivory work shirt',0xd5d3c1);
@@ -143,138 +144,26 @@ export function createEngineer(){
  const rig={pelvis,torso,head,legs,knees,feet,arms,elbows,hands,bag,bags};
  return {model,hull,legs,arms,rig,extraParts:[pelvis,torso,head,...legs,...knees,...feet,...arms,...elbows,...hands,...bags],materials:[team]};
 }
-// Two-bone leg solution; stance feet move backwards by exactly the root travel.
-function placeFoot(hip,knee,ankle,y,z,roll){
- const a=ENGINEER_ART.thigh,b=ENGINEER_ART.shin,d=Math.min(a+b-.001,Math.hypot(y,z));
- const safe=v=>Math.max(-1,Math.min(1,v));
- hip.rotation.x=Math.atan2(-z,-y)-Math.acos(safe((a*a+d*d-b*b)/(2*a*d)));
- knee.rotation.x=Math.PI-Math.acos(safe((a*a+b*b-d*d)/(2*a*b)));
- ankle.rotation.x=-hip.rotation.x-knee.rotation.x+roll;
-}
-function sampleCycle(keys,phase){const f=((phase/(Math.PI*2)%1)+1)%1*keys.length,i=Math.floor(f),t=f-i;return keys[i]+(keys[(i+1)%keys.length]-keys[i])*(t*t*(3-2*t));}
-const clamp01=x=>Math.max(0,Math.min(1,x));
-const ease=x=>{x=clamp01(x);return x*x*(3-2*x);};
+
 export function sampleEngineerMotion(u,time,cache,motion){
  let prev=cache.get(u.id);
- if(!prev||prev.unit!==u||time<prev.seen)prev={unit:u,x:u.x,y:u.y,phase:0,blend:0,seen:time,idleSince:time,yaw:Math.PI/2-motion.fromDir(u.faceDir??u.dir??6)};
+ if(!prev||prev.unit!==u||time<prev.seen)prev={unit:u,x:u.x,y:u.y,phase:0,blend:0,seen:time,idleSince:time};
  const dt=Math.max(0,time-prev.seen),distance=Math.hypot(u.x-prev.x,u.y-prev.y);
- const posture=globalThis.OUInfantryMotion?.poseAt(u,time)||{state:'ready',blend:0},prone=posture.blend;
+ const posture=globalThis.OUInfantryMotion?.poseAt(u,time)||{state:'ready',blend:0};
  if(dt>0){
   const moving=distance>.005&&distance<Math.max(200,dt*500);
-  if(moving){prev.phase+=distance/(ENGINEER_ART.scale*ENGINEER_ART.modelScale*(prone>.5?1.4:2.5))*Math.PI*2;prev.idleSince=time;}
-  // Only actual translation drives gait. A blocked move order must not jog.
+  if(moving){
+   const nominal=(u.speed||272)*(posture.blend>.5?.38:1),duration=posture.blend>.5?MOTION.crawlSeconds:MOTION.runSeconds;
+   prev.phase+=distance/(nominal*duration)*Math.PI*2;prev.idleSince=time;
+  }
   prev.blend=moving?1:0;
  }
  return {prev,posture,move:prev.blend,phase:prev.phase};
 }
 export function poseEngineer(asset,u,time,cache,motion){
- const {prev,posture,move,phase}=sampleEngineerMotion(u,time,cache,motion),prone=posture.blend;
- const r=asset.rig,death=u._engineerDeath;
- for(const n of [r.pelvis,r.torso,r.head,...r.legs,...r.knees,...r.feet,...r.arms,...r.elbows,...r.hands,r.bag])n.rotation.set(0,0,0);
- r.bag.position.set(.025,-.185,0);r.bag.scale.set(1,1,1);
- r.pelvis.position.set(0,1.27,0);r.torso.scale.y=1+Math.sin(time*2.2)*.004*(1-move);
- r.head.rotation.y=Math.sin(time*.6)*.04*(1-move);
- let sequence=move?'run':'ready';
- if(move){
-  r.pelvis.position.y=1.10+sampleCycle([.08,.015,0,.085,.025,0],phase);
-  r.pelvis.rotation.y=.07*Math.sin(phase);r.pelvis.rotation.z=.035*Math.sin(phase);
-  r.torso.rotation.x=.30+sampleCycle([0,.015,.05,0,.015,.05],phase);r.torso.rotation.y=-.13*Math.sin(phase);r.head.rotation.x=-.13;
-  for(let i=0;i<2;i++){
-   const q=(phase+i*Math.PI)%(Math.PI*2),s=Math.sin(q),c=Math.cos(q);
-   const f=q/(Math.PI*2),stance=f<.38,v=stance?0:(f-.38)/.62;
-   const z=stance?.475-2.5*f:-.475+.95*ease(v);
-   const lift=stance?0:.34*Math.sin(Math.PI*v);
-   placeFoot(r.legs[i],r.knees[i],r.feet[i],.11-r.pelvis.position.y+lift,z,stance?0:-.45*Math.sin(Math.PI*v));
-   r.arms[i].rotation.x=sampleCycle([-.65,-.40,.20,.68,.37,-.22],q);
-   r.elbows[i].rotation.x=i===0?sampleCycle([-.95,-1.20,-1.38,-1.05,-.9,-1.1],q):-.20-.22*Math.max(0,-c);
-  }
- }else{
-  r.legs[0].rotation.x=-.03;r.legs[1].rotation.x=.02;
-  r.knees[0].rotation.x=r.knees[1].rotation.x=.04;
-  r.elbows[0].rotation.x=-.12;r.elbows[1].rotation.x=-.09;
-  const idle=time-prev.idleSince,slot=Math.floor(Math.max(0,idle-7)/10),local=(idle-7)%10;
-  if(idle>=7&&local<3.2){
-   const w=Math.sin(Math.PI*local/3.2),type=slot%2;
-   sequence=type?'idle2':'idle1';
-   if(!type){ // Lift free hand to hardhat, scratch temple and look around.
-    r.arms[0].rotation.x=-2.15*w;r.arms[0].rotation.z=.32*w;
-    r.elbows[0].rotation.x=-1.5*w;r.hands[0].rotation.z=.3*Math.sin(local*10)*w;
-    r.head.rotation.z=-.10*w;r.head.rotation.y=.28*Math.sin(local*2)*w;
-   }else{ // Inspect watch, then stretch shoulder while keeping case in right hand.
-    r.arms[0].rotation.x=-.85*w;r.arms[0].rotation.z=-.48*w;
-    r.elbows[0].rotation.x=-1.4*w;r.head.rotation.x=.32*w;r.head.rotation.y=-.28*w;
-    r.torso.rotation.y=-.16*w;
-   }
-  }
- }
- r.hands[0].rotation.x=.06*move;r.hands[0].rotation.y=-.35*move;
- r.arms[0].rotation.z-=.05;r.arms[1].rotation.z+=.10;
- if(prone>0){
-  sequence=posture.state==='prone'?(move?'crawl':'prone'):posture.state;
-  r.pelvis.position.y=r.pelvis.position.y*(1-prone)+(.17+.004*Math.sin(phase*2)*move)*prone;
-  r.pelvis.position.z=-.18*prone;r.pelvis.rotation.x=1.565*prone;
-  r.pelvis.rotation.y*=1-prone;r.pelvis.rotation.z=.018*Math.sin(phase)*move*prone;
-  r.torso.rotation.x=-.035*prone;r.head.rotation.x=-.55*prone;
-  for(let i=0;i<2;i++){
-   const q=phase+i*Math.PI;
-   r.legs[i].rotation.x=r.legs[i].rotation.x*(1-prone)+(-.025+.018*Math.sin(q)*move)*prone;
-   r.legs[i].rotation.z=(i===0?-1:1)*(.10+.15*Math.max(0,Math.sin(q))*move)*prone;
-   r.knees[i].rotation.x=r.knees[i].rotation.x*(1-prone)+(.015)*prone;
-   r.knees[i].rotation.z=(i===0?1:-1)*.32*Math.max(0,Math.sin(q))*move*prone;
-   r.feet[i].rotation.x=1.35*prone;
-   r.arms[i].rotation.x=r.arms[i].rotation.x*(1-prone)+(-2.57+.28*Math.sin(q)*move)*prone;
-   r.arms[i].rotation.z=(i===0?-.25:.25)*prone;
-   r.elbows[i].rotation.x=(-.62-.25*Math.sin(q)*move)*prone;
-  }
- }
- if(death!=null){
-  sequence='die';
-  const age=Math.max(0,time-death),flinch=ease(age/.20),kneel=ease((age-.25)/.45),fall=ease((age-.55)/.62);
-  const was=u._deathProne||0;
-  if(was>.7){
-   r.pelvis.position.set(0,.23,-.18);r.pelvis.rotation.set(1.48,0,ease(age/.7)*1.3);
-   r.head.rotation.x=-.30;r.arms[0].rotation.x=-1.8;r.arms[1].rotation.x=-1.6;
-  }else{
-   // RA2 frames 134?148: recoil, stagger, knees buckle, backward fall, settle supine.
-   r.pelvis.position.set(0,1.24-.50*kneel-.52*fall,-.38*fall);
-   r.pelvis.rotation.set(-.20*flinch-1.35*fall,.06*Math.sin(age*8)*(1-fall),.08*fall);
-   r.torso.rotation.x=-.18*flinch*(1-fall);r.head.rotation.x=-.26*flinch*(1-fall);
-   r.arms[0].rotation.set(-1.3*flinch*(1-fall)+.3*fall,0,-.50*flinch-.35*fall);
-   r.arms[1].rotation.set(-1.5*flinch*(1-fall)+.15*fall,0,.65*flinch+.15*fall);
-   r.elbows[0].rotation.x=-.45*(1-fall);r.elbows[1].rotation.x=-.65*(1-fall);
-   for(let i=0;i<2;i++){
-    r.legs[i].rotation.x=-.70*kneel*(1-fall)+(i===0?.12:-.10)*fall;
-    r.legs[i].rotation.z=(i===0?-.10:.13)*fall;
-    r.knees[i].rotation.x=1.45*kneel*(1-fall)+.12*fall;
-    r.feet[i].rotation.x=-.30*kneel*(1-fall);
-   }
-  }
- }
- r.bag.rotation.x=move?-.16*Math.sin(phase-.65):-r.arms[1].rotation.x-r.elbows[1].rotation.x;
- r.bag.rotation.z=-r.arms[1].rotation.z+.08*Math.sin(phase)*move;
- if(prone>.5||death!=null){r.bag.rotation.x=.1;r.bag.rotation.z=.30;}
- const target=Math.PI/2-motion.fromDir(u.faceDir??u.dir??6);
- // Eight simulation headings; the model follows the same isometric mapping.
- prev.yaw=target;asset.model.rotation.y=target;
- asset.model.userData.sequence=sequence;asset.model.userData.phase=phase;
- prev.x=u.x;prev.y=u.y;prev.seen=time;cache.set(u.id,prev);asset.model.updateMatrixWorld(true);
- if(prone>.5&&death==null){
-  // The document case slides along the ground beside the reaching hand.
-  const pos=new T.Vector3(.43,.105,1.28+.10*Math.sin(phase)*move).applyMatrix4(asset.model.matrixWorld);
-  const rot=new T.Quaternion().setFromEuler(new T.Euler(0,0,Math.PI/2));
-  rot.premultiply(asset.model.getWorldQuaternion(new T.Quaternion()));
-  const relative=r.bag.parent.matrixWorld.clone().invert().multiply(new T.Matrix4().compose(pos,rot,new T.Vector3(1.15,1.15,1.15)));
-  relative.decompose(r.bag.position,r.bag.quaternion,r.bag.scale);asset.model.updateMatrixWorld(true);
- }
- if(death!=null){
-  // Released case stays on the ground instead of following the falling hand.
-  const age=Math.max(0,time-death),drop=ease((age-.20)/.18),hand=r.bag.getWorldPosition(new T.Vector3());
-  const flight=Math.max(0,age-.20),height=Math.max(.09,1.42+1.8*flight-4.9*flight*flight);
-  const floor=new T.Vector3(.62+.42*Math.min(1,flight),height,-.15-.3*Math.min(1,flight)).applyMatrix4(asset.model.matrixWorld);
-  const pos=hand.lerp(floor,drop),rot=new T.Quaternion().setFromEuler(new T.Euler(0,.2,Math.PI/2));
-  rot.premultiply(asset.model.getWorldQuaternion(new T.Quaternion()));
-  const targetMatrix=new T.Matrix4().compose(pos,rot,new T.Vector3(1.15,1.15,1.15));
-  const relative=r.bag.parent.matrixWorld.clone().invert().multiply(targetMatrix);
-  relative.decompose(r.bag.position,r.bag.quaternion,r.bag.scale);asset.model.updateMatrixWorld(true);
- }
+ const state=sampleEngineerMotion(u,time,cache,motion);
+ const clip=globalThis.OUTank3D?.baking&&u._artClip?u._artClip:engineerClip(u,time,state);
+ asset.model.rotation.y=Math.PI/2-motion.fromDir(u.faceDir??u.dir??6);
+ applyEngineerClip(asset,clip);
+ const p=state.prev;p.x=u.x;p.y=u.y;p.seen=time;cache.set(u.id,p);
 }
