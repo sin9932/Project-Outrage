@@ -1,4 +1,5 @@
-import {chooseSprite,pruneSpritePoses,drawSpriteSlot,spriteStats,spriteReady} from './prerendered_sprites.js?v=17';
+import {engineerReferenceHit,referenceStatus} from './engineer_reference.js?v=18';
+import {chooseSprite,pruneSpritePoses,drawSpriteSlot,spriteStats,spriteReady} from './prerendered_sprites.js?v=18';
 import {installBattleWear} from './battle_wear.js?v=13';
 import {prepareBuildingMechanics,poseBuildingMechanics,hasMovingMechanics,mechanicsDiagnostics,generationLightPower} from './building_mechanics.js?v=13';
 import {prepareBuildingDamage,resetBuildingDamage,applyBuildingDamage,isRedDamage,damagedLightPower,damageDiagnostics} from './building_damage.js?v=13';
@@ -8,7 +9,7 @@ import {createArchitectureShadowLight,prepareArchitectureShadows,configureArchit
 import {initializeArchitecturalOcclusion,applyArchitecturalOcclusion,architecturalOcclusionDiagnostics} from './architectural_occlusion.js?v=11';
 import {BakedDestruction,DESTRUCTION_KINDS,installBakedCollapseShader,collapseFrame,collapseSettled,collapseOpacity} from './baked_destruction.js?v=11';
 import {captureDestructionSource,exportDestructionSource} from './destruction_source.js?v=11';
-import { GroundShadows } from './ground_shadows.js?v=17';
+import { GroundShadows } from './ground_shadows.js?v=18';
 import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js?v=17';
 import { createIFV, IFV_ART } from './ifv_art.js?v=10';
 import { applyIndustrialFinish,initializeIndustrialMaterials,restoreIndustrialEnvironment,prepareIndustrialGeometry,industrialMaterialStats,stampIndustrialCoordinates } from './industrial_finish.js?v=13';
@@ -525,7 +526,7 @@ api.beginFrame = function(units,time,view) {
   const cache=window.OUHQAssembly;
   for(const u of visible){
     const baked=!api.baking&&chooseSprite(u,time,zoom,color(u),lightPower(u),constructionProgress);
-    if(baked){frameSlots.set(u.id,baked.color);groundShadows.slots.set(u.id,baked.shadow);api.spriteEntities++;continue;}
+    if(baked){frameSlots.set(u.id,baked.color);if(baked.shadow)groundShadows.slots.set(u.id,baked.shadow);api.spriteEntities++;continue;}
     const viewSpan=assets.get(u.kind).config.renderSpan;
     const animatedKey=snapshotKey(u,time,zoom,color(u),lightPower(u),visible.length>=48);
     if(animatedKey!=null&&!isSettled(u)){
@@ -619,7 +620,8 @@ api.beginFrame = function(units,time,view) {
   api.yardCache=cache.stats();
 };
 
-api.spriteFrame=id=>{const s=frameSlots.get(id);return s?.sprite?{sequence:s.sequence,index:s.index}:null;};
+api.engineerReference=referenceStatus;
+api.spriteFrame=id=>{const s=frameSlots.get(id);return s?.sprite?{sequence:s.sequence,index:s.index,sourceIndex:s.sourceIndex,pixelArt:!!s.pixelArt,size:s.size}:null;};
 api.hasBuilding=kind=>DESTRUCTION_KINDS.includes(kind)&&assets.has(kind);
 api.onBuildingDestroyed=()=>true;
 api.buildingGhosts=()=>[];
@@ -652,6 +654,7 @@ api.draw = function(ctx,u,p,zoom,color,time) {
 };
 
 api.hitTest = function(u,screen,origin,zoom,time) {
+  if(u.kind==='engineer'&&referenceStatus.ready)return engineerReferenceHit(frameSlots.get(u.id),screen,origin);
   if(api.status!=='ready'||!assets.has(u.kind)) return false;
   const pickSpan=assets.get(u.kind).config.renderSpan;
   const size=pickSpan*window.OUTankMotion.SCALE/Math.sqrt(2)*zoom;

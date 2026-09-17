@@ -1,4 +1,4 @@
-import {drawSpriteSlot} from './prerendered_sprites.js?v=17';
+import {drawSpriteSlot} from './prerendered_sprites.js?v=18';
 import * as THREE from 'three';
 import {installBakedCollapseShader} from './baked_destruction.js?v=11';
 

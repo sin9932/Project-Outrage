@@ -2,7 +2,7 @@
  * Seconds, world speed multipliers. Engineer opts in; sprite infantry can opt in
  * when their prone art is available, without changing the damage/navigation API. */
 (function(g){
- const C=Object.freeze({down:.24,hold:3.5,up:.42,crawlSpeed:.38,proneDamage:.70,corpseLife:4.5});
+ const C=Object.freeze({down:.2,hold:3.5,up:.2,crawlSpeed:.38,proneDamage:.70,corpseLife:4.5});
  const supports=u=>u?.kind==='engineer'&&!u.inTransport;
  const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
  function poseAt(u,t){
