@@ -2,7 +2,7 @@ import * as T from 'three';
 // Render-only human rig. Y-up, Z-forward; world height and gait in one contract.
 export const ENGINEER_ART=Object.freeze({scale:20,renderSpan:8,modelScale:1.18,thigh:.61,shin:.57,stride:.95});
 export function createEngineer(){
- const model=new T.Group(),hull=new T.Group();model.add(hull);hull.scale.set(1.30,ENGINEER_ART.modelScale,1.25);
+ const model=new T.Group(),hull=new T.Group();model.add(hull);hull.scale.set(1.12,ENGINEER_ART.modelScale,1.08);
  const mat=(name,color,roughness=.85)=>{const m=new T.MeshStandardMaterial({color,roughness,metalness:0});m.name=name;m.userData.organic=true;return m;};
  const cloth=mat('Engineer | cotton workwear',0x777d7e),seam=mat('Engineer | cloth seams',0x41494b),vest=mat('Engineer | light grey protective vest',0xb0b6b4);
  const skin=mat('Skin | warm face',0xc99b78,.75),lips=mat('Skin | lips and ear folds',0x87564a,.84),hair=mat('Engineer | eyebrows and hair',0x35261d);
@@ -22,9 +22,19 @@ export function createEngineer(){
  const tube=(p,n,points,r,m)=>{const o=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(a=>new T.Vector3(...a))),16,r,6,false),m);o.name=n;p.add(o);return o;};
  // Ring-built volumes give chin, jaw, cheeks, chest, waist and clothing continuous contours.
  const rings=(p,n,rows,m)=>{
-  const positions=[],uv=[],idx=[],count=32;
-  for(let j=0;j<rows.length;j++){const [y,w,front,back]=rows[j];for(let i=0;i<count;i++){const a=i/count*Math.PI*2,c=Math.cos(a);positions.push(Math.sin(a)*w,y,c*(c>=0?front:back));uv.push(i/count,j/(rows.length-1));}}
-  for(let j=0;j<rows.length-1;j++)for(let i=0;i<count;i++){const a=j*count+i,b=j*count+(i+1)%count;idx.push(a,b,a+count,b,b+count,a+count);}
+  const positions=[],uv=[],idx=[],count=40,dense=[];
+  const interp=(a,b,c,d,t)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
+  for(let j=0;j<rows.length-1;j++)for(let k=0;k<6;k++){const t=k/6;dense.push(rows[j].map((v,i)=>i===0?v+(rows[j+1][i]-v)*t:interp(rows[Math.max(0,j-1)][i],v,rows[j+1][i],rows[Math.min(rows.length-1,j+2)][i],t)));}
+  dense.push(rows[rows.length-1]);
+  for(let j=0;j<dense.length;j++){
+   const [y,w,front,back]=dense[j],v=j/(dense.length-1);
+   for(let i=0;i<count;i++){
+    const a=i/count*Math.PI*2,c=Math.cos(a);
+    const fold=m===cloth||m===vest?(.003*Math.sin(y*52+a*3)+.0035*Math.sin(y*31-a*2))*Math.sin(v*Math.PI):0;
+    positions.push(Math.sin(a)*(w+fold),y,c*((c>=0?front:back)+fold));uv.push(i/count,v);
+   }
+  }
+  for(let j=0;j<dense.length-1;j++)for(let i=0;i<count;i++){const a=j*count+i,b=j*count+(i+1)%count;idx.push(a,b,a+count,b,b+count,a+count);}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
   const o=new T.Mesh(g,m);o.name=n;p.add(o);return o;
  };
@@ -36,22 +46,23 @@ export function createEngineer(){
  for(const side of [-1,1]){
 
 
-  box(torso,'Sewn pocket',side*.15,.22,.170,.125,.145,.016,vest);
+  tube(torso,'Sewn pocket outline',[[side*.09,.30,.182],[side*.09,.16,.176],[side*.21,.16,.176],[side*.21,.30,.182]],.003,seam);
   tube(torso,'Shoulder seam',[[side*.13,.65,.07],[side*.27,.61,.11],[side*.33,.54,.1]],.006,seam);
  }
- box(torso,'Protective chest inset',0,.37,.172,.37,.22,.026,vest);
- box(torso,'Chest inset upper seam',0,.475,.189,.35,.012,.012,seam);
- box(torso,'Rear protective panel',0,.33,-.157,.40,.39,.025,vest);
+
+
+
  for(const side of [-1,1]){
-  box(torso,'Black harness strap',side*.187,.35,.191,.039,.45,.018,seam);
+  tube(torso,'Flat harness webbing',[[side*.18,.15,.19],[side*.23,.53,.19],[side*.21,.63,.05]],.014,seam);
   box(torso,'Harness clasp',side*.187,.18,.207,.054,.078,.018,metal);
   tube(torso,'Broad shoulder reinforcement',[[side*.19,.15,.215],[side*.21,.48,.213],[side*.25,.62,.13],[side*.24,.63,-.11],[side*.19,.15,-.195]],.024,stripe);
  }
  box(torso,'Belt',0,-.015,.02,.45,.065,.29,boots);box(torso,'Belt buckle',0,-.015,.175,.07,.055,.016,metal);
+ rings(torso,'Folded shirt collar',[[.64,.13,.108,.105],[.70,.112,.094,.095],[.74,.108,.092,.092]],vest);
  sphere(torso,'Neck',0,.73,.012,.088,.105,.082,skin);
- const head=joint(torso,'EngineerHead',0,.94,.005);
+ const head=joint(torso,'EngineerHead',0,.94,.005);head.scale.setScalar(.88);
  const faceRows=[[-.20,.035,.07,.065],[-.175,.083,.116,.093],[-.12,.126,.145,.128],[-.055,.157,.161,.146],[.03,.165,.156,.155],[.105,.16,.145,.151],[.17,.13,.115,.125],[.205,.012,.014,.025]];
- const fp=[],fc=[],fi=[],N=64,R=64;
+ const fp=[],fc=[],fuv=[],fi=[],N=64,R=64;
  const cubic=(a,b,c,d,t)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
  const gauss=(x,y,cx,cy,sx,sy)=>Math.exp(-(((x-cx)/sx)**2+((y-cy)/sy)**2));
  for(let j=0;j<=R;j++){
@@ -66,14 +77,14 @@ export function createEngineer(){
     z-=.014*(gauss(x,y,-.068,.033,.042,.024)+gauss(x,y,.068,.033,.042,.024));
     z+=.007*(gauss(x,y,-.067,.072,.05,.017)+gauss(x,y,.067,.072,.05,.017));
    }
-   fp.push(x,y,z);
+   fp.push(x,y,z);fuv.push(i/N,j/R);
    const blush=co>0?(gauss(x,y,-.115,-.052,.047,.05)+gauss(x,y,.115,-.052,.047,.05))*.06:0;
    const beard=co>0&&y<-.055?Math.min(.075,(-.055-y)*.5):0;
    fc.push(1-beard,1-blush-beard,1-blush*.75-beard);
   }
  }
  for(let j=0;j<R;j++)for(let i=0;i<N;i++){const a=j*N+i,b=j*N+(i+1)%N;fi.push(a,b,a+N,b,b+N,a+N);}
- const faceGeo=new T.BufferGeometry();faceGeo.setAttribute('position',new T.Float32BufferAttribute(fp,3));faceGeo.setAttribute('color',new T.Float32BufferAttribute(fc,3));faceGeo.setIndex(fi);faceGeo.computeVertexNormals();
+ const faceGeo=new T.BufferGeometry();faceGeo.setAttribute('position',new T.Float32BufferAttribute(fp,3));faceGeo.setAttribute('color',new T.Float32BufferAttribute(fc,3));faceGeo.setAttribute('uv',new T.Float32BufferAttribute(fuv,2));faceGeo.setIndex(fi);faceGeo.computeVertexNormals();
  const faceMat=skin.clone();faceMat.vertexColors=true;const face=new T.Mesh(faceGeo,faceMat);face.name='Continuous sculpted human face';head.add(face);
  for(const side of [-1,1]){
   sphere(head,'Ear',side*.169,-.026,-.006,.025,.052,.022,skin);
@@ -81,6 +92,8 @@ export function createEngineer(){
   sphere(head,'Eye white',side*.068,.032,.133,.029,.010,.009,white);
   sphere(head,'Iris',side*.068,.032,.143,.010,.010,.003,iris);
   sphere(head,'Pupil',side*.068,.032,.146,.0045,.006,.002,black);
+  tube(head,'Upper eyelid',[[side*.068-.027,.033,.134],[side*.068,.043,.140],[side*.068+.027,.033,.134]],.0028,skin);
+  tube(head,'Lower eyelid',[[side*.068-.026,.030,.134],[side*.068,.023,.138],[side*.068+.026,.030,.134]],.0022,skin);
   const brow=sphere(head,'Eyebrow',side*.067,.071,.139,.034,.004,.004,hair);brow.rotation.z=side*.08;
   sphere(head,'Nostril',side*.018,-.063,.196,.005,.0025,.003,lips);
  }
@@ -96,71 +109,135 @@ export function createEngineer(){
   const knee=joint(hip,'EngineerKnee'+side,0,-ENGINEER_ART.thigh,0);knees.push(knee);
   sphere(knee,'Trouser knee fold',0,.005,0,.099,.060,.092,cloth);
   rings(knee,'Trouser calf',[[-.55,.081,.07,.079],[-.42,.097,.086,.109],[-.2,.105,.095,.119],[0,.101,.094,.101]],cloth);
-  for(let j=0;j<3;j++)tube(knee,'Fabric knee crease',[[-.07,-.06-j*.036,.078],[0,-.075-j*.036,.105],[.07,-.08-j*.036,.079]],.005,seam);
+  for(let j=0;j<2;j++)tube(knee,'Fabric knee crease',[[-.07,-.06-j*.036,.078],[0,-.075-j*.036,.105],[.07,-.08-j*.036,.079]],.0025,seam);
   const foot=joint(knee,'EngineerAnkle'+side,0,-ENGINEER_ART.shin,0);feet.push(foot);
   sphere(foot,'Leather boot upper',0,-.012,.035,.101,.10,.168,boots);
   sphere(foot,'Rounded boot toe',0,-.057,.126,.104,.056,.10,boots);
   sphere(foot,'Rubber sole',0,-.084,.054,.108,.025,.193,rubber);
   for(let j=0;j<4;j++)tube(foot,'Boot lace',[[-.048,.057-j*.009,.034+j*.025],[.048,.057-j*.009,.043+j*.025]],.004,stripe);
   const arm=joint(torso,'EngineerShoulder'+side,side*.337,.57,0);arms.push(arm);
-  sphere(arm,'Cotton shoulder',side*.001,-.037,0,.100,.100,.103,cloth);
-  rings(arm,'Upper sleeve',[[-.37,.082,.08,.085],[-.24,.097,.094,.091],[-.06,.108,.106,.102],[.03,.063,.073,.069]],cloth);
+
+  rings(arm,'Upper sleeve',[[-.39,.079,.078,.081],[-.31,.083,.077,.092],[-.20,.098,.093,.108],[-.07,.11,.103,.111],[.02,.092,.085,.086],[.09,.025,.03,.025]],cloth);
   const elbow=joint(arm,'EngineerElbow'+side,0,-.37,0);elbows.push(elbow);
-  sphere(elbow,'Sleeve elbow',0,0,-.008,.084,.085,.085,cloth);
+  sphere(elbow,'Soft elbow crease',0,0,-.008,.079,.078,.082,cloth);
   rings(elbow,'Forearm sleeve',[[-.31,.064,.061,.061],[-.19,.078,.073,.075],[0,.085,.081,.081]],cloth);
   const hand=joint(elbow,'EngineerWrist'+side,0,-.333,0);hands.push(hand);
   sphere(hand,'Human palm',0,-.058,.008,.061,.089,.036,skin);
   for(let j=0;j<4;j++){const finger=joint(hand,'Finger'+j,(j-1.5)*.027,-.107,.004);sphere(finger,'Finger phalanx',0,-.036,.013,.012,.045,.016,skin);}
+  if(side<0){
+   sphere(hand,'Watch leather band',0,.013,0,.068,.020,.043,boots);
+   box(hand,'Wristwatch silver bezel',0,.013,.045,.053,.046,.016,metal);
+   box(hand,'Wristwatch dark dial',0,.013,.055,.038,.032,.006,black);
+  }
   const thumb=sphere(hand,'Thumb',side*.061,-.052,.028,.022,.052,.021,skin);thumb.rotation.z=side*.48;
  }
- const bags=[];
- for(const side of [-1,1]){
-  const hand=hands[side<0?0:1],bag=joint(hand,'EngineerToolbox'+side,side*.065,-.24,.01);bags.push(bag);
-  box(bag,'Toolbox case',side*.035,-.105,0,.29,.33,.56,team);
-  box(bag,'Toolbox top frame',side*.035,.070,0,.32,.04,.59,team);
-  if(side>0)box(bag,'Closed toolbox lid',side*.035,.085,0,.30,.035,.57,team);
-  else {
-   box(bag,'Open toolbox dark interior',side*.035,.094,0,.235,.012,.49,rubber);
-   for(const z of [-.12,.13]){
-    const tool=joint(bag,'Visible wrench',-.03,.17,z);tool.rotation.z=.25+z;
-    box(tool,'Steel wrench shaft',0,0,0,.035,.23,.025,metal);
-    const jaw=new T.Mesh(new T.TorusGeometry(.055,.016,6,14,Math.PI*1.45),metal);jaw.position.y=.145;jaw.rotation.z=-.7;tool.add(jaw);
-   }
-  }
-  tube(bag,'Toolbox carry handle',[[side*.035,.085,-.10],[side*.035,.18,-.10],[side*.035,.18,.10],[side*.035,.085,.10]],.018,boots);
-  for(const z of [-.18,.18])box(bag,'Toolbox clasp',side*.187,.047,z,.02,.080,.045,metal);
- }
- const bag=bags[1];
+ const bag=joint(hands[1],'EngineerBriefcase',.065,-.22,0),bags=[bag];
+ // Thin, rounded leather document case, held by its handle in the right hand.
+ const shape=new T.Shape(),w=.25,h=.30,r=.035;
+ shape.moveTo(-w+r,0);shape.lineTo(w-r,0);shape.quadraticCurveTo(w,0,w,-r);shape.lineTo(w,-h+r);shape.quadraticCurveTo(w,-h,w-r,-h);shape.lineTo(-w+r,-h);shape.quadraticCurveTo(-w,-h,-w,-h+r);shape.lineTo(-w,-r);shape.quadraticCurveTo(-w,0,-w+r,0);
+ const geo=new T.ExtrudeGeometry(shape,{depth:.115,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.012,bevelThickness:.012,curveSegments:8});
+ geo.rotateY(Math.PI/2);geo.translate(-.06,0,0);
+ const caseMesh=new T.Mesh(geo,team);caseMesh.name='Rounded document briefcase';bag.add(caseMesh);
+ tube(bag,'Leather carry handle',[[0,0,-.09],[0,.085,-.09],[0,.105,.09],[0,0,.09]],.017,boots);
+ for(const z of [-.16,.16])box(bag,'Brass case latch',.068,-.018,z,.015,.039,.042,metal);
+ tube(bag,'Case stitched edge',[[.073,-.05,-.20],[.073,-.26,-.20],[.073,-.26,.20],[.073,-.05,.20]],.0028,seam);
  const rig={pelvis,torso,head,legs,knees,feet,arms,elbows,hands,bag,bags};
  return {model,hull,legs,arms,rig,extraParts:[pelvis,torso,head,...legs,...knees,...feet,...arms,...elbows,...hands,...bags],materials:[team]};
 }
-function solveLeg(hip,knee,foot,y,z,heel){
+// Two-bone leg solution; stance feet move backwards by exactly the root travel.
+function placeFoot(hip,knee,ankle,y,z,roll){
  const a=ENGINEER_ART.thigh,b=ENGINEER_ART.shin,d=Math.min(a+b-.001,Math.hypot(y,z));
- const bend=Math.acos(Math.max(-1,Math.min(1,(a*a+d*d-b*b)/(2*a*d))));
- hip.rotation.x=Math.atan2(-z,-y)-bend;
- knee.rotation.x=Math.PI-Math.acos(Math.max(-1,Math.min(1,(a*a+b*b-d*d)/(2*a*b))));
- foot.rotation.x=-hip.rotation.x-knee.rotation.x+heel;
+ const safe=v=>Math.max(-1,Math.min(1,v));
+ hip.rotation.x=Math.atan2(-z,-y)-Math.acos(safe((a*a+d*d-b*b)/(2*a*d)));
+ knee.rotation.x=Math.PI-Math.acos(safe((a*a+b*b-d*d)/(2*a*b)));
+ ankle.rotation.x=-hip.rotation.x-knee.rotation.x+roll;
 }
+const clamp01=x=>Math.max(0,Math.min(1,x));
+const ease=x=>{x=clamp01(x);return x*x*(3-2*x);};
 export function poseEngineer(asset,u,time,cache,motion){
  let prev=cache.get(u.id);
- if(!prev||prev.unit!==u||time<prev.seen)prev={unit:u,x:u.x,y:u.y,phase:0,blend:0,seen:time,yaw:Math.PI/2-motion.fromDir(u.faceDir??u.dir??6)};
- const dt=Math.max(0,Math.min(.1,time-prev.seen)),distance=Math.hypot(u.x-prev.x,u.y-prev.y);
- if(dt>0){const moving=distance>.001&&distance<200;if(moving)prev.phase+=distance/(ENGINEER_ART.scale*ENGINEER_ART.modelScale*ENGINEER_ART.stride)*Math.PI*2;prev.blend+=(Number(moving)-prev.blend)*(1-Math.exp(-dt*18));}
- const {rig:r}=asset,blend=prev.blend,phase=prev.phase,bob=.017*Math.cos(phase*2)*blend;
- r.pelvis.position.y=1.27+bob;r.pelvis.rotation.z=Math.sin(phase)*.035*blend;r.pelvis.rotation.y=Math.sin(phase)*.045*blend;
- r.torso.rotation.y=-Math.sin(phase)*.065*blend;r.torso.rotation.x=.035*blend;r.torso.scale.y=1+Math.sin(time*2.4)*.003*(1-blend);
- r.head.rotation.y=Math.sin(time*.7)*.05*(1-blend);r.head.rotation.z=-r.pelvis.rotation.z*.6;
- for(let i=0;i<2;i++){
-  const q=(phase+i*Math.PI)%(Math.PI*2),swing=q<Math.PI;
-  const z=(swing?-.23+.46*(.5-.5*Math.cos(q)):.23-.46*(q-Math.PI)/Math.PI)*blend;
-  const lift=(swing?Math.sin(q)*.15:0)*blend;
-  solveLeg(r.legs[i],r.knees[i],r.feet[i],-1.16-bob+lift,z,swing?Math.sin(q)*-.10*blend:0);
-  r.arms[i].rotation.x=Math.sin(phase+i*Math.PI)*(i===0?.12:.09)*blend;
-  r.arms[i].rotation.z=(i===0?-.045:.055);
-  r.elbows[i].rotation.x=-.15-Math.max(0,Math.sin(phase+i*Math.PI))*.20*blend;
+ if(!prev||prev.unit!==u||time<prev.seen)prev={unit:u,x:u.x,y:u.y,phase:0,blend:0,seen:time,idleSince:time,yaw:Math.PI/2-motion.fromDir(u.faceDir??u.dir??6)};
+ const dt=Math.max(0,time-prev.seen),distance=Math.hypot(u.x-prev.x,u.y-prev.y);
+ const posture=globalThis.OUInfantryMotion?.poseAt(u,time)||{state:'ready',blend:0},prone=posture.blend;
+ if(dt>0){
+  const moving=distance>.005&&distance<Math.max(200,dt*500);
+  if(moving){prev.phase+=distance/(ENGINEER_ART.scale*ENGINEER_ART.modelScale*(prone>.5?1.4:2.5))*Math.PI*2;prev.idleSince=time;}
+  // Only actual translation drives gait. A blocked move order must not jog.
+  prev.blend=moving?1:0;
  }
- for(let i=0;i<2;i++)r.bags[i].rotation.x=-r.arms[i].rotation.x-r.elbows[i].rotation.x*.3;
- const target=Math.PI/2-motion.fromDir(u.faceDir??u.dir??6),delta=Math.atan2(Math.sin(target-prev.yaw),Math.cos(target-prev.yaw));
- prev.yaw+=delta*Math.min(1,dt*14);asset.model.rotation.y=prev.yaw;
+ const r=asset.rig,move=prev.blend,phase=prev.phase,death=u._engineerDeath;
+ for(const n of [r.pelvis,r.torso,r.head,...r.legs,...r.knees,...r.feet,...r.arms,...r.elbows,...r.hands,r.bag])n.rotation.set(0,0,0);
+ r.pelvis.position.set(0,1.27,0);r.torso.scale.y=1+Math.sin(time*2.2)*.004*(1-move);
+ r.head.rotation.y=Math.sin(time*.6)*.04*(1-move);
+ let sequence=move?'run':'ready';
+ if(move){
+  r.pelvis.position.y=1.16+.065*(1-Math.cos(phase*2));
+  r.pelvis.rotation.y=.07*Math.sin(phase);r.pelvis.rotation.z=.035*Math.sin(phase);
+  r.torso.rotation.x=.16;r.torso.rotation.y=-.12*Math.sin(phase);
+  for(let i=0;i<2;i++){
+   const q=(phase+i*Math.PI)%(Math.PI*2),s=Math.sin(q),c=Math.cos(q);
+   const f=q/(Math.PI*2),stance=f<.38,v=stance?0:(f-.38)/.62;
+   const z=stance?.475-2.5*f:-.475+.95*ease(v);
+   const lift=stance?0:.34*Math.sin(Math.PI*v);
+   placeFoot(r.legs[i],r.knees[i],r.feet[i],.11-r.pelvis.position.y+lift,z,stance?0:-.45*Math.sin(Math.PI*v));
+   r.arms[i].rotation.x=(i===0?.65:.26)*c;
+   r.elbows[i].rotation.x=i===0?-1.25:-.24;
+  }
+ }else{
+  r.legs[0].rotation.x=-.03;r.legs[1].rotation.x=.02;
+  r.knees[0].rotation.x=r.knees[1].rotation.x=.04;
+  r.elbows[0].rotation.x=-.12;r.elbows[1].rotation.x=-.09;
+  const idle=time-prev.idleSince,slot=Math.floor(Math.max(0,idle-7)/10),local=(idle-7)%10;
+  if(idle>=7&&local<3.2){
+   const w=Math.sin(Math.PI*local/3.2),type=slot%2;
+   sequence=type?'idle2':'idle1';
+   if(!type){ // Lift free hand to hardhat, scratch temple and look around.
+    r.arms[0].rotation.x=-2.15*w;r.arms[0].rotation.z=.32*w;
+    r.elbows[0].rotation.x=-1.5*w;r.hands[0].rotation.z=.3*Math.sin(local*10)*w;
+    r.head.rotation.z=-.10*w;r.head.rotation.y=.28*Math.sin(local*2)*w;
+   }else{ // Inspect watch, then stretch shoulder while keeping case in right hand.
+    r.arms[0].rotation.x=-.85*w;r.arms[0].rotation.z=-.48*w;
+    r.elbows[0].rotation.x=-1.4*w;r.head.rotation.x=.32*w;r.head.rotation.y=-.28*w;
+    r.torso.rotation.y=-.16*w;
+   }
+  }
+ }
+ r.hands[0].rotation.x=.35*move;
+ r.arms[0].rotation.z-=.05;r.arms[1].rotation.z+=.10;
+ if(prone>0){
+  sequence=posture.state==='prone'?(move?'crawl':'prone'):posture.state;
+  r.pelvis.position.y=r.pelvis.position.y*(1-prone)+(.23+.015*Math.sin(phase*2)*move)*prone;
+  r.pelvis.position.z=-.18*prone;r.pelvis.rotation.x=1.48*prone;
+  r.pelvis.rotation.y*=1-prone;r.pelvis.rotation.z=.035*Math.sin(phase)*move*prone;
+  r.torso.rotation.x=-.10*prone;r.head.rotation.x=-.65*prone;
+  for(let i=0;i<2;i++){
+   const q=phase+i*Math.PI;
+   r.legs[i].rotation.x=r.legs[i].rotation.x*(1-prone)+(.12+.28*Math.sin(q)*move)*prone;
+   r.legs[i].rotation.z=(i===0?-.16:.16)*prone;
+   r.knees[i].rotation.x=r.knees[i].rotation.x*(1-prone)+(.07+.24*Math.max(0,Math.sin(q))*move)*prone;
+   r.feet[i].rotation.x=-.35*prone;
+   r.arms[i].rotation.x=r.arms[i].rotation.x*(1-prone)+(-2.15+.32*Math.sin(q)*move)*prone;
+   r.arms[i].rotation.z=(i===0?-.25:.25)*prone;
+   r.elbows[i].rotation.x=-.65*prone;
+  }
+ }
+ if(death!=null){
+  sequence='die';const age=Math.max(0,time-death),fall=ease(age/.85),settle=Math.sin(Math.min(1,Math.max(0,age-.65)/.35)*Math.PI)*.045;
+  const was=u._deathProne||0;
+  r.pelvis.position.y=(1.22*(1-was)+.23*was)*(1-fall)+.20*fall+settle;
+  r.pelvis.position.z=.22*fall;r.pelvis.rotation.set((1.48*was)*(1-fall)+1.48*fall,0,.18*fall);
+  r.torso.rotation.x=-.08*fall;r.head.rotation.x=-.38*fall;
+  r.arms[0].rotation.set(-1.9*fall,0,-.65*fall);r.arms[1].rotation.set(-.9*fall,0,.60*fall);
+  r.elbows[0].rotation.x=-.35;r.elbows[1].rotation.x=-.2;
+  r.legs[0].rotation.x=.18*fall;r.legs[1].rotation.x=-.12*fall;
+  r.knees[0].rotation.x=.42*fall;r.knees[1].rotation.x=.12*fall;
+ }
+ r.bag.rotation.x=-r.arms[1].rotation.x-r.elbows[1].rotation.x;
+ r.bag.rotation.z=-r.arms[1].rotation.z;
+ if(prone>.5||death!=null){r.bag.rotation.x=.1;r.bag.rotation.z=.30;}
+ const target=Math.PI/2-motion.fromDir(u.faceDir??u.dir??6);
+ // Eight simulation headings; the model follows the same isometric mapping.
+ prev.yaw=target;asset.model.rotation.y=target;
+ asset.model.userData.sequence=sequence;asset.model.userData.phase=phase;
  prev.x=u.x;prev.y=u.y;prev.seen=time;cache.set(u.id,prev);asset.model.updateMatrixWorld(true);
 }

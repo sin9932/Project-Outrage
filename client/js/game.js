@@ -897,7 +897,7 @@ function tileToWorldSubslot(tx, ty, slot){
 
 
   function getMoveSpeed(u){
-    let s = u.speed;
+    let s = u.speed * (window.OUInfantryMotion?.speed(u,state.t) ?? 1);
     if (u.kind==="infantry" || u.kind==="sniper" || u.kind==="tank" || u.kind==="ifv" || u.kind==="harvester") s *= getVeteranSpeed(u);
     if (u.kind==="tank"){
       const hpPct = u.hpMax>0 ? (u.hp/u.hpMax) : 1;
@@ -979,7 +979,9 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
     if (target && (target.kind === "infantry" || target.kind === "sniper")) {
       finalDmg = dmg / getVeteranArmor(target);
     }
+    finalDmg *= window.OUInfantryMotion?.damage(target,state.t) ?? 1;
     target.hp -= finalDmg;
+    if (finalDmg>0) window.OUInfantryMotion?.hit(target,state.t);
 
     if (target.hp > 0) return;
 
@@ -1010,7 +1012,9 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
     // Infantry death animation FX (7 frames, 1200x1200 each, magenta palette swapped to team color)
     try{
       const cls = UNIT[ent.kind]?.cls;
-      if (ent.kind === "sniper"){
+      if (ent.kind === "engineer" && window.OUTank3D?.status==="ready"){
+        window.OUTank3D.onEngineerDeath(ent,state.t);
+      } else if (ent.kind === "sniper"){
         snipDeathFxs.push({ x: ent.x, y: ent.y, team: ent.team, t0: state.t });
         try{ if (window.FX && window.FX.addBloodBurst) window.FX.addBloodBurst(ent.x, ent.y, 1.05); }catch(_e){}
       } else if (cls === "inf"){

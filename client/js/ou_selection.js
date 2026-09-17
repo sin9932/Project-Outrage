@@ -179,14 +179,14 @@
         let p;
         const utx=tileOfX ? tileOfX(u.x) : 0, uty=tileOfY ? tileOfY(u.y) : 0;
         const cls = (UNIT && UNIT[u.kind] && UNIT[u.kind].cls) ? UNIT[u.kind].cls : "";
-        if (cls==="inf" && tileToWorldSubslot){
+        if (cls==="inf" && u.kind!=="engineer" && tileToWorldSubslot){
           const sp = tileToWorldSubslot(utx,uty,(u.subSlot|0));
           p=worldToScreen(sp.x, sp.y);
         } else {
           p=worldToScreen(u.x,u.y);
         }
         if (u.hidden || u.selectable===false) continue;
-        if ((u.kind === "tank" || (u.kind === "mcv" && global.OUTank3D?.mcvReady) || (u.kind === "harvester" && global.OUTank3D?.harvesterReady)) && global.OUTank3D?.status === "ready") {
+        if ((u.kind === "tank" || u.kind === "engineer" || (u.kind === "mcv" && global.OUTank3D?.mcvReady) || (u.kind === "harvester" && global.OUTank3D?.harvesterReady)) && global.OUTank3D?.status === "ready") {
           if (global.OUTank3D.hitTest(u,m,p,cam.zoom||1,state.t)) return u;
           continue;
         }

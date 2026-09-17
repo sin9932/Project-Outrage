@@ -3154,7 +3154,7 @@
     updateExp1Fxs();
 
     const isBuildingDrawable = ent => !!BUILD[ent.sourceKind || ent.kind];
-    const destructionGhosts=[...(window.OUTank3D?.sentryGhosts?.(state.t)||[]),...(window.OUTank3D?.factoryGhosts?.(state.t)||[]),...(window.OUTank3D?.buildingGhosts?.(state.t)||[])];
+    const destructionGhosts=[...(window.OUTank3D?.engineerGhosts?.(state.t)||[]),...(window.OUTank3D?.sentryGhosts?.(state.t)||[]),...(window.OUTank3D?.factoryGhosts?.(state.t)||[]),...(window.OUTank3D?.buildingGhosts?.(state.t)||[])];
     if (window.OUTank3D) window.OUTank3D.beginFrame([...units,...buildings.filter(b=>["turret","factory","hq","repair","barracks","refinery","radar","power"].includes(b.kind)),...destructionGhosts], state.t, {ctx,width:cam.viewWidth||ctx.canvas.width,project:worldToScreen,zoom:cam.zoom||1,color:u=>u.team===TEAM.PLAYER?state.colors.player:state.colors.enemy,lightPower:u=>u._collapseAt!=null?0:isUnderPower(u.team)?.14:1});
     const drawables=[...destructionGhosts];
     for (const b of buildings) if (b.alive) drawables.push(b);
@@ -3242,6 +3242,7 @@
 
       if (ent.team===TEAM.ENEMY && inMap(tx,ty) && !explored[TEAM.PLAYER][idx(tx,ty)]){ ctx.restore(); continue; }
 
+      if(ent._engineerDeath!=null){window.OUTank3D.draw(ctx,ent,screenPos,cam.zoom,ent.team===TEAM.PLAYER?state.colors.player:state.colors.enemy,state.t);ctx.restore();continue;}
       if(ent._collapseAt!=null||ent._sentryDeath!=null||ent._factoryDeath!=null||ent._industrialDeath!=null){
         ctx.globalAlpha=ent._collapseAt!=null?(window.OUTank3D?.destructionOpacity?.(ent,state.t)??1):ent._industrialDeath!=null?Math.max(0,1-(state.t-ent._industrialDeath)/.8):Math.max(0,1-(state.t-(ent._factoryDeath??ent._sentryDeath))/(ent.kind==='factory'?window.OUFactory:window.OUSentry).deathSeconds);
         window.OUTank3D?.draw(ctx,ent,screenPos,cam.zoom,ent.team===TEAM.PLAYER?state.colors.player:state.colors.enemy,state.t);
