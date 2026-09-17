@@ -1,4 +1,6 @@
-import {chooseSprite,pruneSpritePoses,drawSpriteSlot,spriteStats,spriteReady,prepareSprites} from './prerendered_sprites.js?v=20';
+import {RIFLE_GRIPS} from './rifleman_motion.js?v=21';
+import {createInfantry,poseInfantry,INFANTRY_ART} from './infantry_art.js?v=21';
+import {chooseSprite,pruneSpritePoses,drawSpriteSlot,spriteStats,spriteReady,prepareSprites} from './prerendered_sprites.js?v=21';
 import {installBattleWear} from './battle_wear.js?v=13';
 import {prepareBuildingMechanics,poseBuildingMechanics,hasMovingMechanics,mechanicsDiagnostics,generationLightPower} from './building_mechanics.js?v=13';
 import {prepareBuildingDamage,resetBuildingDamage,applyBuildingDamage,isRedDamage,damagedLightPower,damageDiagnostics} from './building_damage.js?v=13';
@@ -8,8 +10,8 @@ import {createArchitectureShadowLight,prepareArchitectureShadows,configureArchit
 import {initializeArchitecturalOcclusion,applyArchitecturalOcclusion,architecturalOcclusionDiagnostics} from './architectural_occlusion.js?v=11';
 import {BakedDestruction,DESTRUCTION_KINDS,installBakedCollapseShader,collapseFrame,collapseSettled,collapseOpacity} from './baked_destruction.js?v=11';
 import {captureDestructionSource,exportDestructionSource} from './destruction_source.js?v=11';
-import { GroundShadows } from './ground_shadows.js?v=20';
-import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js?v=19';
+import { GroundShadows } from './ground_shadows.js?v=21';
+import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js?v=21';
 import { createIFV, IFV_ART } from './ifv_art.js?v=10';
 import { applyIndustrialFinish,initializeIndustrialMaterials,restoreIndustrialEnvironment,prepareIndustrialGeometry,industrialMaterialStats,stampIndustrialCoordinates } from './industrial_finish.js?v=13';
 import { createPowerPlant } from './power_art.js?v=13';
@@ -49,6 +51,7 @@ function pose(u,time){
 }
 function poseIntact(u, time) {
   if(u._collapseAt!=null){model.updateMatrixWorld(true);return;}
+  if(u.kind==='infantry'){poseInfantry(assets.get('infantry'),u,time,poseByUnit,window.OUTankMotion);return;}
   if(u.kind==='engineer'){poseEngineer(assets.get('engineer'),u,time,poseByUnit,window.OUTankMotion);return;}
   if(u.kind==='mcv'||u.kind==='hq'){
     const a=assets.get(u.kind),M=window.OUMCV;
@@ -384,6 +387,12 @@ export const ready = (async () => {
     turret=barrel=barrelRest=null;wheels=[];extraParts=engineer.extraParts;detailMeshes=[];crowdMeshes=[];
     mergeRigidParts();model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember('engineer');
     Object.assign(assets.get('engineer'),{legs:engineer.legs,arms:engineer.arms,rig:engineer.rig});
+    await new Promise(resolve=>setTimeout(resolve,0));
+    config=INFANTRY_ART;
+    const infantry=createInfantry();({model,hull,materials}=infantry);
+    turret=barrel=barrelRest=null;wheels=[];extraParts=infantry.extraParts;detailMeshes=[];crowdMeshes=[];
+    mergeRigidParts();model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember('infantry');
+    Object.assign(assets.get('infantry'),{rig:infantry.rig});
     // Only live units need GPU programs. Buildings use offline rendered pages.
     // Compile surface and ground variants asynchronously instead of blocking
     // the UI with the first render of every building shader.
@@ -499,7 +508,7 @@ const animatedSnapshots=new Map();
 function animationRate(u){
  if(u.kind==='turret')return 0;
  if(DESTRUCTION_KINDS.includes(u.kind))return 15;
- if(u.kind==='engineer')return 24;
+ if(u.kind==='engineer'||u.kind==='infantry')return 24;
  if(u.kind==='mcv')return 24;
  return 0;
 }
@@ -646,10 +655,12 @@ api.onBuildingDestroyed=()=>true;
 api.buildingGhosts=()=>[];
 api.craneBounds=(u,time)=>{selectAsset(u.kind);pose(u,time);return craneClearanceBounds(model);};
 api.cranePose=(u,time)=>{selectAsset(u.kind);pose(u,time);const names=['CraneHead','BoomHinge','WorkGripper','WorkContainer','Crane clearance telescopic collar'];return Object.fromEntries(names.map(name=>{const n=model.getObjectByName(name);return [name,{local:n.position.toArray(),world:n.getWorldPosition(new THREE.Vector3()).toArray(),visible:n.visible}];}));};
-const engineerCorpses=[];
-api.onEngineerDeath=(u,t)=>{engineerCorpses.push({...u,id:'corpse-'+u.id,alive:true,selectable:false,attackable:false,_engineerDeath:t,_deathProne:window.OUInfantryMotion?.poseAt(u,t).blend||0});};
-api.engineerGhosts=t=>{for(let i=engineerCorpses.length-1;i>=0;i--)if(t-engineerCorpses[i]._engineerDeath>4.5||t<engineerCorpses[i]._engineerDeath)engineerCorpses.splice(i,1);return engineerCorpses;};
-api.engineerPose=(u,time)=>{if(!selectAsset('engineer'))return null;pose(u,time);const a=assets.get('engineer'),r=a.rig,local=n=>a.hull.worldToLocal(n.getWorldPosition(new THREE.Vector3())).toArray();return {sequence:model.userData.sequence,phase:model.userData.phase,yaw:model.rotation.y,pelvis:r.pelvis.position.toArray(),knees:r.knees.map(n=>n.rotation.x),elbows:r.elbows.map(n=>n.rotation.x),feet:r.feet.map(n=>n.getWorldPosition(new THREE.Vector3()).toArray()),head:r.head.getWorldPosition(new THREE.Vector3()).toArray(),joints:{feet:r.feet.map(local),knees:r.knees.map(local),hands:r.hands.map(local),elbows:r.elbows.map(local),head:local(r.head),bag:local(r.bag)}};};
+const infantryCorpses=[];
+api.onInfantryDeath=(u,t)=>{infantryCorpses.push({...u,id:'corpse-'+u.id,alive:true,selectable:false,attackable:false,_engineerDeath:t});};
+api.infantryGhosts=t=>{for(let i=infantryCorpses.length-1;i>=0;i--)if(t-infantryCorpses[i]._engineerDeath>4.5||t<infantryCorpses[i]._engineerDeath)infantryCorpses.splice(i,1);return infantryCorpses;};
+api.onEngineerDeath=api.onInfantryDeath;api.engineerGhosts=api.infantryGhosts;
+api.infantryPose=(u,time)=>{if(!selectAsset('infantry'))return null;pose(u,time);const a=assets.get('infantry'),r=a.rig,local=n=>a.hull.worldToLocal(n.getWorldPosition(new THREE.Vector3())).toArray();return {sequence:model.userData.sequence,phase:model.userData.phase,joints:{feet:r.feet.map(local),knees:r.knees.map(local),hands:r.hands.map(local),head:local(r.head),weapon:local(r.weapon),grips:[0,1].map(i=>a.hull.worldToLocal(r.weapon.localToWorld(new THREE.Vector3(...RIFLE_GRIPS[i]))).toArray())}};};
+ api.engineerPose=(u,time)=>{if(!selectAsset('engineer'))return null;pose(u,time);const a=assets.get('engineer'),r=a.rig,local=n=>a.hull.worldToLocal(n.getWorldPosition(new THREE.Vector3())).toArray();return {sequence:model.userData.sequence,phase:model.userData.phase,yaw:model.rotation.y,pelvis:r.pelvis.position.toArray(),knees:r.knees.map(n=>n.rotation.x),elbows:r.elbows.map(n=>n.rotation.x),feet:r.feet.map(n=>n.getWorldPosition(new THREE.Vector3()).toArray()),head:r.head.getWorldPosition(new THREE.Vector3()).toArray(),joints:{feet:r.feet.map(local),knees:r.knees.map(local),hands:r.hands.map(local),elbows:r.elbows.map(local),head:local(r.head),bag:local(r.bag)}};};
 
 api.mechanicsPose=(u,time,power=1)=>{if(!selectAsset(u.kind))return null;pose(u,time);poseBuildingMechanics(model,u,time,power);return {fans:mechanicsDiagnostics(model),cores:[0,1,2].map(i=>generationLightPower(u,time,i))};};
 api.damagePose=(u,time)=>{if(!selectAsset(u.kind))return null;pose(u,time);return {active:isRedDamage(u),light:damagedLightPower(u,time),parts:damageDiagnostics(model)};};
@@ -685,6 +696,7 @@ api.hitTest = function(u,screen,origin,zoom,time) {
 };
 
 // Used by the browser integration test to compare the GLB attachment to physics.
+api.infantryMuzzleWorld=(u,time)=>{if(!selectAsset('infantry'))return null;pose(u,time);assets.get('infantry').rig.muzzle.getWorldPosition(v);return {x:u.x+v.x*20,y:u.y+v.z*20,z:v.y*20};};
 api.ifvMuzzleWorld=(u,time,port=0)=>{
   if(!selectAsset('ifv'))return null;pose(u,time);
   const name=u.passKind==='engineer'?'IFV_MuzzleRepair':u.passKind?'IFV_MuzzleGun':'IFV_MuzzleMissile_'+port%2;

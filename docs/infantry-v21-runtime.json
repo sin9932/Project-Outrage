@@ -1,0 +1,2350 @@
+{
+  "loadMs": 3552,
+  "runs": [
+    {
+      "dt": 2.700000047683716,
+      "u": {
+        "sequence": "infantry-ready-6",
+        "index": 0
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.199999999999818,
+      "u": {
+        "sequence": "infantry-ready-6",
+        "index": 0
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-ready-6",
+        "index": 0
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.299999999999272,
+      "u": {
+        "sequence": "infantry-ready-6",
+        "index": 0
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 3
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 4
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.299999999999272,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 4
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 5
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 6
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.299999999999272,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 7
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 8
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 9
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.299999999999272,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 9
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 10
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 11
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 12
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.199999999999818,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 13
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 14
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.299999999999272,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 14
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 15
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 16
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.299999999999272,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 17
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 18
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 19
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 20
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.199999999999818,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 20
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 21
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 22
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 23
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 0
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.299999999999272,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 0
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 1
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 2
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 3
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.199999999999818,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 4
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 5
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 6
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 6
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 7
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 8
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.199999999999818,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 9
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 10
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 11
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 11
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 12
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 13
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.199999999999818,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 14
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 15
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 16
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 16
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 17
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.299999999999272,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 18
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 19
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2200,
+      "y": 2200
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 20
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2202.047258557193,
+      "y": 2199.3175804809357
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 21
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2204.119182880135,
+      "y": 2198.626939039955
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 21
+      },
+      "e": {
+        "sequence": "engineer-ready-6",
+        "index": 0
+      },
+      "x": 2206.166441437328,
+      "y": 2197.9445195208905
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 22
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 3
+      },
+      "x": 2208.213699994521,
+      "y": 2197.262100001826
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 23
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 4
+      },
+      "x": 2210.2856243174633,
+      "y": 2196.5714585608453
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 0
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 4
+      },
+      "x": 2212.332882874656,
+      "y": 2195.889039041781
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 1
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 5
+      },
+      "x": 2214.380141431849,
+      "y": 2195.2066195227167
+    },
+    {
+      "dt": 8.299999999999272,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 1
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 6
+      },
+      "x": 2216.427399989042,
+      "y": 2194.5242000036524
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 2
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 7
+      },
+      "x": 2218.474658546235,
+      "y": 2193.841780484588
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 3
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 8
+      },
+      "x": 2220.546582869177,
+      "y": 2193.151139043607
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 4
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 9
+      },
+      "x": 2222.6185071921195,
+      "y": 2192.460497602626
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 5
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 9
+      },
+      "x": 2224.6657657493124,
+      "y": 2191.778078083562
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 6
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 10
+      },
+      "x": 2226.7130243065053,
+      "y": 2191.0956585644976
+    },
+    {
+      "dt": 8.299999999999272,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 6
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 11
+      },
+      "x": 2228.760282863698,
+      "y": 2190.4132390454333
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 7
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 12
+      },
+      "x": 2230.807541420891,
+      "y": 2189.730819526369
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 8
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 13
+      },
+      "x": 2232.8794657438334,
+      "y": 2189.040178085388
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 9
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 14
+      },
+      "x": 2234.9513900667757,
+      "y": 2188.349536644407
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 10
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 14
+      },
+      "x": 2236.9986486239686,
+      "y": 2187.667117125343
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 11
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 15
+      },
+      "x": 2239.0459071811615,
+      "y": 2186.9846976062786
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 11
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 16
+      },
+      "x": 2241.117831504104,
+      "y": 2186.2940561652977
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 12
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 17
+      },
+      "x": 2243.1650900612967,
+      "y": 2185.6116366462334
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 13
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 18
+      },
+      "x": 2245.2123486184896,
+      "y": 2184.929217127169
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 14
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 19
+      },
+      "x": 2247.284272941432,
+      "y": 2184.238575686188
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 14
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 19
+      },
+      "x": 2249.331531498625,
+      "y": 2183.556156167124
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 15
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 20
+      },
+      "x": 2251.403455821567,
+      "y": 2182.865514726143
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 15
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 21
+      },
+      "x": 2253.45071437876,
+      "y": 2182.1830952070786
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 16
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 22
+      },
+      "x": 2255.497972935953,
+      "y": 2181.5006756880143
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 16
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 23
+      },
+      "x": 2257.545231493146,
+      "y": 2180.81825616895
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 16
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 24
+      },
+      "x": 2259.617155816088,
+      "y": 2180.127614727969
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 17
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 24
+      },
+      "x": 2261.664414373281,
+      "y": 2179.445195208905
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 17
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 25
+      },
+      "x": 2263.711672930474,
+      "y": 2178.7627756898405
+    },
+    {
+      "dt": 8.299999999999272,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 17
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 26
+      },
+      "x": 2265.758931487667,
+      "y": 2178.080356170776
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 18
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 27
+      },
+      "x": 2267.830855810609,
+      "y": 2177.3897147297953
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 19
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 28
+      },
+      "x": 2269.9027801335515,
+      "y": 2176.6990732888144
+    },
+    {
+      "dt": 8.199999999999818,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 19
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 29
+      },
+      "x": 2271.925372924995,
+      "y": 2176.0248756916667
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 20
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 29
+      },
+      "x": 2273.972631482188,
+      "y": 2175.3424561726024
+    },
+    {
+      "dt": 8.5,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 21
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 30
+      },
+      "x": 2276.0692215708796,
+      "y": 2174.6435928097053
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 22
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 31
+      },
+      "x": 2278.1164801280725,
+      "y": 2173.961173290641
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 23
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 0
+      },
+      "x": 2280.1637386852653,
+      "y": 2173.2787537715767
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 0
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 1
+      },
+      "x": 2282.2109972424582,
+      "y": 2172.5963342525124
+    },
+    {
+      "dt": 8.299999999999272,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 0
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 2
+      },
+      "x": 2284.258255799651,
+      "y": 2171.913914733448
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 1
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 2
+      },
+      "x": 2286.305514356844,
+      "y": 2171.231495214384
+    },
+    {
+      "dt": 8.5,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 2
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 3
+      },
+      "x": 2288.4021044455358,
+      "y": 2170.5326318514867
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 3
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 4
+      },
+      "x": 2290.4493630027287,
+      "y": 2169.8502123324224
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 4
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 5
+      },
+      "x": 2292.4966215599216,
+      "y": 2169.167792813358
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 5
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 6
+      },
+      "x": 2294.5438801171144,
+      "y": 2168.485373294294
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 5
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 7
+      },
+      "x": 2296.6158044400568,
+      "y": 2167.794731853313
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 6
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 7
+      },
+      "x": 2298.6630629972497,
+      "y": 2167.1123123342486
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 7
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 8
+      },
+      "x": 2300.7103215544425,
+      "y": 2166.4298928151843
+    },
+    {
+      "dt": 8.299999999999272,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 8
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 9
+      },
+      "x": 2302.7575801116354,
+      "y": 2165.74747329612
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 9
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 10
+      },
+      "x": 2304.8295044345778,
+      "y": 2165.056831855139
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 10
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 11
+      },
+      "x": 2306.8767629917706,
+      "y": 2164.374412336075
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 10
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 12
+      },
+      "x": 2308.948687314713,
+      "y": 2163.6837708950943
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 11
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 12
+      },
+      "x": 2310.995945871906,
+      "y": 2163.00135137603
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 12
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 13
+      },
+      "x": 2313.0432044290988,
+      "y": 2162.3189318569657
+    },
+    {
+      "dt": 8.299999999999272,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 13
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 14
+      },
+      "x": 2315.0904629862916,
+      "y": 2161.6365123379014
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 14
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 15
+      },
+      "x": 2317.1377215434845,
+      "y": 2160.954092818837
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 15
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 16
+      },
+      "x": 2319.209645866427,
+      "y": 2160.263451377856
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 15
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 17
+      },
+      "x": 2321.281570189369,
+      "y": 2159.5728099368757
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 16
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 17
+      },
+      "x": 2323.328828746562,
+      "y": 2158.8903904178114
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 17
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 18
+      },
+      "x": 2325.376087303755,
+      "y": 2158.207970898747
+    },
+    {
+      "dt": 8.299999999999272,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 18
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 19
+      },
+      "x": 2327.423345860948,
+      "y": 2157.525551379683
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 19
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 20
+      },
+      "x": 2329.49527018389,
+      "y": 2156.834909938702
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 20
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 21
+      },
+      "x": 2331.542528741083,
+      "y": 2156.1524904196376
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 20
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 22
+      },
+      "x": 2333.6144530640254,
+      "y": 2155.461848978657
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 21
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 22
+      },
+      "x": 2335.6617116212183,
+      "y": 2154.779429459593
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 22
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 23
+      },
+      "x": 2337.7336359441606,
+      "y": 2154.0887880186124
+    },
+    {
+      "dt": 8.199999999999818,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 23
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 24
+      },
+      "x": 2339.756228735604,
+      "y": 2153.4145904214647
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 0
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 25
+      },
+      "x": 2341.8281530585464,
+      "y": 2152.723948980484
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 1
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 26
+      },
+      "x": 2343.8754116157393,
+      "y": 2152.0415294614195
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 1
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 27
+      },
+      "x": 2345.9473359386816,
+      "y": 2151.350888020439
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 2
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 27
+      },
+      "x": 2347.9945944958745,
+      "y": 2150.6684685013747
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 3
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 28
+      },
+      "x": 2350.033353666869,
+      "y": 2149.988882111043
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 4
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 29
+      },
+      "x": 2351.849306755289,
+      "y": 2149.383564414903
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 5
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 30
+      },
+      "x": 2353.425928756516,
+      "y": 2148.8580237478272
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 6
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 30
+      },
+      "x": 2354.8135312978184,
+      "y": 2148.3954895673933
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 6
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 31
+      },
+      "x": 2356.04948950035,
+      "y": 2147.9835034998828
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 7
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 31
+      },
+      "x": 2357.122556259141,
+      "y": 2147.625814580286
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 8
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 0
+      },
+      "x": 2358.0783527663652,
+      "y": 2147.3072157445445
+    },
+    {
+      "dt": 8.199999999999818,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 9
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 0
+      },
+      "x": 2358.8981834275937,
+      "y": 2147.0339388574685
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 10
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 0
+      },
+      "x": 2359.726953156771,
+      "y": 2146.757682281076
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 11
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 1
+      },
+      "x": 2360.555722885948,
+      "y": 2146.4814257046837
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 11
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 1
+      },
+      "x": 2361.374626308825,
+      "y": 2146.208457897058
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 12
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 1
+      },
+      "x": 2361.374626308825,
+      "y": 2146.208457897058
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 13
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 2
+      },
+      "x": 2362.9168771271507,
+      "y": 2144.6990121665417
+    },
+    {
+      "dt": 8.299999999999272,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 14
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 3
+      },
+      "x": 2364.459127945476,
+      "y": 2143.1895664360254
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 15
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 3
+      },
+      "x": 2366.0199600989627,
+      "y": 2141.6619346123703
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 16
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 4
+      },
+      "x": 2367.562210917288,
+      "y": 2140.152488881854
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 16
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 5
+      },
+      "x": 2369.123043070774,
+      "y": 2138.624857058199
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 17
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 6
+      },
+      "x": 2370.6652938890998,
+      "y": 2137.1154113276825
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 18
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 7
+      },
+      "x": 2372.2075447074253,
+      "y": 2135.6059655971662
+    },
+    {
+      "dt": 8.299999999999272,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 19
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 8
+      },
+      "x": 2373.749795525751,
+      "y": 2134.09651986665
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 20
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 8
+      },
+      "x": 2375.2920463440764,
+      "y": 2132.5870741361337
+    },
+    {
+      "dt": 8.400000000000546,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 21
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 9
+      },
+      "x": 2376.852878497563,
+      "y": 2131.0594423124785
+    },
+    {
+      "dt": 8.399999999999636,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 21
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 10
+      },
+      "x": 2378.413710651049,
+      "y": 2129.5318104888233
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 22
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 11
+      },
+      "x": 2379.9559614693744,
+      "y": 2128.022364758307
+    },
+    {
+      "dt": 8.300000000000182,
+      "u": {
+        "sequence": "infantry-run-0",
+        "index": 23
+      },
+      "e": {
+        "sequence": "engineer-run-0",
+        "index": 12
+      },
+      "x": 2381.4982122877,
+      "y": 2126.5129190277908
+    }
+  ],
+  "crawl": {
+    "posture": {
+      "state": "prone",
+      "blend": 1
+    },
+    "sprite": {
+      "sequence": "infantry-crawl-0",
+      "index": 3
+    }
+  },
+  "shots": [
+    {
+      "hold": 0,
+      "sprite": {
+        "sequence": "infantry-crawl-0",
+        "index": 20
+      },
+      "hp": 99999,
+      "posture": {
+        "state": "prone",
+        "blend": 1
+      }
+    },
+    {
+      "hold": 0.3250000000000001,
+      "sprite": {
+        "sequence": "infantry-proneFire-0",
+        "index": 2
+      },
+      "hp": 99987,
+      "posture": {
+        "state": "prone",
+        "blend": 1
+      }
+    },
+    {
+      "hold": 0.2333000000000013,
+      "sprite": {
+        "sequence": "infantry-proneFire-0",
+        "index": 6
+      },
+      "hp": 99987,
+      "posture": {
+        "state": "prone",
+        "blend": 1
+      }
+    },
+    {
+      "hold": 0.14170000000000096,
+      "sprite": {
+        "sequence": "infantry-proneFire-0",
+        "index": 9
+      },
+      "hp": 99987,
+      "posture": {
+        "state": "prone",
+        "blend": 1
+      }
+    },
+    {
+      "hold": 0.05000000000000025,
+      "sprite": {
+        "sequence": "infantry-proneFire-0",
+        "index": 13
+      },
+      "hp": 99987,
+      "posture": {
+        "state": "prone",
+        "blend": 1
+      }
+    },
+    {
+      "hold": -0.008299999999999023,
+      "sprite": {
+        "sequence": "infantry-prone-0",
+        "index": 0
+      },
+      "hp": 99987,
+      "posture": {
+        "state": "prone",
+        "blend": 1
+      }
+    },
+    {
+      "hold": -0.008299999999999023,
+      "sprite": {
+        "sequence": "infantry-prone-0",
+        "index": 0
+      },
+      "hp": 99987,
+      "posture": {
+        "state": "prone",
+        "blend": 1
+      }
+    },
+    {
+      "hold": 0.3332999999999994,
+      "sprite": {
+        "sequence": "infantry-proneFire-0",
+        "index": 2
+      },
+      "hp": 99975,
+      "posture": {
+        "state": "prone",
+        "blend": 1
+      }
+    },
+    {
+      "hold": 0.24170000000000094,
+      "sprite": {
+        "sequence": "infantry-proneFire-0",
+        "index": 5
+      },
+      "hp": 99975,
+      "posture": {
+        "state": "prone",
+        "blend": 1
+      }
+    },
+    {
+      "hold": 0.15000000000000016,
+      "sprite": {
+        "sequence": "infantry-proneFire-0",
+        "index": 9
+      },
+      "hp": 99975,
+      "posture": {
+        "state": "prone",
+        "blend": 1
+      }
+    },
+    {
+      "hold": 0.058399999999999765,
+      "sprite": {
+        "sequence": "infantry-proneFire-0",
+        "index": 12
+      },
+      "hp": 99975,
+      "posture": {
+        "state": "prone",
+        "blend": 1
+      }
+    },
+    {
+      "hold": -0.00010000000000023879,
+      "sprite": {
+        "sequence": "infantry-prone-0",
+        "index": 0
+      },
+      "hp": 99975,
+      "posture": {
+        "state": "prone",
+        "blend": 1
+      }
+    },
+    {
+      "hold": -0.00010000000000023879,
+      "sprite": {
+        "sequence": "infantry-prone-0",
+        "index": 0
+      },
+      "hp": 99975,
+      "posture": {
+        "state": "prone",
+        "blend": 1
+      }
+    },
+    {
+      "hold": 0.3418000000000011,
+      "sprite": {
+        "sequence": "infantry-proneFire-0",
+        "index": 2
+      },
+      "hp": 99963,
+      "posture": {
+        "state": "prone",
+        "blend": 1
+      }
+    },
+    {
+      "hold": 0.2500000000000001,
+      "sprite": {
+        "sequence": "infantry-proneFire-0",
+        "index": 5
+      },
+      "hp": 99963,
+      "posture": {
+        "state": "prone",
+        "blend": 1
+      }
+    },
+    {
+      "hold": 0.1583999999999997,
+      "sprite": {
+        "sequence": "infantry-proneFire-0",
+        "index": 9
+      },
+      "hp": 99963,
+      "posture": {
+        "state": "prone",
+        "blend": 1
+      }
+    },
+    {
+      "hold": 0.06680000000000116,
+      "sprite": {
+        "sequence": "infantry-proneFire-0",
+        "index": 12
+      },
+      "hp": 99963,
+      "posture": {
+        "state": "prone",
+        "blend": 1
+      }
+    },
+    {
+      "hold": -0.00819999999999884,
+      "sprite": {
+        "sequence": "infantry-prone-0",
+        "index": 0
+      },
+      "hp": 99963,
+      "posture": {
+        "state": "prone",
+        "blend": 1
+      }
+    },
+    {
+      "hold": -0.00819999999999884,
+      "sprite": {
+        "sequence": "infantry-prone-0",
+        "index": 0
+      },
+      "hp": 99963,
+      "posture": {
+        "state": "prone",
+        "blend": 1
+      }
+    },
+    {
+      "hold": 0.3500000000000001,
+      "sprite": {
+        "sequence": "infantry-proneFire-0",
+        "index": 1
+      },
+      "hp": 99951,
+      "posture": {
+        "state": "prone",
+        "blend": 1
+      }
+    }
+  ],
+  "beforeDeath": [
+    {
+      "state": "prone",
+      "blend": 1
+    },
+    {
+      "state": "prone",
+      "blend": 1
+    }
+  ],
+  "deaths": [
+    [
+      null,
+      null
+    ],
+    [
+      {
+        "sequence": "infantry-die-0",
+        "index": 4
+      },
+      {
+        "sequence": "engineer-die-0",
+        "index": 4
+      }
+    ],
+    [
+      {
+        "sequence": "infantry-die-0",
+        "index": 9
+      },
+      {
+        "sequence": "engineer-die-0",
+        "index": 9
+      }
+    ],
+    [
+      {
+        "sequence": "infantry-die-0",
+        "index": 14
+      },
+      {
+        "sequence": "engineer-die-0",
+        "index": 14
+      }
+    ],
+    [
+      {
+        "sequence": "infantry-die-0",
+        "index": 18
+      },
+      {
+        "sequence": "engineer-die-0",
+        "index": 18
+      }
+    ],
+    [
+      {
+        "sequence": "infantry-die-0",
+        "index": 23
+      },
+      {
+        "sequence": "engineer-die-0",
+        "index": 23
+      }
+    ],
+    [
+      {
+        "sequence": "infantry-die-0",
+        "index": 27
+      },
+      {
+        "sequence": "engineer-die-0",
+        "index": 27
+      }
+    ],
+    [
+      {
+        "sequence": "infantry-die-0",
+        "index": 32
+      },
+      {
+        "sequence": "engineer-die-0",
+        "index": 32
+      }
+    ],
+    [
+      {
+        "sequence": "infantry-die-0",
+        "index": 37
+      },
+      {
+        "sequence": "engineer-die-0",
+        "index": 37
+      }
+    ],
+    [
+      {
+        "sequence": "infantry-die-0",
+        "index": 42
+      },
+      {
+        "sequence": "engineer-die-0",
+        "index": 42
+      }
+    ],
+    [
+      {
+        "sequence": "infantry-die-0",
+        "index": 45
+      },
+      {
+        "sequence": "engineer-die-0",
+        "index": 45
+      }
+    ],
+    [
+      {
+        "sequence": "infantry-die-0",
+        "index": 45
+      },
+      {
+        "sequence": "engineer-die-0",
+        "index": 45
+      }
+    ]
+  ],
+  "crowd": {
+    "p95": 8.400000000001455,
+    "max": 16.799999999999272,
+    "gpuMax": 0,
+    "sprites": 51,
+    "cache": {
+      "ready": true,
+      "hits": 11767,
+      "misses": 59,
+      "held": 46,
+      "pages": 99,
+      "bytes": 201358460,
+      "pending": 0,
+      "error": null
+    }
+  },
+  "errors": []
+}

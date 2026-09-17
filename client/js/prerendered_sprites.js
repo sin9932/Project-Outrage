@@ -1,6 +1,7 @@
-import {sampleEngineerMotion} from './engineer_art.js?v=19';
-import {engineerClip} from './engineer_motion.js?v=19';
-const root=new URL('../asset/prerendered/v20/',import.meta.url);
+import {infantryClip,infantryFacing,INFANTRY_GAIT} from './rifleman_motion.js?v=21';
+import {sampleEngineerMotion} from './engineer_art.js?v=21';
+import {engineerClip} from './engineer_motion.js?v=21';
+const root=new URL('../asset/prerendered/v21/',import.meta.url);
 const pages=new Map(),pending=new Map(),poses=new Map(),previous=new Map(),pins=new Set(),prefetched=new Set();
 let serial=0,bytes=0,manifest=null,worker,active=0;
 const LIMIT=256*1024*1024,clamp=x=>Math.max(0,Math.min(1,x));
@@ -61,9 +62,9 @@ export function drawSpriteSlot(ctx,slot,p){
 }
 export function pruneSpritePoses(live,time){for(const [id,p] of poses)if(!live.has(id)||time<p.seen)poses.delete(id);for(const id of previous.keys())if(!live.has(id))previous.delete(id);}
 function motion(u,time){
- const state=sampleEngineerMotion(u,time,poses,window.OUTankMotion),clip=engineerClip(u,time,state),p=state.prev;
+ const rifle=u.kind==='infantry',state=sampleEngineerMotion(u,time,poses,window.OUTankMotion,rifle?INFANTRY_GAIT:undefined),clip=rifle?infantryClip(u,time,state):engineerClip(u,time,state),p=state.prev;
  p.x=u.x;p.y=u.y;p.seen=time;poses.set(u.id,p);
- return {key:'engineer-'+clip.name+'-'+(((u.faceDir??u.dir??6)%8+8)%8),f:clip.f,loop:clip.loop};
+ return {key:u.kind+'-'+clip.name+'-'+((((u.kind==='infantry'?infantryFacing(u):u.faceDir??u.dir??6))%8+8)%8),f:clip.f,loop:clip.loop};
 }
 function building(u,time,power,progress){
  if(u._collapseAt!=null||u._industrialDeath!=null||u._factoryDeath!=null||u._sentryDeath!=null)return null;
@@ -90,7 +91,7 @@ function cachedSlot(seq,i,zoom,color,key){
 }
 export function chooseSprite(u,time,zoom,color,power,progress){
  if(!manifest)return null;
- const pick=u.kind==='engineer'?motion(u,time):building(u,time,power,progress);
+ const pick=(u.kind==='engineer'||u.kind==='infantry')?motion(u,time):building(u,time,power,progress);
  if(!pick)return null;const seq=manifest[pick.key];if(!seq)return null;
  let f=pick.seconds?pick.f/seq.duration:pick.f;f=pick.loop?((f%1)+1)%1:clamp(f);
  const i=Math.min(seq.count-1,Math.floor(f*(pick.loop?seq.count:seq.count-1)));

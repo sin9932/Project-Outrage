@@ -3154,7 +3154,7 @@
     updateExp1Fxs();
 
     const isBuildingDrawable = ent => !!BUILD[ent.sourceKind || ent.kind];
-    const destructionGhosts=[...(window.OUTank3D?.engineerGhosts?.(state.t)||[]),...(window.OUTank3D?.sentryGhosts?.(state.t)||[]),...(window.OUTank3D?.factoryGhosts?.(state.t)||[]),...(window.OUTank3D?.buildingGhosts?.(state.t)||[])];
+    const destructionGhosts=[...(window.OUTank3D?.infantryGhosts?.(state.t)||[]),...(window.OUTank3D?.sentryGhosts?.(state.t)||[]),...(window.OUTank3D?.factoryGhosts?.(state.t)||[]),...(window.OUTank3D?.buildingGhosts?.(state.t)||[])];
     if (window.OUTank3D) window.OUTank3D.beginFrame([...units,...buildings.filter(b=>["turret","factory","hq","repair","barracks","refinery","radar","power"].includes(b.kind)),...destructionGhosts], state.t, {ctx,width:cam.viewWidth||ctx.canvas.width,project:worldToScreen,zoom:cam.zoom||1,color:u=>u.team===TEAM.PLAYER?state.colors.player:state.colors.enemy,lightPower:u=>u._collapseAt!=null?0:isUnderPower(u.team)?.14:1});
     const drawables=[...destructionGhosts];
     for (const b of buildings) if (b.alive) drawables.push(b);
@@ -3358,7 +3358,9 @@
           let a = 1;
           if (ent.kind==="sniper" && ent.team===TEAM.PLAYER && ent.cloaked) a = 0.45;
           {
-            if (ent.kind==="sniper"){
+            if(ent.kind==='infantry'&&window.OUTank3D?.status==='ready'){
+              window.OUTank3D.draw(ctx,ent,p,cam.zoom||1,c,state.t);
+            }else if (ent.kind==="sniper"){
               const firing = ((ent.fireHoldT||0)>0);
               const isStanding = !!(ent.order && (ent.order.type==="idle" || ent.order.type==="guard"));
               const isMoveOrder = !!(ent.order && (ent.order.type==="move" || ent.order.type==="attackmove"));

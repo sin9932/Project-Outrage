@@ -1012,8 +1012,8 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
     // Infantry death animation FX (7 frames, 1200x1200 each, magenta palette swapped to team color)
     try{
       const cls = UNIT[ent.kind]?.cls;
-      if (ent.kind === "engineer" && window.OUTank3D?.status==="ready"){
-        window.OUTank3D.onEngineerDeath(ent,state.t);
+      if ((ent.kind === "engineer" || ent.kind === "infantry") && window.OUTank3D?.status==="ready"){
+        window.OUTank3D.onInfantryDeath(ent,state.t);
       } else if (ent.kind === "sniper"){
         snipDeathFxs.push({ x: ent.x, y: ent.y, team: ent.team, t0: state.t });
         try{ if (window.FX && window.FX.addBloodBurst) window.FX.addBloodBurst(ent.x, ent.y, 1.05); }catch(_e){}

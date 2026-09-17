@@ -1,8 +1,9 @@
 import * as T from 'three';
-import {applyEngineerClip,engineerClip,MOTION} from './engineer_motion.js?v=19';
+import {applyEngineerClip,engineerClip,MOTION} from './engineer_motion.js?v=21';
 // Render-only human rig. Y-up, Z-forward; world height and gait in one contract.
 export const ENGINEER_ART=Object.freeze({scale:20,renderSpan:8,modelScale:1.34,thigh:.61,shin:.57,stride:2.5});
-export function createEngineer(){
+export function createEngineer(){return createHumanRig();}
+export function createHumanRig(){
  const model=new T.Group(),hull=new T.Group();model.add(hull);hull.scale.setScalar(ENGINEER_ART.modelScale);
  const mat=(name,color,roughness=.85)=>{const m=new T.MeshStandardMaterial({color,roughness,metalness:0});m.name=name;m.userData.organic=true;return m;};
  const cloth=mat('Engineer | cotton workwear',0x827956),seam=mat('Engineer | cloth seams',0x41494b),vest=mat('Engineer | light grey protective vest',0xd6d2bd);
@@ -145,7 +146,7 @@ export function createEngineer(){
  return {model,hull,legs,arms,rig,extraParts:[pelvis,torso,head,...legs,...knees,...feet,...arms,...elbows,...hands,...bags],materials:[team]};
 }
 
-export function sampleEngineerMotion(u,time,cache,motion){
+export function sampleEngineerMotion(u,time,cache,motion,timing=MOTION){
  let prev=cache.get(u.id);
  if(!prev||prev.unit!==u||time<prev.seen)prev={unit:u,x:u.x,y:u.y,phase:0,blend:0,seen:time,idleSince:time};
  const dt=Math.max(0,time-prev.seen),distance=Math.hypot(u.x-prev.x,u.y-prev.y);
@@ -153,7 +154,7 @@ export function sampleEngineerMotion(u,time,cache,motion){
  if(dt>0){
   const moving=distance>.005&&distance<Math.max(200,dt*500);
   if(moving){
-   const nominal=(u.speed||272)*(posture.blend>.5?.38:1),duration=posture.blend>.5?MOTION.crawlSeconds:MOTION.runSeconds;
+   const nominal=(u.speed||272)*(posture.blend>.5?.38:1),duration=posture.blend>.5?timing.crawlSeconds:timing.runSeconds;
    prev.phase+=distance/(nominal*duration)*Math.PI*2;prev.idleSince=time;
   }
   prev.blend=moving?1:0;

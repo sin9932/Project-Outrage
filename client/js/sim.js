@@ -2374,7 +2374,7 @@
     }
 
     function spawnMGTracers(shooter, target){
-      const vehicleMuzzle=shooter.kind==='ifv'?globalThis.OUIFV.muzzle(shooter,state.t):null;
+      const vehicleMuzzle=shooter.kind==='infantry'?globalThis.OUTank3D?.infantryMuzzleWorld?.(shooter,state.t):shooter.kind==='ifv'?globalThis.OUIFV.muzzle(shooter,state.t):null;
       const dx = target.x - shooter.x;
       const dy = target.y - shooter.y;
       const d = Math.hypot(dx, dy) || 1;
@@ -2412,7 +2412,7 @@
 
         if (flashes.length <= 90){
           const f0 = vehicleMuzzle || lift(shooter.x + nx*14, shooter.y + ny*14);
-          flashes.push({ x: f0.x, y: f0.y, z:vehicleMuzzle?.z||0, r: 22 + Math.random()*8, life: muzzleLife, delay });
+          flashes.push({ x: f0.x, y: f0.y, z:vehicleMuzzle?.z||0, r: shooter.kind==='infantry'?5+Math.random()*3:22+Math.random()*8, life: muzzleLife, delay });
         }
 
         if (!lite && !ultraLite){

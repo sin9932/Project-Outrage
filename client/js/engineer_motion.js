@@ -2,13 +2,13 @@ import * as T from 'three';
 // Motion-only rig contract: metres in hull space, +Y up, +Z forward, radians.
 // Reference is choreography only: RA2 Engineer 252-frame GIF, 100 ms/key.
 // No reference pixels are loaded or sampled by the runtime.
-export const MOTION=Object.freeze({runSeconds:.6,crawlSeconds:.6,idleSeconds:1.5,deathSeconds:1.5,proneDeathSeconds:1.2,downSeconds:.24,upSeconds:.42});
+export const MOTION=Object.freeze({runSeconds:.32,crawlSeconds:.6,idleSeconds:1.5,deathSeconds:1.5,downSeconds:.24,upSeconds:.42});
 const rad=d=>d*Math.PI/180,clamp=x=>Math.max(0,Math.min(1,x));
 const mix=(a,b,t)=>Array.isArray(a)?a.map((x,i)=>mix(x,b[i],t)):a+(b-a)*t;
-function sample(keys,f,loop=false){const v=loop?((f%1)+1)%1*keys.length:clamp(f)*(keys.length-1),i=Math.floor(v);return mix(keys[i],keys[loop?(i+1)%keys.length:Math.min(i+1,keys.length-1)],v-i);}
+export function sample(keys,f,loop=false){const v=loop?((f%1)+1)%1*keys.length:clamp(f)*(keys.length-1),i=Math.floor(v);return mix(keys[i],keys[loop?(i+1)%keys.length:Math.min(i+1,keys.length-1)],v-i);}
 export function engineerClip(u,time,state){
  const {prev,posture,move,phase}=state;
- if(u._engineerDeath!=null)return {name:u._deathProne>.7?'proneDie':'die',f:(time-u._engineerDeath)/(u._deathProne>.7?MOTION.proneDeathSeconds:MOTION.deathSeconds),loop:false};
+ if(u._engineerDeath!=null)return {name:'die',f:(time-u._engineerDeath)/MOTION.deathSeconds,loop:false};
  if(posture.state==='down')return {name:'down',f:(time-u.proneAt)/MOTION.downSeconds,loop:false};
  if(posture.state==='up')return {name:'up',f:(time-u.proneUntil)/MOTION.upSeconds,loop:false};
  if(posture.blend>.5)return {name:move?'crawl':'prone',f:phase/(Math.PI*2),loop:!!move};
@@ -36,20 +36,28 @@ function ik(hull,root,hinge,end,target,pole,a,b){
  const mid=base.addScaledVector(bend,height),tip=start.clone().addScaledVector(axis,d);
  aim(hull,root,mid);aim(hull,hinge,tip);return tip;
 }
-function leg(asset,i,xyz,pole=[0,0,1]){const r=asset.rig;ik(asset.hull,r.legs[i],r.knees[i],r.feet[i],new T.Vector3(...xyz),new T.Vector3(...pole),.61,.57);}
-function arm(asset,i,xyz,pole){const r=asset.rig;return ik(asset.hull,r.arms[i],r.elbows[i],r.hands[i],new T.Vector3(...xyz),new T.Vector3(...pole),.37,.333);}
-function levelFoot(asset,i){asset.model.updateMatrixWorld(true);const q=asset.hull.getWorldQuaternion(new T.Quaternion());asset.rig.feet[i].quaternion.copy(asset.rig.feet[i].parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q));}
+export function leg(asset,i,xyz,pole=[0,0,1]){const r=asset.rig;ik(asset.hull,r.legs[i],r.knees[i],r.feet[i],new T.Vector3(...xyz),new T.Vector3(...pole),.61,.57);}
+export function arm(asset,i,xyz,pole){const r=asset.rig;return ik(asset.hull,r.arms[i],r.elbows[i],r.hands[i],new T.Vector3(...xyz),new T.Vector3(...pole),.37,.333);}
+export function levelFoot(asset,i){asset.model.updateMatrixWorld(true);const q=asset.hull.getWorldQuaternion(new T.Quaternion());asset.rig.feet[i].quaternion.copy(asset.rig.feet[i].parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q));}
 function worldCase(asset,pos,angles){const r=asset.rig;asset.model.updateMatrixWorld(true);const matrix=asset.hull.matrixWorld.clone().multiply(new T.Matrix4().compose(new T.Vector3(...pos),new T.Quaternion().setFromEuler(new T.Euler(...angles)),new T.Vector3(1,1,1)));r.bag.parent.matrixWorld.clone().invert().multiply(matrix).decompose(r.bag.position,r.bag.quaternion,r.bag.scale);}
 // E-facing run reference 44..49. Each row: pelvis Y, lean, left/right ankle YZ,
 // left/right shoulder flexion, left/right elbow flexion. Contact/passing/flight.
 const RUN=[
- [1.18,17,[.13,.46],[.43,-.40],-45,31,-87,-20],
- [1.12,18,[.10,.12],[.65,-.33],-20,37,-98,-15],
- [1.07,15,[.12,-.28],[.30,.12],28,5,-92,-14],
- [1.18,17,[.43,-.40],[.13,.46],40,-38,-68,-20],
- [1.23,18,[.65,-.33],[.10,.12],15,-47,-64,-28],
- [1.13,15,[.30,.12],[.12,-.28],-25,-5,-75,-18]
+ [1.18,22,[.105,.52],[.45,-.42],-48,35,-90,-18],
+ [1.11,23,[.105,.10],[.68,-.30],-20,40,-98,-15],
+ [1.19,21,[.16,-.35],[.43,.20],25,8,-88,-18],
+ [1.30,20,[.35,-.47],[.17,.51],42,-36,-72,-22],
+ [1.18,22,[.45,-.42],[.105,.52],45,-46,-65,-26],
+ [1.11,23,[.68,-.30],[.105,.10],18,-40,-65,-28],
+ [1.19,21,[.43,.20],[.16,-.35],-27,-8,-77,-24],
+ [1.30,20,[.17,.51],[.35,-.47],-46,29,-87,-20]
 ];
+// Periodic Catmull-Rom removes the linear key velocity corners and wrap seam.
+function sampleRun(f){
+ const v=((f%1)+1)%1*RUN.length,i=Math.floor(v),t=v-i;
+ const blend=(a,b,c,d)=>Array.isArray(b)?b.map((_,j)=>blend(a[j],b[j],c[j],d[j])):.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
+ const k=blend(RUN[(i+7)%8],RUN[i],RUN[(i+1)%8],RUN[(i+2)%8]);k[2][0]=Math.max(.105,k[2][0]);k[3][0]=Math.max(.105,k[3][0]);return k;
+}
 // Crawl reference 122..127: low pelvis, alternating lateral knee recovery,
 // reach -> plant -> pull -> chest recoil. Pelvis never rises onto all fours.
 // row: pelvis Y, torso global pitch, left/right foot XZ, left/right wrist YZ.
@@ -89,13 +97,14 @@ function crawl(asset,f,moving=true){
  // Briefcase stays in the right palm; its bottom skims the ground.
  const grip=r.hands[1].getWorldPosition(new T.Vector3());asset.hull.worldToLocal(grip);worldCase(asset,[grip.x,.09,grip.z+.1],[0,0,Math.PI/2]);
 }
+
 export function applyEngineerClip(asset,clip){
  const r=asset.rig,{name,f}=clip;
  for(const n of [r.pelvis,r.torso,r.head,...r.legs,...r.knees,...r.feet,...r.arms,...r.elbows,...r.hands,r.bag])n.rotation.set(0,0,0);
  r.torso.scale.set(1,1,1);r.pelvis.position.set(0,1.27,0);r.bag.position.set(.025,-.185,0);r.bag.scale.set(1,1,1);
  r.arms[0].rotation.z=-.07;r.arms[1].rotation.z=.10;r.elbows[0].rotation.x=-.12;r.elbows[1].rotation.x=-.08;
  if(name==='run'){
-  const k=sample(RUN,f,true);r.pelvis.position.y=k[0];r.torso.rotation.x=rad(k[1]);r.head.rotation.x=rad(-8);
+  const k=sampleRun(f);r.pelvis.position.y=k[0];r.torso.rotation.x=rad(k[1]);r.head.rotation.x=rad(-8);
   for(let i=0;i<2;i++){leg(asset,i,[(i?1:-1)*.155,...k[2+i]]);r.feet[i].rotation.x=-r.legs[i].rotation.x-r.knees[i].rotation.x;r.arms[i].rotation.x=rad(k[4+i]);r.elbows[i].rotation.x=rad(k[6+i]);}
   r.bag.rotation.x=-(r.torso.rotation.x+r.arms[1].rotation.x+r.elbows[1].rotation.x)*.65;
  }else if(name==='crawl'||name==='prone'){crawl(asset,f,name==='crawl');}
@@ -115,8 +124,6 @@ export function applyEngineerClip(asset,clip){
   for(let i=0;i<2;i++){const t=clamp((f*14-5)/6),side=i?1:-1;leg(asset,i,[side*(.155+.17*t),.105,(i?.30:.05)*t],[side*.18,1,.5]);levelFoot(asset,i);}
   if(f*14>9){const t=clamp((f*14-9)/3);for(let i=0;i<2;i++){asset.model.updateMatrixWorld(true);const start=asset.hull.worldToLocal(r.hands[i].getWorldPosition(new T.Vector3())),goal=new T.Vector3((i?1:-1)*.72,.12,-1.30);arm(asset,i,start.lerp(goal,t).toArray(),[(i?1:-1),1,.1]);}}
   const key=clamp(f)*14;if(key>=4){const flight=(key-4)/10;worldCase(asset,sample(CASE,flight),[0,rad(200)*Math.min(1,flight*1.25),Math.PI/2*Math.min(1,flight*2)+Math.sin(Math.PI*Math.min(1,flight*1.25))*1.4]);}
- }else if(name==='proneDie'){
-  crawl(asset,0,false);const t=clamp(f);r.pelvis.rotation.z=.28*Math.sin(t*Math.PI)*Math.exp(-t*3);r.torso.rotation.x=-.04;r.head.rotation.x=-.15;r.pelvis.position.y=.22-.035*t;
  }else if(name==='idle1'){
   // Reference 56..70: dip, lift free hand, signal overhead, lower and dip.
   const k=sample([[0,0,0],[.18,-25,-45],[.25,-35,-65],[.12,-80,-65],[0,-150,-25],[0,-170,-10],[0,-174,-8],[0,-173,-12],[0,-171,-10],[0,-174,-8],[0,-171,-12],[0,-166,-14],[.10,-105,-45],[.23,-40,-55],[0,0,0]],f);
