@@ -673,6 +673,8 @@ function drawBlood(ctx, w2s, cam){
       x: b.x, y: b.y,
       t: 0,
       ttl: 1.15,
+      coverWidth:Math.max(TILE*2,(w+h)*.72),
+      coverHeight:Math.max(TILE*2.5,(w+h)*.58),
       size,
       parts: []
     };
@@ -835,6 +837,16 @@ function drawBlood(ctx, w2s, cam){
       ctx.save();
       // Warm, bounded ground illumination; no full-screen white additive flash.
       ctx.globalCompositeOperation='source-over';
+      // The first visible death frame already covers the removed silhouette.
+      // Fixed lobes span the footprint and upper structure, then fade into smoke.
+      if(e.coverWidth&&e.t<.48){
+        const fade=Math.min(1,(.48-e.t)/.22),w=e.coverWidth*z,h=e.coverHeight*z;
+        ctx.globalAlpha=fade;
+        for(let i=0;i<7;i++){
+          const x=p.x+((i%3)-1)*w*.22,y=p.y-h*(.14+Math.floor(i/3)*.24);
+          ctx.drawImage(explosionFrames[Math.min(25,Math.floor(e.t*44)+i)],x-w*.34,y-h*.36,w*.68,h*.72);
+        }
+      }
       const glow=Math.max(0,1-age)*Math.min(1,e.t/.055);
       const R=TILE*.78*e.size*z;
       ctx.imageSmoothingEnabled=true;

@@ -1,0 +1,566 @@
+{
+  "reports": [
+    {
+      "kind": "hq",
+      "changed": 18504,
+      "restored": true,
+      "one": {
+        "active": true,
+        "light": 0.012,
+        "parts": [
+          {
+            "part": "BoomExtension",
+            "visible": true,
+            "removedIndices": 747,
+            "rotation": [
+              0,
+              0,
+              0.49593352651842443
+            ]
+          },
+          {
+            "part": "VaultPetal_0_0",
+            "visible": true,
+            "removedIndices": 1377,
+            "rotation": [
+              0,
+              0,
+              0.3496716011276388
+            ]
+          }
+        ]
+      },
+      "two": {
+        "active": true,
+        "light": 0.85,
+        "parts": [
+          {
+            "part": "BoomExtension",
+            "visible": true,
+            "removedIndices": 747,
+            "rotation": [
+              0,
+              0,
+              0.524130419055353
+            ]
+          },
+          {
+            "part": "VaultPetal_0_0",
+            "visible": true,
+            "removedIndices": 1377,
+            "rotation": [
+              0,
+              0,
+              0.32145606652771763
+            ]
+          }
+        ]
+      },
+      "readOnly": true,
+      "threshold": false,
+      "repaired": false
+    },
+    {
+      "kind": "factory",
+      "changed": 59243,
+      "restored": true,
+      "one": {
+        "active": true,
+        "light": 0.85,
+        "parts": [
+          {
+            "part": "RoofL",
+            "visible": true,
+            "removedIndices": 1989,
+            "rotation": [
+              0.2922844117066389,
+              0,
+              0
+            ]
+          },
+          {
+            "part": "RoofR",
+            "visible": true,
+            "removedIndices": 2031,
+            "rotation": [
+              -0.12706962650865614,
+              0,
+              0
+            ]
+          },
+          {
+            "part": "RoofFrame",
+            "visible": true,
+            "removedIndices": 4308,
+            "rotation": [
+              0,
+              0,
+              0.07662026506421056
+            ]
+          }
+        ]
+      },
+      "two": {
+        "active": true,
+        "light": 0.85,
+        "parts": [
+          {
+            "part": "RoofL",
+            "visible": true,
+            "removedIndices": 1989,
+            "rotation": [
+              0.29863710584832287,
+              0,
+              0
+            ]
+          },
+          {
+            "part": "RoofR",
+            "visible": true,
+            "removedIndices": 2031,
+            "rotation": [
+              -0.1609736952093883,
+              0,
+              0
+            ]
+          },
+          {
+            "part": "RoofFrame",
+            "visible": true,
+            "removedIndices": 4308,
+            "rotation": [
+              0,
+              0,
+              0.053740836174051926
+            ]
+          }
+        ]
+      },
+      "readOnly": true,
+      "threshold": false,
+      "repaired": false
+    },
+    {
+      "kind": "radar",
+      "changed": 28324,
+      "restored": true,
+      "one": {
+        "active": true,
+        "light": 0.85,
+        "parts": [
+          {
+            "part": "Main parabolic reflector",
+            "visible": true,
+            "removedIndices": 7059,
+            "rotation": [
+              -0.38,
+              0.55,
+              0.7558447423065643
+            ]
+          },
+          {
+            "part": "Auxiliary satellite dish",
+            "visible": true,
+            "removedIndices": 2742,
+            "rotation": [
+              0.08308498166569434,
+              0.55,
+              1.6278461731855962e-17
+            ]
+          }
+        ]
+      },
+      "two": {
+        "active": true,
+        "light": 0.012,
+        "parts": [
+          {
+            "part": "Main parabolic reflector",
+            "visible": true,
+            "removedIndices": 7059,
+            "rotation": [
+              -0.38,
+              0.55,
+              0.7287495720732711
+            ]
+          },
+          {
+            "part": "Auxiliary satellite dish",
+            "visible": true,
+            "removedIndices": 2742,
+            "rotation": [
+              0.010974359763698538,
+              0.55,
+              1.6278461731855962e-17
+            ]
+          }
+        ]
+      },
+      "readOnly": true,
+      "threshold": false,
+      "repaired": false
+    },
+    {
+      "kind": "power",
+      "changed": 5841,
+      "restored": true,
+      "one": {
+        "active": true,
+        "light": 0.012,
+        "parts": [
+          {
+            "part": "Central upper heat exchanger",
+            "visible": true,
+            "removedIndices": 21,
+            "rotation": [
+              0,
+              0,
+              0.22471231782436635
+            ]
+          },
+          {
+            "part": "Turbine assembly",
+            "visible": true,
+            "removedIndices": 1542,
+            "rotation": [
+              0,
+              0,
+              0.082491307711496
+            ]
+          },
+          {
+            "part": "Boiler 0 insulated upper casing",
+            "visible": true,
+            "removedIndices": 33,
+            "rotation": [
+              0,
+              0,
+              0.16107264239768804
+            ]
+          },
+          {
+            "part": "Boiler 0 bolted access panel",
+            "visible": true,
+            "removedIndices": 30,
+            "rotation": [
+              0,
+              0,
+              0.16632396036383926
+            ]
+          },
+          {
+            "part": "Boiler 1 insulated upper casing",
+            "visible": true,
+            "removedIndices": 33,
+            "rotation": [
+              0,
+              0,
+              0.21273539877886607
+            ]
+          }
+        ]
+      },
+      "two": {
+        "active": true,
+        "light": 0.012,
+        "parts": [
+          {
+            "part": "Central upper heat exchanger",
+            "visible": true,
+            "removedIndices": 21,
+            "rotation": [
+              0,
+              0,
+              0.18897757858263156
+            ]
+          },
+          {
+            "part": "Turbine assembly",
+            "visible": true,
+            "removedIndices": 1542,
+            "rotation": [
+              0,
+              0,
+              0.054498053271346054
+            ]
+          },
+          {
+            "part": "Boiler 0 insulated upper casing",
+            "visible": true,
+            "removedIndices": 33,
+            "rotation": [
+              0,
+              0,
+              0.16967298953575738
+            ]
+          },
+          {
+            "part": "Boiler 0 bolted access panel",
+            "visible": true,
+            "removedIndices": 30,
+            "rotation": [
+              0,
+              0,
+              0.2340153986024115
+            ]
+          },
+          {
+            "part": "Boiler 1 insulated upper casing",
+            "visible": true,
+            "removedIndices": 33,
+            "rotation": [
+              0,
+              0,
+              0.23929620395150836
+            ]
+          }
+        ]
+      },
+      "readOnly": true,
+      "threshold": false,
+      "repaired": false
+    },
+    {
+      "kind": "barracks",
+      "changed": 15031,
+      "restored": true,
+      "one": {
+        "active": true,
+        "light": 0.012,
+        "parts": [
+          {
+            "part": "Sloped armored barracks",
+            "visible": true,
+            "removedIndices": 27,
+            "rotation": [
+              0,
+              1.5707963267948966,
+              0.04413923673969804
+            ]
+          },
+          {
+            "part": "Raised side hatch panel",
+            "visible": true,
+            "removedIndices": 12,
+            "rotation": [
+              0,
+              0,
+              0.378507593104553
+            ]
+          }
+        ]
+      },
+      "two": {
+        "active": true,
+        "light": 0.85,
+        "parts": [
+          {
+            "part": "Sloped armored barracks",
+            "visible": true,
+            "removedIndices": 27,
+            "rotation": [
+              0,
+              1.5707963267948966,
+              0.02960423581461057
+            ]
+          },
+          {
+            "part": "Raised side hatch panel",
+            "visible": true,
+            "removedIndices": 12,
+            "rotation": [
+              0,
+              0,
+              0.30806063361662284
+            ]
+          }
+        ]
+      },
+      "readOnly": true,
+      "threshold": false,
+      "repaired": false
+    },
+    {
+      "kind": "refinery",
+      "changed": 37762,
+      "restored": true,
+      "one": {
+        "active": true,
+        "light": 0.012,
+        "parts": [
+          {
+            "part": "Barrel vaulted process hall",
+            "visible": true,
+            "removedIndices": 168,
+            "rotation": [
+              0,
+              0,
+              0.06597308433085537
+            ]
+          },
+          {
+            "part": "Tapered smelter stack",
+            "visible": true,
+            "removedIndices": 96,
+            "rotation": [
+              0,
+              0,
+              0.1368833176551078
+            ]
+          }
+        ]
+      },
+      "two": {
+        "active": true,
+        "light": 0.85,
+        "parts": [
+          {
+            "part": "Barrel vaulted process hall",
+            "visible": true,
+            "removedIndices": 168,
+            "rotation": [
+              0,
+              0,
+              0.04367437754253515
+            ]
+          },
+          {
+            "part": "Tapered smelter stack",
+            "visible": true,
+            "removedIndices": 96,
+            "rotation": [
+              0,
+              0,
+              0.14159267912362963
+            ]
+          }
+        ]
+      },
+      "readOnly": true,
+      "threshold": false,
+      "repaired": false
+    },
+    {
+      "kind": "repair",
+      "changed": 25001,
+      "restored": true,
+      "one": {
+        "active": true,
+        "light": 0.85,
+        "parts": [
+          {
+            "part": "Bridge upper flange",
+            "visible": true,
+            "removedIndices": 21,
+            "rotation": [
+              0,
+              0,
+              0.12832857021150132
+            ]
+          },
+          {
+            "part": "Bridge trussed web",
+            "visible": true,
+            "removedIndices": 24,
+            "rotation": [
+              0,
+              0,
+              0.08008252230953482
+            ]
+          },
+          {
+            "part": "Service power cabinet",
+            "visible": true,
+            "removedIndices": 21,
+            "rotation": [
+              0,
+              0,
+              0.12575210939691658
+            ]
+          }
+        ]
+      },
+      "two": {
+        "active": true,
+        "light": 0.012,
+        "parts": [
+          {
+            "part": "Bridge upper flange",
+            "visible": true,
+            "removedIndices": 21,
+            "rotation": [
+              0,
+              0,
+              0.09928191411504256
+            ]
+          },
+          {
+            "part": "Bridge trussed web",
+            "visible": true,
+            "removedIndices": 24,
+            "rotation": [
+              0,
+              0,
+              0.11778104775459246
+            ]
+          },
+          {
+            "part": "Service power cabinet",
+            "visible": true,
+            "removedIndices": 21,
+            "rotation": [
+              0,
+              0,
+              0.17628244440791876
+            ]
+          }
+        ]
+      },
+      "readOnly": true,
+      "threshold": false,
+      "repaired": false
+    },
+    {
+      "kind": "turret",
+      "changed": 912,
+      "restored": true,
+      "one": {
+        "active": true,
+        "light": 0.22,
+        "parts": [
+          {
+            "part": "AmmoRack",
+            "visible": true,
+            "removedIndices": 1380,
+            "rotation": [
+              0,
+              0,
+              0.24263226653219735
+            ]
+          }
+        ]
+      },
+      "two": {
+        "active": true,
+        "light": 0.012,
+        "parts": [
+          {
+            "part": "AmmoRack",
+            "visible": true,
+            "removedIndices": 1380,
+            "rotation": [
+              0,
+              0,
+              0.23961232440888997
+            ]
+          }
+        ]
+      },
+      "readOnly": true,
+      "threshold": false,
+      "repaired": false
+    }
+  ],
+  "errors": [],
+  "destructionRequests": []
+}

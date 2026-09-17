@@ -192,6 +192,7 @@ export function createBuildingArt(kind){
   config:{scale:20,...CONFIG[kind]},base,body,azimuth,rotor};
 }
 export function constructionProgress(u,time){
+ if(u.kind==='radar'||u.kind==='repair')return window.OUTech.industrialProgress(u,time);
  time=u._industrialDeath??time;
  const prefix={barracks:'_barrack',refinery:'_refinery',power:'_power'}[u.kind];
  if(prefix){

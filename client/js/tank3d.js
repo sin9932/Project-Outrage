@@ -1,3 +1,5 @@
+import {prepareBuildingDamage,resetBuildingDamage,applyBuildingDamage,isRedDamage,damagedLightPower,damageDiagnostics} from './building_damage.js?v=12';
+import {prepareCraneClearance,applyCraneClearance,resetCraneClearance,craneClearanceBounds} from './crane_clearance.js?v=12';
 import * as THREE from 'three';
 import {createArchitectureShadowLight,prepareArchitectureShadows,configureArchitectureShadowMesh,disposeArchitectureShadowMesh} from './architecture_shadows.js?v=11';
 import {initializeArchitecturalOcclusion,applyArchitecturalOcclusion,architecturalOcclusionDiagnostics} from './architectural_occlusion.js?v=11';
@@ -9,7 +11,7 @@ import { createIFV, IFV_ART } from './ifv_art.js?v=10';
 import { applyIndustrialFinish,initializeIndustrialMaterials,restoreIndustrialEnvironment,prepareIndustrialGeometry,industrialMaterialStats,stampIndustrialCoordinates } from './industrial_finish.js?v=11';
 import { createPowerPlant } from './power_art.js?v=11';
 import { addArchitecturalDetail } from './architectural_detail.js?v=11';
-import { INDUSTRIAL_KINDS,createBuildingArt,poseBuildingArt,constructionProgress,addFactoryLighting,addYardLighting } from './building_art.js?v=11';
+import { INDUSTRIAL_KINDS,createBuildingArt,poseBuildingArt,constructionProgress,addFactoryLighting,addYardLighting } from './building_art.js?v=12';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 
@@ -35,16 +37,23 @@ const ray = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const v = new THREE.Vector3();
 
-function pose(u, time) {
+function pose(u,time){
+ resetBuildingDamage(model);
+ resetCraneClearance(model);
+ poseIntact(u,time);
+ applyBuildingDamage(model,u,time);
+}
+function poseIntact(u, time) {
   if(u._collapseAt!=null){model.updateMatrixWorld(true);return;}
   if(u.kind==='engineer'){poseEngineer(assets.get('engineer'),u,time,poseByUnit,window.OUTankMotion);return;}
   if(u.kind==='mcv'||u.kind==='hq'){
     const a=assets.get(u.kind),M=window.OUMCV;
-    const work=u.kind==='hq'?window.OUHQWork.progress(u,time):null;
+    const work=u.kind==='hq'&&!isRedDamage(u)?window.OUHQWork.progress(u,time):null;
     a.buildAction.enabled=work==null;a.workAction.enabled=work!=null;
     a.buildAction.time=M.progress(u,time)*a.buildClip.duration;
     if(work!=null)a.workAction.time=work*a.workClip.duration;
     a.buildMixer.update(0);
+    applyCraneClearance(model,M.progress(u,time));
     a.workLights.visible=u.kind==='hq'&&M.progress(u,time)>.92;
     hull.scale.setScalar(M.visualScale(u,time));
     model.rotation.set(0,u.kind==='mcv'?Math.PI/2-window.OUTankMotion.readPose(u).bodyYaw:0,0);
@@ -144,6 +153,7 @@ function mergeRigidParts(kind) {
     model.rotation.y=yaw;model.updateMatrixWorld(true);
   }
   captureDestructionSource(kind,model);
+  prepareBuildingDamage(kind,model,extraParts);
   model.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])applyIndustrialFinish(m);});
   model.updateMatrixWorld(true);
   const parts=new Set([hull,turret,barrel,...wheels,...extraParts].filter(Boolean));
@@ -350,6 +360,7 @@ export const ready = (async () => {
         stampIndustrialCoordinates(model);
         hull.scale.setScalar(config.modelScale);ac.time=0;mx.update(0);model.updateMatrixWorld(true);
       }
+      prepareCraneClearance(model);extraParts.push(model.getObjectByName('Crane clearance telescopic collar'));
       mergeRigidParts(kind);model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember(kind);Object.assign(assets.get(kind),{buildClip:mc,buildMixer:mx,buildAction:ac,workClip:work,workAction:wa,workLights:yardLights});
     }
     // Source-sprite silhouettes rebuilt as proper lit architecture.
@@ -373,13 +384,7 @@ export const ready = (async () => {
     for(const zoom of [1,.6])api.beginFrame(warmUnits,10,{ctx:warmCanvas.getContext('2d'),project:()=>({x:384,y:384}),zoom,color:()=> '#ffffff'});
     frameSlots.clear();groundShadows.beginFrame();poseByUnit.clear();
     selectAsset('tank');api.mcvReady=true;
-    api.destructionReady=false;
-    if(!new URLSearchParams(location.search).has('bake')){
-      api.destructionReady=await destruction.load(a=>{assets.set(a.kind,a);scene.add(a.model);},kind=>assets.get(kind)?.model);
-      const wrecks=DESTRUCTION_KINDS.filter(k=>assets.has('wreck_'+k)).map((sourceKind,i)=>({id:-20000-i,kind:'wreck_'+sourceKind,sourceKind,alive:true,x:0,y:0,_collapseAt:9.9,team:0}));
-      api.beginFrame(wrecks,10,{ctx:warmCanvas.getContext('2d'),project:()=>({x:384,y:384}),zoom:.6,color:()=> '#ffffff'});
-      frameSlots.clear();groundShadows.beginFrame();selectAsset('tank');
-    }
+    api.destructionReady=true; // Explosion-only destruction: no fracture assets are loaded.
     return true;
   } catch (error) {
     if(assets.has('tank')){selectAsset('tank');api.status='ready';api.assetError=String(error);console.error('[vehicle3d asset]',error);return true;}
@@ -416,12 +421,12 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
     let b=batches.get(src.uuid);
     if(!b||b.capacity<capacity){
       if(b){disposeArchitectureShadowMesh(b.mesh);b.mesh.removeFromParent();b.mesh.dispose();b.mesh.material.dispose();if(b.ground)b.mesh.geometry.dispose();}
-      const team=/TeamColor|Lamp/.test(src.material.name),mat=src.material.clone();
+      const team=/TeamColor/.test(src.material.name),mat=src.material.clone();
       // Material.clone does not copy shader callbacks. Reinstall on atlas copies.
       delete mat.userData.industrialFinish;applyIndustrialFinish(mat);
       if(mat.userData.collapseKind)installBakedCollapseShader(mat,mat.userData.collapseKind);
       if(team){mat.color.set(0xffffff);if(mat.emissive)mat.emissive.set(0);}
-      const luminaire=/^Light\b/i.test(src.material.name);
+      const luminaire=/Light|Lamp|glow|emissive/i.test(src.material.name)||src.material.emissiveIntensity>1;
       if(luminaire&&mat.isMeshStandardMaterial){
         const prior=mat.onBeforeCompile,key=mat.customProgramCacheKey();
         mat.onBeforeCompile=(shader,r)=>{prior.call(mat,shader,r);shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n#ifdef USE_INSTANCING_COLOR\ntotalEmissiveRadiance *= vColor.rgb;\n#endif');};
@@ -453,7 +458,7 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
     if(b.ground)b.ground.setX(n,offsetMatrix.elements[13]);
     if(b.fractureFrame)b.fractureFrame.setX(n,collapseFrame(u,time));
     instanceMatrix.multiplyMatrices(offsetMatrix,src.matrixWorld);b.mesh.setMatrixAt(n,instanceMatrix);
-    b.mesh.setColorAt(n,b.team?(b.dark?tint.clone().multiplyScalar(.45):tint):b.luminaire?white.clone().multiplyScalar(lightPower(u)):white);
+    b.mesh.setColorAt(n,b.team?(b.dark?tint.clone().multiplyScalar(.45):tint):b.luminaire?white.clone().multiplyScalar(lightPower(u)*damagedLightPower(u,time)):white);
   });
 }
 
@@ -474,7 +479,7 @@ api.beginFrame = function(units,time,view) {
     return p.x+size/2>=0&&p.y+size/2>=0&&p.x-size/2<=viewWidth&&p.y-size/2<=ctx.canvas.height;
   });
   const groups=new Map(),settled=new Map(),pending=new Map();
-  const isSettled=u=>u._collapseAt!=null?collapseSettled(u,time):u.kind==='hq'?!u._mcvPhase&&!u._mcvSelling&&window.OUHQWork.progress(u,time)==null:
+  const isSettled=u=>isRedDamage(u)?false:u._collapseAt!=null?collapseSettled(u,time):u.kind==='hq'?!u._mcvPhase&&!u._mcvSelling&&window.OUHQWork.progress(u,time)==null:
     u.kind==='factory'?u._factoryDeath==null&&!u._factoryDispatch&&window.OUFactory.complete(u,time)&&window.OUFactory.door(u,time)===0&&window.OUFactory.roof(u,time)===0:
     ['barracks','refinery','repair','power'].includes(u.kind)&&u._industrialDeath==null&&constructionProgress(u,time)>=1&&!(u.kind==='refinery'&&time-(u._activeT0??-100)<1.4);
   const pixelSize=viewSpan=>Math.max(64,Math.min(768,Math.ceil(viewSpan*20/Math.sqrt(2)*zoom)));
@@ -558,12 +563,11 @@ api.beginFrame = function(units,time,view) {
 };
 
 api.hasBuilding=kind=>DESTRUCTION_KINDS.includes(kind)&&assets.has(kind);
-const industrialGhosts=[];
-api.onBuildingDestroyed=(b,time)=>{
- const complete=b.kind==='hq'?window.OUMCV.progress(b,time):b.kind==='factory'?window.OUFactory.progress(b,time):b.kind==='turret'?window.OUSentry.progress(b,time):constructionProgress(b,time);
- // A completed-structure fracture must never materialize unfinished floors.
- if(complete>=.995&&destruction.create(b,time))return true;if(INDUSTRIAL_KINDS.includes(b.kind)&&assets.has(b.kind))industrialGhosts.push({...b,id:-b.id,alive:true,_industrialDeath:time});return false;};
-api.buildingGhosts=time=>{for(let i=industrialGhosts.length-1;i>=0;i--)if(time<industrialGhosts[i]._industrialDeath||time-industrialGhosts[i]._industrialDeath>.8)industrialGhosts.splice(i,1);return [...destruction.prune(time),...industrialGhosts];};
+api.onBuildingDestroyed=()=>true;
+api.buildingGhosts=()=>[];
+api.craneBounds=(u,time)=>{selectAsset(u.kind);pose(u,time);return craneClearanceBounds(model);};
+api.cranePose=(u,time)=>{selectAsset(u.kind);pose(u,time);const names=['CraneHead','BoomHinge','WorkGripper','WorkContainer','Crane clearance telescopic collar'];return Object.fromEntries(names.map(name=>{const n=model.getObjectByName(name);return [name,{local:n.position.toArray(),world:n.getWorldPosition(new THREE.Vector3()).toArray(),visible:n.visible}];}));};
+api.damagePose=(u,time)=>{if(!selectAsset(u.kind))return null;pose(u,time);return {active:isRedDamage(u),light:damagedLightPower(u,time),parts:damageDiagnostics(model)};};
 api.buildingPose=(u,time)=>{if(!INDUSTRIAL_KINDS.includes(u.kind)||!api.hasBuilding(u.kind))return null;selectAsset(u.kind);pose(u,time);const a=assets.get(u.kind);return {progress:constructionProgress(u,time),base:a.base.position.y,body:a.body.position.y,azimuth:a.azimuth?.rotation.y,rotor:a.rotor?.rotation.y};};
 
 api.destructionOpacity=collapseOpacity;
