@@ -1,12 +1,11 @@
-import {chooseEngineerReference,pruneEngineerReference,engineerReferenceReady} from './engineer_reference.js?v=18';
+import {sampleEngineerMotion} from './engineer_art.js?v=17';
 const root=new URL('../asset/prerendered/v17/',import.meta.url);
-const pages=new Map(),pending=new Map();
+const pages=new Map(),pending=new Map(),poses=new Map();
 let serial=0,bytes=0,manifest=null,worker;
 const LIMIT=192*1024*1024;
 const clamp=x=>Math.max(0,Math.min(1,x));
 export const spriteStats={ready:false,hits:0,misses:0,pages:0,bytes:0,error:null};
-const buildingReady=fetch(new URL('manifest.json',root)).then(r=>{if(!r.ok)throw Error('Sprite manifest '+r.status);return r.json();}).then(m=>{manifest=m.sequences;spriteStats.ready=true;}).catch(e=>{spriteStats.error=String(e);});
-export const spriteReady=Promise.all([buildingReady,engineerReferenceReady]);
+export const spriteReady=fetch(new URL('manifest.json',root)).then(r=>{if(!r.ok)throw Error('Sprite manifest '+r.status);return r.json();}).then(m=>{manifest=m.sequences;spriteStats.ready=true;}).catch(e=>{spriteStats.error=String(e);});
 function ensure(page,color){
  const key=page+'|'+(color||'');let item=pages.get(key);
  if(item){pages.delete(key);pages.set(key,item);return item;}
@@ -29,11 +28,27 @@ export function drawSpriteSlot(ctx,slot,p){
  const {canvas,x,y,res,size}=slot;
  if(slot.sprite){
   const k=size/res;
-  ctx.save();if(slot.pixelArt)ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(canvas,x,y,slot.w,slot.h,p.x+(slot.ox-res/2)*k,p.y+(slot.oy-res/2)*k,slot.w*k,slot.h*k);ctx.restore();
+  ctx.drawImage(canvas,x,y,slot.w,slot.h,p.x+(slot.ox-res/2)*k,p.y+(slot.oy-res/2)*k,slot.w*k,slot.h*k);
  }else ctx.drawImage(canvas,x,y,res,res,p.x-size/2,p.y-size/2,size,size);
 }
-export const pruneSpritePoses=pruneEngineerReference;
+export function pruneSpritePoses(live,time){
+ for(const [id,p] of poses)if(!live.has(id)||time<p.seen)poses.delete(id);
+}
+function motion(u,time){
+ const {prev,posture,move,phase}=sampleEngineerMotion(u,time,poses,window.OUTankMotion);
+ let seq='ready',f=(time%2)/2,loop=true;
+ if(u._engineerDeath!=null){seq=u._deathProne>.7?'proneDie':'die';f=(time-u._engineerDeath)/(seq==='die'?1.5:1.2);loop=false;}
+ else if(posture.state==='down'){seq='down';f=(time-u.proneAt)/.24;loop=false;}
+ else if(posture.state==='up'){seq='up';f=(time-u.proneUntil)/.42;loop=false;}
+ else if(posture.blend>.5){seq=move?'crawl':'prone';f=phase/(Math.PI*2);}
+ else if(move){seq='run';f=phase/(Math.PI*2);}
+ else{
+  const idle=time-prev.idleSince,local=(idle-7)%10;
+  if(idle>=7&&local<3.2){seq=Math.floor((idle-7)/10)%2?'idle2':'idle1';f=local/3.2;loop=false;}
+ }
+ prev.x=u.x;prev.y=u.y;prev.seen=time;poses.set(u.id,prev);
+ return {key:'engineer-'+seq+'-'+(((u.faceDir??u.dir??6)%8+8)%8),f,loop};
+}
 function building(u,time,power,progress){
  if(u._collapseAt!=null||u._industrialDeath!=null||u._factoryDeath!=null||u._sentryDeath!=null)return null;
  const kind=u.kind,damaged=u.hp/u.hpMax<.2;
@@ -49,9 +64,8 @@ function building(u,time,power,progress){
  return {key:kind+'-'+seq,f,loop,seconds:loop};
 }
 export function chooseSprite(u,time,zoom,color,power,progress){
- if(u.kind==='engineer')return chooseEngineerReference(u,time,zoom,color);
  if(!manifest)return null;
- const pick=building(u,time,power,progress);
+ const pick=u.kind==='engineer'?motion(u,time):building(u,time,power,progress);
  if(!pick)return null;
  const seq=manifest[pick.key];if(!seq)return null;
  let f=pick.seconds?pick.f/seq.duration:pick.f;
