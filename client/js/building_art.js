@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {palette,box,cyl,beam,plate,octagon,vent,slats,pipe,lightStrip,spill,foundation,barrel,crate,mesh} from './architecture_kit.js?v=10';
+import {palette,box,cyl,beam,plate,octagon,vent,slats,pipe,lightStrip,spill,foundation,barrel,crate,mesh} from './architecture_kit.js?v=13';
 
 export const INDUSTRIAL_KINDS=['barracks','refinery','radar','repair','power'];
 const CONFIG={barracks:{renderSpan:26,height:5.3},refinery:{renderSpan:43,height:10.5},radar:{renderSpan:36,height:13.5},repair:{renderSpan:36,height:7.8}};

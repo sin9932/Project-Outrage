@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {palette,material,box,cyl,beam,plate,vent,slats,lightStrip,foundation,spill,mesh} from './architecture_kit.js?v=11';
+import {palette,material,box,cyl,beam,plate,vent,slats,lightStrip,foundation,spill,mesh} from './architecture_kit.js?v=13';
 
 // Original power_idle sprite: three staggered stacks, twin transformer cabinets,
 // central generator coupling, low armoured boiler bases. Metres; +Y up, +Z front.
@@ -23,11 +23,18 @@ function stack(parent,index,x,z,height,p){
  const g=assembly(parent,'Stack assembly '+index);
  const y0=3.05,r=index===1?1.07:.96;
  const bottom=height-1.78;
- cyl(g,'Stack '+index+' rolled steel shell',x,(y0+height)/2,z,r,height-y0,p.metal,40,r*.93,true);
+ mesh(g,'Stack '+index+' rolled steel shell',new T.CylinderGeometry(r*.93,r,height-y0,40,18,true),p.metal,x,(y0+height)/2,z);
  cyl(g,'Stack '+index+' soot lined inner throat',x,height-.32,z,r*.87,.56,p.black,32,r*.87,true);
  collar(g,'Stack '+index+' reinforced mouth',x,height,z,r*1.025,.19,p,true);
  const lip=mesh(g,'Stack '+index+' rolled mouth edge',new T.TorusGeometry(r*.974,.055,8,40),p.pipe,x,height+.095,z);lip.rotation.x=Math.PI/2;
  cyl(g,'Stack '+index+' clear exhaust recess',x,height-.61,z,r*.88,.035,p.black,32);
+ const coreMat=new T.MeshStandardMaterial({color:0xffad36,emissive:0xff800e,emissiveIntensity:3.5,roughness:.8,metalness:0});
+ coreMat.name='Light | generator stack '+index;coreMat.userData.powerCore=index;
+ const core=cyl(g,'Generator throat glow '+index,x,height-.46,z,r*.82,.04,coreMat,40);
+ core.userData.stackCoreHeight=height-.46;
+ const lining=cyl(g,'Generator hot inner wall '+index,x,height-.23,z,r*.86,.42,coreMat,40,r*.86,true);
+ lining.material.side=T.DoubleSide;lining.userData.stackCoreHeight=height-.23;
+
  cyl(g,'Stack '+index+' ownership collar',x,bottom,z,r*.97,.60,p.team,40);
  collar(g,'Stack '+index+' base flange',x,y0+.12,z,r*1.15,.18,p);
  for(const h of [y0+1.18,bottom-.67])collar(g,'Stack '+index+' welded seam',x,h,z,r*1.013,.072,p);

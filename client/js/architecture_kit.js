@@ -57,10 +57,10 @@ export function octagon(parent,name,x,y,z,w,d,h,mat,cut=.45){
 export function vent(parent,x,y,z,r,p){
  cyl(parent,'Cast fan bezel',x,y,z,r,.16,p.edge);
  cyl(parent,'Recessed fan',x,y+.09,z,r*.84,.03,p.black);
- for(let i=0;i<7;i++){
-  const a=i*Math.PI*2/7,o=box(parent,'Fan vane',x+Math.cos(a)*r*.28,y+.115,z+Math.sin(a)*r*.28,r*.73,.035,r*.16,p.metal,0);o.rotation.y=-a+.28;
- }
+ const rotor=new T.Group();rotor.name='Vent rotor';rotor.position.set(x,y+.115,z);rotor.userData.rotorAxis='y';parent.add(rotor);
+ for(let i=0;i<7;i++){const a=i*Math.PI*2/7,o=box(rotor,'Fan vane',Math.cos(a)*r*.28,0,Math.sin(a)*r*.28,r*.73,.035,r*.16,p.metal,0);o.rotation.y=-a+.28;}
  cyl(parent,'Fan hub',x,y+.15,z,r*.17,.09,p.edge,16);
+ return rotor;
 }
 export function slats(parent,x,y,z,w,h,p,n=7){
  box(parent,'Vent recess',x,y,z,w,h,.035,p.black,0);

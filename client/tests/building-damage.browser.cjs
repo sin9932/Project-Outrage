@@ -36,9 +36,9 @@ try{
   }
   return {reports,image:canvas.toDataURL(),assetError:a.assetError};
  });
- fs.writeFileSync('docs/damage-v12-contact.png',Buffer.from(result.image.split(',')[1],'base64'));delete result.image;
+ fs.writeFileSync('docs/visual-v13-buildings.png',Buffer.from(result.image.split(',')[1],'base64'));delete result.image;
  result.errors=errors;result.destructionRequests=requests;
- fs.writeFileSync('docs/damage-v12-check.json',JSON.stringify(result,null,2));
+ fs.writeFileSync('docs/visual-v13-damage.json',JSON.stringify(result,null,2));
  console.log(JSON.stringify(result));
  assert(!result.assetError);assert.equal(requests.length,0);assert.equal(errors.length,0);
  for(const r of result.reports){assert(r.changed>100,r.kind+' unchanged');assert(r.restored,r.kind+' repair mismatch');assert(r.one.parts.length>0,r.kind+' missing damage rig');assert(r.one.parts.some(p=>p.removedIndices>0),r.kind+' no fracture');assert(r.readOnly&&!r.threshold&&!r.repaired);}

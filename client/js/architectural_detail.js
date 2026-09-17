@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {palette,material,box,cyl,beam,pipe,plate,mesh} from './architecture_kit.js?v=11';
+import {palette,material,box,cyl,beam,pipe,plate,mesh} from './architecture_kit.js?v=13';
 
 // Added structure has real thickness and follows the mechanical parent. Geometry
 // remains separate until tank3d's material batching / fracture snapshot stages.

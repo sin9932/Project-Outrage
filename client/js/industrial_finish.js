@@ -54,6 +54,7 @@ vec3 industrialPerturb(vec3 surf,vec3 texNormal,vec2 uv){
 export function applyIndustrialFinish(material){
  if(!material?.isMeshStandardMaterial||material.userData.industrialFinish)return;
  material.userData.industrialFinish=true;
+ if(material.userData.organic)return;
  if(/^(Engineer\s*\|\s*face\b|Skin\b)/i.test(material.name||'')){material.userData.industrialSurface='skin';material.roughness=.83;material.metalness=0;return;}
  if(/glass|lamp|light|lens/i.test(material.name||''))return;
  const p=profile(material);

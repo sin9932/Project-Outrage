@@ -1,4 +1,6 @@
-import {prepareBuildingDamage,resetBuildingDamage,applyBuildingDamage,isRedDamage,damagedLightPower,damageDiagnostics} from './building_damage.js?v=12';
+import {installBattleWear} from './battle_wear.js?v=13';
+import {prepareBuildingMechanics,poseBuildingMechanics,hasMovingMechanics,mechanicsDiagnostics,generationLightPower} from './building_mechanics.js?v=13';
+import {prepareBuildingDamage,resetBuildingDamage,applyBuildingDamage,isRedDamage,damagedLightPower,damageDiagnostics} from './building_damage.js?v=13';
 import {prepareCraneClearance,applyCraneClearance,resetCraneClearance,craneClearanceBounds} from './crane_clearance.js?v=12';
 import * as THREE from 'three';
 import {createArchitectureShadowLight,prepareArchitectureShadows,configureArchitectureShadowMesh,disposeArchitectureShadowMesh} from './architecture_shadows.js?v=11';
@@ -6,12 +8,12 @@ import {initializeArchitecturalOcclusion,applyArchitecturalOcclusion,architectur
 import {BakedDestruction,DESTRUCTION_KINDS,installBakedCollapseShader,collapseFrame,collapseSettled,collapseOpacity} from './baked_destruction.js?v=11';
 import {captureDestructionSource,exportDestructionSource} from './destruction_source.js?v=11';
 import { GroundShadows } from './ground_shadows.js?v=11';
-import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js';
+import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js?v=13';
 import { createIFV, IFV_ART } from './ifv_art.js?v=10';
-import { applyIndustrialFinish,initializeIndustrialMaterials,restoreIndustrialEnvironment,prepareIndustrialGeometry,industrialMaterialStats,stampIndustrialCoordinates } from './industrial_finish.js?v=11';
-import { createPowerPlant } from './power_art.js?v=11';
-import { addArchitecturalDetail } from './architectural_detail.js?v=11';
-import { INDUSTRIAL_KINDS,createBuildingArt,poseBuildingArt,constructionProgress,addFactoryLighting,addYardLighting } from './building_art.js?v=12';
+import { applyIndustrialFinish,initializeIndustrialMaterials,restoreIndustrialEnvironment,prepareIndustrialGeometry,industrialMaterialStats,stampIndustrialCoordinates } from './industrial_finish.js?v=13';
+import { createPowerPlant } from './power_art.js?v=13';
+import { addArchitecturalDetail } from './architectural_detail.js?v=13';
+import { INDUSTRIAL_KINDS,createBuildingArt,poseBuildingArt,constructionProgress,addFactoryLighting,addYardLighting } from './building_art.js?v=13';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 
@@ -42,6 +44,8 @@ function pose(u,time){
  resetCraneClearance(model);
  poseIntact(u,time);
  applyBuildingDamage(model,u,time);
+ poseBuildingMechanics(model,u,time,lightPower(u));
+ model.updateMatrixWorld(true);
 }
 function poseIntact(u, time) {
   if(u._collapseAt!=null){model.updateMatrixWorld(true);return;}
@@ -153,6 +157,7 @@ function mergeRigidParts(kind) {
     model.rotation.y=yaw;model.updateMatrixWorld(true);
   }
   captureDestructionSource(kind,model);
+  prepareBuildingMechanics(kind,model,extraParts);
   prepareBuildingDamage(kind,model,extraParts);
   model.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])applyIndustrialFinish(m);});
   model.updateMatrixWorld(true);
@@ -193,7 +198,7 @@ function buildCrowdDetail() {
       if(o!==root&&parts.has(o))return;
       if(o!==root&&o.isMesh&&!Array.isArray(o.material)){
         // Keep mapped albedo when batching weathered factory parts.
-        const key=(o.material.userData.industrialSurface||o.material.map||o.material.aoMap||o.material.emissiveIntensity>1||/TeamColor|Lamp|Light/.test(o.material.name))?o.material:plain;
+        const key=(o.material.userData.organic||o.material.userData.industrialSurface||o.material.map||o.material.aoMap||o.material.emissiveIntensity>1||/TeamColor|Lamp|Light/.test(o.material.name))?o.material:plain;
         const list=groups.get(key)||[];list.push(o);groups.set(key,list);
       }
       for(const c of o.children)visit(c);
@@ -374,9 +379,9 @@ export const ready = (async () => {
     config=ENGINEER_ART;
     const engineer=createEngineer();
     ({model,hull,materials}=engineer);
-    turret=barrel=barrelRest=null;wheels=[];extraParts=[...engineer.legs,...engineer.arms];detailMeshes=[];crowdMeshes=[];
+    turret=barrel=barrelRest=null;wheels=[];extraParts=engineer.extraParts;detailMeshes=[];crowdMeshes=[];
     mergeRigidParts();model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember('engineer');
-    Object.assign(assets.get('engineer'),{legs:engineer.legs,arms:engineer.arms});
+    Object.assign(assets.get('engineer'),{legs:engineer.legs,arms:engineer.arms,rig:engineer.rig});
     // Compile atlas surface variants during asset loading, before first combat.
     // Synthetic entities are renderer-only; no world state or orders are touched.
     const warmCanvas=document.createElement('canvas');warmCanvas.width=warmCanvas.height=768;
@@ -432,7 +437,7 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
         mat.onBeforeCompile=(shader,r)=>{prior.call(mat,shader,r);shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n#ifdef USE_INSTANCING_COLOR\ntotalEmissiveRadiance *= vColor.rgb;\n#endif');};
         mat.customProgramCacheKey=()=>key+'|powered-luminaire';
       }
-      let geometry=src.geometry,ground=null,fractureFrame=null;
+      let geometry=src.geometry,ground=null,fractureFrame=null,damage=null;
       if(u._collapseAt!=null||['turret','factory','hq','mcv',...INDUSTRIAL_KINDS].includes(u.kind)){
         // Each atlas cell has a different camera-plane offset. Remove that offset
         // before clipping the underground assembly against the real ground plane.
@@ -449,16 +454,18 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
         mat.customProgramCacheKey=()=> surfaceProgram+'|assembly-ground-v2';
       }
       if(mat.userData.collapseKind){if(geometry===src.geometry)geometry=src.geometry.clone();fractureFrame=new THREE.InstancedBufferAttribute(new Float32Array(capacity),1);geometry.setAttribute('collapseFrame',fractureFrame);}
+      if(installBattleWear(mat,u.kind)){if(geometry===src.geometry)geometry=src.geometry.clone();damage=new THREE.InstancedBufferAttribute(new Float32Array(capacity),1);geometry.setAttribute('battleDamage',damage);}
       const mesh=new THREE.InstancedMesh(geometry,mat,capacity);mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       configureArchitectureShadowMesh(mesh,u._collapseAt!=null||DESTRUCTION_KINDS.includes(u.kind));
-      b={mesh,ground,fractureFrame,team,luminaire,capacity,dark:src.material.name.includes('recessed')};batches.set(src.uuid,b);batchScene.add(mesh);
+      b={mesh,ground,fractureFrame,damage,core:src.material.userData.powerCore,team,luminaire,capacity,dark:src.material.name.includes('recessed')};batches.set(src.uuid,b);batchScene.add(mesh);
     }
     groundShadows.append(src,offsetMatrix,capacity,collapseFrame(u,time));
     const n=b.mesh.count++;b.mesh.visible=true;
+    if(b.damage)b.damage.setX(n,isRedDamage(u)?1:0);
     if(b.ground)b.ground.setX(n,offsetMatrix.elements[13]);
     if(b.fractureFrame)b.fractureFrame.setX(n,collapseFrame(u,time));
     instanceMatrix.multiplyMatrices(offsetMatrix,src.matrixWorld);b.mesh.setMatrixAt(n,instanceMatrix);
-    b.mesh.setColorAt(n,b.team?(b.dark?tint.clone().multiplyScalar(.45):tint):b.luminaire?white.clone().multiplyScalar(lightPower(u)*damagedLightPower(u,time)):white);
+    b.mesh.setColorAt(n,b.team?(b.dark?tint.clone().multiplyScalar(.45):tint):b.luminaire?white.clone().multiplyScalar(lightPower(u)*(b.core!=null?generationLightPower(u,time,b.core):damagedLightPower(u,time))):white);
   });
 }
 
@@ -479,7 +486,7 @@ api.beginFrame = function(units,time,view) {
     return p.x+size/2>=0&&p.y+size/2>=0&&p.x-size/2<=viewWidth&&p.y-size/2<=ctx.canvas.height;
   });
   const groups=new Map(),settled=new Map(),pending=new Map();
-  const isSettled=u=>isRedDamage(u)?false:u._collapseAt!=null?collapseSettled(u,time):u.kind==='hq'?!u._mcvPhase&&!u._mcvSelling&&window.OUHQWork.progress(u,time)==null:
+  const isSettled=u=>isRedDamage(u)||u.kind==='power'||hasMovingMechanics(assets.get(u.kind)?.model)?false:u._collapseAt!=null?collapseSettled(u,time):u.kind==='hq'?!u._mcvPhase&&!u._mcvSelling&&window.OUHQWork.progress(u,time)==null:
     u.kind==='factory'?u._factoryDeath==null&&!u._factoryDispatch&&window.OUFactory.complete(u,time)&&window.OUFactory.door(u,time)===0&&window.OUFactory.roof(u,time)===0:
     ['barracks','refinery','repair','power'].includes(u.kind)&&u._industrialDeath==null&&constructionProgress(u,time)>=1&&!(u.kind==='refinery'&&time-(u._activeT0??-100)<1.4);
   const pixelSize=viewSpan=>Math.max(64,Math.min(768,Math.ceil(viewSpan*20/Math.sqrt(2)*zoom)));
@@ -527,7 +534,7 @@ api.beginFrame = function(units,time,view) {
       }
       frameSlots.set(u.id,{canvas,x,y,res,size});
     }
-    for(const b of batches.values())if(b.mesh.count){b.mesh.instanceMatrix.needsUpdate=true;b.mesh.instanceColor.needsUpdate=true;if(b.ground)b.ground.needsUpdate=true;if(b.fractureFrame)b.fractureFrame.needsUpdate=true;}
+    for(const b of batches.values())if(b.mesh.count){b.mesh.instanceMatrix.needsUpdate=true;b.mesh.instanceColor.needsUpdate=true;if(b.ground)b.ground.needsUpdate=true;if(b.fractureFrame)b.fractureFrame.needsUpdate=true;if(b.damage)b.damage.needsUpdate=true;}
     const shadowCanvas=groundShadows.capture(renderer,batchCamera,pageCount,width,height);
     for(let i=0;i<chunk.length;i++)groundShadows.slots.set(chunk[i].id,{canvas:shadowCanvas,x:(i%cols)*res,y:Math.floor(i/cols)*res,res,size});
     prepareArchitectureShadows(renderer,architectureShadowKey,cols,rows,span,chunk.some(u=>u._collapseAt!=null||DESTRUCTION_KINDS.includes(u.kind)));
@@ -567,6 +574,8 @@ api.onBuildingDestroyed=()=>true;
 api.buildingGhosts=()=>[];
 api.craneBounds=(u,time)=>{selectAsset(u.kind);pose(u,time);return craneClearanceBounds(model);};
 api.cranePose=(u,time)=>{selectAsset(u.kind);pose(u,time);const names=['CraneHead','BoomHinge','WorkGripper','WorkContainer','Crane clearance telescopic collar'];return Object.fromEntries(names.map(name=>{const n=model.getObjectByName(name);return [name,{local:n.position.toArray(),world:n.getWorldPosition(new THREE.Vector3()).toArray(),visible:n.visible}];}));};
+api.engineerPose=(u,time)=>{if(!selectAsset('engineer'))return null;pose(u,time);const r=assets.get('engineer').rig;return {knees:r.knees.map(n=>n.rotation.x),elbows:r.elbows.map(n=>n.rotation.x),feet:r.feet.map(n=>n.getWorldPosition(new THREE.Vector3()).toArray()),head:r.head.getWorldPosition(new THREE.Vector3()).toArray()};};
+api.mechanicsPose=(u,time,power=1)=>{if(!selectAsset(u.kind))return null;pose(u,time);poseBuildingMechanics(model,u,time,power);return {fans:mechanicsDiagnostics(model),cores:[0,1,2].map(i=>generationLightPower(u,time,i))};};
 api.damagePose=(u,time)=>{if(!selectAsset(u.kind))return null;pose(u,time);return {active:isRedDamage(u),light:damagedLightPower(u,time),parts:damageDiagnostics(model)};};
 api.buildingPose=(u,time)=>{if(!INDUSTRIAL_KINDS.includes(u.kind)||!api.hasBuilding(u.kind))return null;selectAsset(u.kind);pose(u,time);const a=assets.get(u.kind);return {progress:constructionProgress(u,time),base:a.base.position.y,body:a.body.position.y,azimuth:a.azimuth?.rotation.y,rotor:a.rotor?.rotation.y};};
 
