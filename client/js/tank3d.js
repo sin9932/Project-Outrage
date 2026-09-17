@@ -8,7 +8,7 @@ import {initializeArchitecturalOcclusion,applyArchitecturalOcclusion,architectur
 import {BakedDestruction,DESTRUCTION_KINDS,installBakedCollapseShader,collapseFrame,collapseSettled,collapseOpacity} from './baked_destruction.js?v=11';
 import {captureDestructionSource,exportDestructionSource} from './destruction_source.js?v=11';
 import { GroundShadows } from './ground_shadows.js?v=11';
-import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js?v=14';
+import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js?v=15';
 import { createIFV, IFV_ART } from './ifv_art.js?v=10';
 import { applyIndustrialFinish,initializeIndustrialMaterials,restoreIndustrialEnvironment,prepareIndustrialGeometry,industrialMaterialStats,stampIndustrialCoordinates } from './industrial_finish.js?v=13';
 import { createPowerPlant } from './power_art.js?v=13';
