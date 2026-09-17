@@ -1,0 +1,235 @@
+{
+  "mid": {
+    "frame": {
+      "sequence": "factory-dispatch-tank",
+      "index": 22
+    },
+    "draws": 0
+  },
+  "early": [
+    {
+      "sequence": "hq-build",
+      "index": 15
+    },
+    {
+      "sequence": "power-build",
+      "index": 21
+    },
+    {
+      "sequence": "barracks-build",
+      "index": 25
+    },
+    {
+      "sequence": "refinery-build",
+      "index": 13
+    },
+    {
+      "sequence": "repair-build",
+      "index": 11
+    },
+    {
+      "sequence": "radar-build",
+      "index": 10
+    }
+  ],
+  "complete": [
+    {
+      "sequence": "hq-work",
+      "index": 61
+    },
+    {
+      "sequence": "power-idle",
+      "index": 25
+    },
+    {
+      "sequence": "barracks-idle",
+      "index": 25
+    },
+    {
+      "sequence": "refinery-idle",
+      "index": 25
+    },
+    {
+      "sequence": "repair-idle",
+      "index": 25
+    },
+    {
+      "sequence": "radar-idle",
+      "index": 19
+    }
+  ],
+  "selling": [
+    [
+      {
+        "kind": "repair",
+        "alive": true,
+        "frame": {
+          "sequence": "repair-idle",
+          "index": 31
+        }
+      },
+      {
+        "kind": "radar",
+        "alive": true,
+        "frame": {
+          "sequence": "radar-idle",
+          "index": 20
+        }
+      }
+    ],
+    [
+      {
+        "kind": "repair",
+        "alive": true,
+        "frame": {
+          "sequence": "repair-build",
+          "index": 42
+        }
+      },
+      {
+        "kind": "radar",
+        "alive": true,
+        "frame": {
+          "sequence": "radar-build",
+          "index": 43
+        }
+      }
+    ],
+    [
+      {
+        "kind": "repair",
+        "alive": true,
+        "frame": {
+          "sequence": "repair-build",
+          "index": 38
+        }
+      },
+      {
+        "kind": "radar",
+        "alive": true,
+        "frame": {
+          "sequence": "radar-build",
+          "index": 39
+        }
+      }
+    ],
+    [
+      {
+        "kind": "repair",
+        "alive": true,
+        "frame": {
+          "sequence": "repair-build",
+          "index": 32
+        }
+      },
+      {
+        "kind": "radar",
+        "alive": true,
+        "frame": {
+          "sequence": "radar-build",
+          "index": 32
+        }
+      }
+    ],
+    [
+      {
+        "kind": "repair",
+        "alive": true,
+        "frame": {
+          "sequence": "repair-build",
+          "index": 25
+        }
+      },
+      {
+        "kind": "radar",
+        "alive": true,
+        "frame": {
+          "sequence": "radar-build",
+          "index": 28
+        }
+      }
+    ]
+  ],
+  "tail": [
+    {
+      "sequence": "hq-work",
+      "index": 24
+    },
+    {
+      "sequence": "hq-work",
+      "index": 24
+    },
+    {
+      "sequence": "hq-work",
+      "index": 24
+    },
+    {
+      "sequence": "hq-work",
+      "index": 24
+    },
+    {
+      "sequence": "hq-work",
+      "index": 24
+    },
+    {
+      "sequence": "hq-work",
+      "index": 24
+    },
+    {
+      "sequence": "hq-build",
+      "index": 0
+    },
+    {
+      "sequence": "hq-build",
+      "index": 0
+    },
+    {
+      "sequence": "hq-build",
+      "index": 0
+    },
+    {
+      "sequence": "hq-build",
+      "index": 0
+    },
+    {
+      "sequence": "hq-build",
+      "index": 9
+    },
+    {
+      "sequence": "hq-build",
+      "index": 5
+    },
+    {
+      "sequence": "hq-build",
+      "index": 2
+    },
+    {
+      "sequence": "hq-sellTail",
+      "index": 0
+    },
+    {
+      "sequence": "hq-sellTail",
+      "index": 2
+    },
+    {
+      "sequence": "hq-sellTail",
+      "index": 4
+    },
+    {
+      "sequence": "hq-sellTail",
+      "index": 6
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "aimed": {
+    "ready": 1,
+    "draws": 79
+  },
+  "errors": []
+}

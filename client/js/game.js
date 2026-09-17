@@ -2917,6 +2917,7 @@ if (isCallable(__ou_ui, "bindPregameStart")){
       return;
     }
     if (window.OUTank3DReady) await window.OUTank3DReady;
+    await window.OUTank3D?.prepareSprites?.([state.colors.player,state.colors.enemy]);
     spawnStartingUnits();
     if (isCallable(__ou_ui, "hidePregame")){
       __ou_ui.hidePregame({});

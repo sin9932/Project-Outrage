@@ -1,0 +1,52 @@
+{
+  "startupBefore": {
+    "loadMs": 11626,
+    "maxLongTaskMs": 8631
+  },
+  "startupAfter": {
+    "loadMs": 4978,
+    "maxLongTaskMs": 350,
+    "first5s": {
+      "median": 8.300000000000182,
+      "p95": 8.400000000000546,
+      "max": 8.5,
+      "over50": 0,
+      "draws": 374
+    }
+  },
+  "dispatch": {
+    "tank": {
+      "median": 8.300000000001091,
+      "p95": 8.400000000001455,
+      "max": 24.899999999999636,
+      "over50": 0,
+      "draws": 60,
+      "spawned": true
+    },
+    "ifv": {
+      "median": 8.300000000001091,
+      "p95": 8.400000000001455,
+      "max": 25,
+      "over50": 0,
+      "draws": 28,
+      "spawned": true
+    },
+    "harvester": {
+      "median": 8.299999999999272,
+      "p95": 8.5,
+      "max": 25,
+      "over50": 0,
+      "draws": 51,
+      "spawned": true
+    },
+    "mcv": {
+      "median": 8.299999999999272,
+      "p95": 16.599999999998545,
+      "max": 24.899999999997817,
+      "over50": 0,
+      "draws": 374,
+      "spawned": true
+    }
+  },
+  "errors": []
+}

@@ -1,4 +1,4 @@
-import {chooseSprite,pruneSpritePoses,drawSpriteSlot,spriteStats,spriteReady} from './prerendered_sprites.js?v=19';
+import {chooseSprite,pruneSpritePoses,drawSpriteSlot,spriteStats,spriteReady,prepareSprites} from './prerendered_sprites.js?v=20';
 import {installBattleWear} from './battle_wear.js?v=13';
 import {prepareBuildingMechanics,poseBuildingMechanics,hasMovingMechanics,mechanicsDiagnostics,generationLightPower} from './building_mechanics.js?v=13';
 import {prepareBuildingDamage,resetBuildingDamage,applyBuildingDamage,isRedDamage,damagedLightPower,damageDiagnostics} from './building_damage.js?v=13';
@@ -8,7 +8,7 @@ import {createArchitectureShadowLight,prepareArchitectureShadows,configureArchit
 import {initializeArchitecturalOcclusion,applyArchitecturalOcclusion,architecturalOcclusionDiagnostics} from './architectural_occlusion.js?v=11';
 import {BakedDestruction,DESTRUCTION_KINDS,installBakedCollapseShader,collapseFrame,collapseSettled,collapseOpacity} from './baked_destruction.js?v=11';
 import {captureDestructionSource,exportDestructionSource} from './destruction_source.js?v=11';
-import { GroundShadows } from './ground_shadows.js?v=17';
+import { GroundShadows } from './ground_shadows.js?v=20';
 import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js?v=19';
 import { createIFV, IFV_ART } from './ifv_art.js?v=10';
 import { applyIndustrialFinish,initializeIndustrialMaterials,restoreIndustrialEnvironment,prepareIndustrialGeometry,industrialMaterialStats,stampIndustrialCoordinates } from './industrial_finish.js?v=13';
@@ -19,8 +19,8 @@ import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 
 // Fixed isometric renderer: baked building/engineer frames share depth composition
-// with live geometry for vehicles, aimed turrets and factory dispatch.
-const api = window.OUTank3D = { status: 'loading', draws: 0, error: null };
+// with live geometry for vehicles and aimed turrets. Factory dispatch is baked.
+const api = window.OUTank3D = { status: 'loading', draws: 0, error: null,prepareSprites };
 const enabled = new URLSearchParams(location.search).get('tank3d') !== '0';
 if(new URLSearchParams(location.search).has('bake'))api.exportDestructionSource=exportDestructionSource;
 let config = window.OUTankConfig;
@@ -290,7 +290,7 @@ export const ready = (async () => {
     scene.add(model);
     // Ground silhouettes are rendered in a dedicated ground pass.
     remember('tank');
-    api.status='ready';
+    api.status='preparing';
     api.asset = { animations:gltf.animations.map(a=>a.name), meshCount:0 };
     model.traverse(o=>{if(o.isMesh)api.asset.meshCount++;});
     const hg=await new GLTFLoader().loadAsync(new URL(window.OUHarvester.modelUrl,import.meta.url).href);
@@ -367,6 +367,7 @@ export const ready = (async () => {
       }
       prepareCraneClearance(model);extraParts.push(model.getObjectByName('Crane clearance telescopic collar'));
       mergeRigidParts(kind);model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember(kind);Object.assign(assets.get(kind),{buildClip:mc,buildMixer:mx,buildAction:ac,workClip:work,workAction:wa,workLights:yardLights});
+      await new Promise(resolve=>setTimeout(resolve,0));
     }
     // Source-sprite silhouettes rebuilt as proper lit architecture.
     for(const kind of INDUSTRIAL_KINDS){
@@ -374,6 +375,7 @@ export const ready = (async () => {
       turret=barrel=barrelRest=null;wheels=[];detailMeshes=[];crowdMeshes=[];
       mergeRigidParts(kind);model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember(kind);
       Object.assign(assets.get(kind),{base:art.base,body:art.body,azimuth:art.azimuth,rotor:art.rotor});
+      await new Promise(resolve=>setTimeout(resolve,0));
     }
     api.industrialReady=true;
     config=ENGINEER_ART;
@@ -382,11 +384,29 @@ export const ready = (async () => {
     turret=barrel=barrelRest=null;wheels=[];extraParts=engineer.extraParts;detailMeshes=[];crowdMeshes=[];
     mergeRigidParts();model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember('engineer');
     Object.assign(assets.get('engineer'),{legs:engineer.legs,arms:engineer.arms,rig:engineer.rig});
-    // Compile atlas surface variants during asset loading, before first combat.
-    // Synthetic entities are renderer-only; no world state or orders are touched.
+    // Only live units need GPU programs. Buildings use offline rendered pages.
+    // Compile surface and ground variants asynchronously instead of blocking
+    // the UI with the first render of every building shader.
     const warmCanvas=document.createElement('canvas');warmCanvas.width=warmCanvas.height=768;
-    const warmUnits=[...assets.keys()].map((kind,i)=>({id:-10000-i,kind,alive:true,x:0,y:0,bodyYaw:0,turretYaw:0,_placedAt:-100,carry:0,carryMax:1,team:0}));
-    for(const zoom of [1,.6])api.beginFrame(warmUnits,10,{ctx:warmCanvas.getContext('2d'),project:()=>({x:384,y:384}),zoom,color:()=> '#ffffff'});
+    const warmUnits=['tank','harvester','ifv','mcv','turret'].map((kind,i)=>({id:-10000-i,kind,alive:true,x:0,y:0,hp:100,hpMax:100,bodyYaw:0,turretYaw:0,_placedAt:-100,carry:0,carryMax:1,team:0}));
+    for(const crowd of [true,false]){
+      for(const [kind,a] of assets){const low=crowd&&!DESTRUCTION_KINDS.includes(kind);for(const m of a.detailMeshes)m.visible=!low;for(const m of a.crowdMeshes)m.visible=low;}
+      prepareBatchPage(1,1);
+      for(const u of warmUnits)appendPose(u,10,0,0,8,new THREE.Color('#ffffff'),assets.get(u.kind).config.renderSpan);
+      for(const shadows of [false,true]){
+        prepareArchitectureShadows(renderer,architectureShadowKey,1,1,span,shadows);
+        await renderer.compileAsync(batchScene,batchCamera);
+      }
+      renderer.shadowMap.enabled=false;
+      await renderer.compileAsync(groundShadows.scene,batchCamera);
+      await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    api.status='ready';api.warming=true;
+    for(const u of warmUnits){
+      api.warmFrame=true;api.beginFrame([u],10,{ctx:warmCanvas.getContext('2d'),project:()=>({x:384,y:384}),zoom:1,color:()=> '#ffffff'});api.warmFrame=false;
+      await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    api.warming=false;
     frameSlots.clear();groundShadows.beginFrame();poseByUnit.clear();
     await spriteReady;
     selectAsset('tank');api.mcvReady=true;
@@ -500,7 +520,7 @@ function retainCell(map,id,unit,key,source,sourceShadow,x,y,res,size){
  Object.assign(item,{unit,key,res,size});map.set(id,item);
 }
 api.beginFrame = function(units,time,view) {
-  if(api.baking&&!api.exporting)return;
+  if(api.baking&&!api.exporting||api.warming&&!api.warmFrame)return;
   api.spriteEntities=0;api.sprites=spriteStats;
   api.draws=0; api.gpuDrawCalls=0; frameSlots.clear();groundShadows.beginFrame();destruction.beginFrame(time);
   const live=new Set(units.filter(u=>u.alive&&assets.has(u.kind)).map(u=>u.id));
@@ -521,10 +541,11 @@ api.beginFrame = function(units,time,view) {
   const isSettled=u=>isRedDamage(u)||u.kind==='power'||hasMovingMechanics(assets.get(u.kind)?.model)?false:u._collapseAt!=null?collapseSettled(u,time):u.kind==='hq'?!u._mcvPhase&&!u._mcvSelling&&window.OUHQWork.progress(u,time)==null:
     u.kind==='factory'?u._factoryDeath==null&&!u._factoryDispatch&&window.OUFactory.complete(u,time)&&window.OUFactory.door(u,time)===0&&window.OUFactory.roof(u,time)===0:
     ['barracks','refinery','repair','power'].includes(u.kind)&&u._industrialDeath==null&&constructionProgress(u,time)>=1&&!(u.kind==='refinery'&&time-(u._activeT0??-100)<1.4);
-  const pixelSize=viewSpan=>Math.max(64,Math.min(768,Math.ceil(viewSpan*20/Math.sqrt(2)*zoom)));
+  const pixelSize=viewSpan=>Math.max(64,Math.min(api.baking?2048:768,Math.ceil(viewSpan*20/Math.sqrt(2)*zoom)));
   const cache=window.OUHQAssembly;
   for(const u of visible){
     const baked=!api.baking&&chooseSprite(u,time,zoom,color(u),lightPower(u),constructionProgress);
+    if(baked?.pending)continue;
     if(baked){frameSlots.set(u.id,baked.color);groundShadows.slots.set(u.id,baked.shadow);api.spriteEntities++;continue;}
     const viewSpan=assets.get(u.kind).config.renderSpan;
     const animatedKey=snapshotKey(u,time,zoom,color(u),lightPower(u),visible.length>=48);
@@ -546,12 +567,12 @@ api.beginFrame = function(units,time,view) {
       pending.set(k,u.id);
     }
     const pageSpan=viewSpan<=8?8:viewSpan<=24?24:64;
-    const pageKey=isSettled(u)?'static:'+viewSpan:'animated:'+pageSpan;
+    const pageKey=isSettled(u)?'static:'+viewSpan:(u.kind==='turret'?'aimed:':'animated:')+pageSpan;
     if(!groups.has(pageKey))groups.set(pageKey,[]);groups.get(pageKey).push(u);
   }
-  const res=Math.max(64,Math.min(768,Math.ceil(span*window.OUTankConfig.scale/Math.sqrt(2)*zoom)));
-  const crowd=res<=160 || visible.length>=48;
-  for(const a of assets.values()){for(const m of a.detailMeshes)m.visible=!crowd;for(const m of a.crowdMeshes)m.visible=crowd;}
+  const res=Math.max(64,Math.min(api.baking?2048:768,Math.ceil(span*window.OUTankConfig.scale/Math.sqrt(2)*zoom)));
+  const crowd=!api.baking&&(res<=160 || visible.length>=48);
+  for(const [kind,a] of assets){const low=crowd&&!DESTRUCTION_KINDS.includes(kind);for(const m of a.detailMeshes)m.visible=!low;for(const m of a.crowdMeshes)m.visible=low;}
   api.detail=crowd?'crowd':'full';
   const maxSide=Math.min(2048,renderer.capabilities.maxTextureSize);
   renderer.autoClear=false;
@@ -559,7 +580,7 @@ api.beginFrame = function(units,time,view) {
   for(const [pageKey,group] of groups){
   const viewSpan=Number(pageKey.split(':')[1]);
   const size=viewSpan*window.OUTankConfig.scale/Math.sqrt(2)*zoom;
-  const res=Math.max(64,Math.min(768,Math.ceil(size)));
+  const res=Math.max(64,Math.min(api.baking?2048:768,Math.ceil(size*(pageKey.startsWith('aimed:')?2:1))));
   const cols=Math.max(1,Math.min(Math.ceil(Math.sqrt(group.length)),Math.floor(maxSide/res)));
   const capacity=cols*Math.max(1,Math.floor(maxSide/res));
   for(let start=0;start<group.length;start+=capacity){
