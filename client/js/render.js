@@ -2938,60 +2938,11 @@
 
     /* RA2-style shroud/fog: offscreen layer + destination-out erase, then composite on terrain */
     if (fogOn && explored && visible) {
-      const ox = ISO_X * cam.zoom, oy = ISO_Y * cam.zoom;
-      const eps = 1.5;
-      const drawDiamond = (ctx2, x, y) => {
-        ctx2.moveTo(x, y - oy - eps);
-        ctx2.lineTo(x + ox + eps, y);
-        ctx2.lineTo(x, y + oy + eps);
-        ctx2.lineTo(x - ox - eps, y);
-        ctx2.closePath();
-      };
-      let fogCanvas = drawMain._fogCanvas;
-      if (!fogCanvas || fogCanvas.width !== W || fogCanvas.height !== H) {
-        fogCanvas = document.createElement("canvas");
-        fogCanvas.width = W;
-        fogCanvas.height = H;
-        drawMain._fogCanvas = fogCanvas;
-      }
-      const fctx = fogCanvas.getContext("2d");
-      fctx.fillStyle = "rgba(0,0,0,1)";
-      fctx.fillRect(0, 0, W, H);
-      fctx.globalCompositeOperation = "destination-out";
-      fctx.fillStyle = "rgba(0,0,0,1)";
-      fctx.beginPath();
-      for (let s = 0; s <= (MAP_W - 1) + (MAP_H - 1); s++) {
-        for (let ty = 0; ty < MAP_H; ty++) {
-          const tx = s - ty;
-          if (!inMap(tx, ty)) continue;
-          if (!explored[TEAM.PLAYER][idx(tx, ty)]) continue;
-          const c = tileToWorldCenter(tx, ty);
-          const p = worldToScreen(c.x, c.y);
-          if(p.x+ox<0||p.x-ox>W||p.y+oy<0||p.y-oy>H)continue;
-          drawDiamond(fctx,p.x,p.y);
-        }
-      }
-      fctx.fill();
-      fctx.globalCompositeOperation = "source-over";
-      fctx.fillStyle = "rgba(0,0,0,0.10)";
-      fctx.fillRect(0, 0, W, H);
-      fctx.globalCompositeOperation = "destination-out";
-      fctx.fillStyle = "rgba(0,0,0,1)";
-      fctx.beginPath();
-      for (let s = 0; s <= (MAP_W - 1) + (MAP_H - 1); s++) {
-        for (let ty = 0; ty < MAP_H; ty++) {
-          const tx = s - ty;
-          if (!inMap(tx, ty)) continue;
-          if (!visible[TEAM.PLAYER][idx(tx, ty)]) continue;
-          const c = tileToWorldCenter(tx, ty);
-          const p = worldToScreen(c.x, c.y);
-          if(p.x+ox<0||p.x-ox>W||p.y+oy<0||p.y-oy>H)continue;
-          drawDiamond(fctx,p.x,p.y);
-        }
-      }
-      fctx.fill();
-      fctx.globalCompositeOperation = "source-over";
-      ctx.drawImage(fogCanvas, 0, 0);
+      const cache=drawMain._fogCache??=new window.OUFogLayerCache();
+      const c0=tileToWorldCenter(0,0),p0=worldToScreen(c0.x,c0.y);
+      cache.draw(ctx,{width:W,height:H,mapW:MAP_W,mapH:MAP_H,originX:p0.x,originY:p0.y,stepX:ISO_X*cam.zoom,stepY:ISO_Y*cam.zoom},
+        explored[TEAM.PLAYER],visible[TEAM.PLAYER]);
+      window.OURender.fogCache=cache.stats();
     }
 
     if (typeof worldToScreen === "function" && typeof tileToWorldCenter === "function" && (buildings?.length > 0 || ore)) {
