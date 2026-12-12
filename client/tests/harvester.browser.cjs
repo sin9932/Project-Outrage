@@ -18,8 +18,8 @@ hsamples.push({t:g.state.t,x:u.x,y:u.y,carry:u.carry,phase:d?.phase,order:u.orde
 await p.waitForFunction(()=>hcase.mined,{},{timeout:15000});await p.screenshot({path:process.argv[2]+'/harvester-mining.png'});
 await p.waitForFunction(()=>hcase.u.harvesterDock?.phase==='unload',{},{timeout:30000});await p.waitForTimeout(500);
 await p.screenshot({path:process.argv[2]+'/harvester-unload.png'});
-await p.waitForFunction(()=>hcase.phases.includes('exit')&&!hcase.u.harvesterDock,{},{timeout:15000});
+await p.waitForFunction(()=>hcase.phases.includes('close')&&!hcase.u.harvesterDock,{},{timeout:15000});
 const result=await p.evaluate(()=>{const g=OUTankTest,c=hcase;return{phases:c.phases,mined:c.mined,moneyDelta:g.state.player.money-c.startMoney,carry:c.u.carry,order:c.u.order.type,lanes:[-1,0,1].map(d=>{const p=OUHarvester.port(c.ref);return g.buildOcc[(p.ty+d)*g.MAP_W+p.tx]}),asset:OUTank3D.harvesterReady,samples:hsamples.length};});
-console.log(result);assert(result.mined);assert(result.moneyDelta>=99);assert(result.lanes.every(x=>x===0));assert(result.phases.includes('reverse'));assert.equal(errors.length,0);
+console.log(result);assert(result.mined);assert(result.moneyDelta>=99);assert(result.lanes.every(x=>x===0));assert.deepEqual(result.phases,['enter','turn','unload','close']);assert.equal(errors.length,0);
 fs.writeFileSync(process.argv[2]+'/harvester-evidence.json',JSON.stringify({...result,errors},null,2));console.log(result);
 }finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1});

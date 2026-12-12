@@ -1,7 +1,7 @@
-const engine=process.env.OUTRAGE_BROWSER||'chromium',browserType=require(process.env.OUTRAGE_PLAYWRIGHT)[engine],fs=require('fs'),assert=require('node:assert/strict');
+const engine=process.env.OUTRAGE_BROWSER||'chromium',browserType=require(process.env.OUTRAGE_PLAYWRIGHT)[engine],fs=require('fs'),assert=require('node:assert/strict'),{keepTeamsViable}=require('./match-fixture.cjs');
 (async()=>{const b=await browserType.launch({headless:true,...(engine==='chromium'?{executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'}:{})});try{
 const p=await b.newPage({viewport:{width:1440,height:900}}),errors=[];p.on('pageerror',e=>errors.push(e.stack));
-await p.goto('http://127.0.0.1:8765/index.html?debug=1');await p.waitForFunction(()=>window.OUTankTest&&window.OUTank3D?.sentryReady,null,{timeout:90000});await p.locator('#fogOff').check();await p.locator('#startBtn').click();await p.waitForFunction(()=>OUTankTest.running);
+await p.goto('http://127.0.0.1:8765/index.html?debug=1');await p.waitForFunction(()=>window.OUTankTest&&window.OUTank3D?.sentryReady,null,{timeout:90000});await p.locator('#fogOff').check();await p.locator('#startBtn').click();await p.waitForFunction(()=>OUTankTest.running);await keepTeamsViable(p);
 const placement=await p.evaluate(()=>{const g=OUTankTest;window.originalAI=g.ai.tick;g.ai.tick=()=>{};for(const u of g.units)u.alive=false;for(const b of [...g.buildings])if(b.kind!=='hq')g.destroyBuilding(b);
 for(let y=5;y<35;y++)for(let x=5;x<35;x++){const i=y*g.MAP_W+x;g.terrain[i]=0;g.treeHp[i]=0;g.ore[i]=0;}
 window.ref=g.addBuilding(0,'refinery',12,12);ref._freeHarvesterPending=false;const a=OUHarvester.accessRect(ref),cells=[];

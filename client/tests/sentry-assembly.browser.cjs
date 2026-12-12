@@ -1,7 +1,7 @@
-const engine=process.env.OUTRAGE_BROWSER||'chromium',browserType=require(process.env.OUTRAGE_PLAYWRIGHT)[engine],fs=require('fs'),assert=require('node:assert/strict');
+const engine=process.env.OUTRAGE_BROWSER||'chromium',browserType=require(process.env.OUTRAGE_PLAYWRIGHT)[engine],fs=require('fs'),assert=require('node:assert/strict'),{keepTeamsViable}=require('./match-fixture.cjs');
 (async()=>{const b=await browserType.launch({headless:true,...(engine==='chromium'?{executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'}:{})});try{
 const p=await b.newPage({viewport:{width:1440,height:900}}),errors=[];p.on('pageerror',e=>errors.push(e.stack));p.on('console',m=>{if(m.type()==='error')console.log(m.text())});
-await p.goto('http://127.0.0.1:8765/index.html?debug=1');await p.waitForFunction(()=>window.OUTank3D?.sentryReady&&window.OUTankTest,null,{timeout:90000});await p.locator('#fogOff').check();await p.locator('#startBtn').click();await p.waitForFunction(()=>OUTankTest.running);
+await p.goto('http://127.0.0.1:8765/index.html?debug=1');await p.waitForFunction(()=>window.OUTank3D?.sentryReady&&window.OUTankTest,null,{timeout:90000});await p.locator('#fogOff').check();await p.locator('#startBtn').click();await p.waitForFunction(()=>OUTankTest.running);await keepTeamsViable(p);
 await p.evaluate(()=>{const g=OUTankTest;g.ai.tick=()=>{};for(const u of g.units)u.alive=false;
 for(let y=8;y<22;y++)for(let x=8;x<22;x++){let i=y*g.MAP_W+x;g.terrain[i]=0;g.treeHp[i]=0;g.ore[i]=0;}
 window.gun=g.addBuilding(0,'turret',15,15);g.cam.zoom=3;g.centerCameraOn(gun.x,gun.y);
