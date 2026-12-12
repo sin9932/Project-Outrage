@@ -2927,6 +2927,7 @@
 
     const buildSprite = BUILD_SPRITE || BUILD_SPRITE_LOCAL;
 
+    const paintTerrain=()=>{
     for (let s=0; s<=(MAP_W-1)+(MAP_H-1); s++){
       for (let ty=0; ty<MAP_H; ty++){
         const tx=s-ty;
@@ -2935,6 +2936,20 @@
         drawIsoTile(tx,ty,terrain[i]);
       }
     }
+
+    };
+    const terrainReady=fgTmj&&fgTmj.tilesets.every(ts=>ts.img);
+    if(window.OUTerrainFrameCache&&terrainReady){
+      const cache=drawMain._terrainCache??=new window.OUTerrainFrameCache();
+      if(cache.map!==fgTmj){cache.map=fgTmj;cache.reset();}
+      const p0=worldToScreen(0,0),view={key:[W,H,cam.zoom,ISO_X,ISO_Y,TILE].join('|'),x:p0.x,y:p0.y};
+      const oreFrames=a=>window.OUHarvester.oreGid(a,false)*256+window.OUHarvester.oreGid(a,true);
+      cache.draw(ctx,view,terrain,ore,oreFrames,(layer,dx,dy,width,height)=>{
+        const shifted=(x,y)=>{const p=worldToScreen(x,y);return{x:p.x+dx,y:p.y+dy};};
+        bindEnv({...env,ctx:layer,canvas:{width,height},worldToScreen:shifted});try{paintTerrain();}finally{bindEnv(env);}
+      });
+      window.OURender.terrainCache=cache.stats();
+    }else paintTerrain();
 
     /* RA2-style shroud/fog: offscreen layer + destination-out erase, then composite on terrain */
     if (fogOn && explored && visible) {
@@ -2945,6 +2960,9 @@
       window.OURender.fogCache=cache.stats();
     }
 
+    // Lighting is time-independent: retain its exact additive pass until camera,
+    // building/power state, explored tiles, or resource presence changes.
+    const paintLighting=(ctx,dx=0,dy=0,width=W,height=H)=>{
     if (typeof worldToScreen === "function" && typeof tileToWorldCenter === "function" && (buildings?.length > 0 || ore)) {
       const z = (cam && typeof cam.zoom === "number") ? cam.zoom : 1;
       const ox = ISO_X * z;
@@ -2956,18 +2974,14 @@
       const resourceFalloff = 0.55;
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      // Only iterate tiles that can be on screen (viewport cull) to reduce cost.
-      const camTx = (cam.x / TILE) | 0, camTy = (cam.y / TILE) | 0;
-      const viewMargin = 18;
-      const txLo = Math.max(0, camTx - viewMargin);
-      const txHi = Math.min(MAP_W - 1, camTx + viewMargin);
-      const tyLo = Math.max(0, camTy - viewMargin);
-      const tyHi = Math.min(MAP_H - 1, camTy + viewMargin);
-      for (let ty = tyLo; ty <= tyHi; ty++) {
-        for (let tx = txLo; tx <= txHi; tx++) {
+      for (let ty = 0; ty < MAP_H; ty++) {
+        for (let tx = 0; tx < MAP_W; tx++) {
           if (!inMap(tx, ty)) continue;
           if (!explored[TEAM.PLAYER][idx(tx, ty)]) continue; // 워포그: explored 타일만 조명/반짝임
           const c = tileToWorldCenter(tx, ty);
+          const p = worldToScreen(c.x, c.y);
+          const x = p.x + dx, y = p.y + dy;
+          if (x + ox < 0 || x - ox > width || y + oy < 0 || y - oy > height) continue;
           let light = 0;
           for (const b of buildings || []) {
             if (!b.alive || b.civ) continue;
@@ -3002,8 +3016,6 @@
           }
           light = Math.max(light, resourceLight * resourceMaxAlpha / maxAlpha);
           if (light <= 0) continue;
-          const p = worldToScreen(c.x, c.y);
-          const x = p.x, y = p.y;
           const a = light * maxAlpha;
           ctx.fillStyle = `rgba(255,250,240,${a})`;
           ctx.beginPath();
@@ -3018,6 +3030,17 @@
       ctx.globalCompositeOperation = "source-over";
       ctx.restore();
     }
+
+    };
+    if(window.OUTerrainFrameCache&&explored?.[TEAM.PLAYER]&&ore){
+      const cache=drawMain._lightingCache??=new window.OUTerrainFrameCache();
+      const p0=worldToScreen(0,0);
+      const sources=buildings.map(b=>[b.alive,b.civ,b.team,b.x,b.y,b.tx,b.ty,b.tw,b.th,!!DEFENSE?.[b.kind],isUnderPower?.(b.team)].join(",")).join(";");
+      const view={key:[W,H,cam.zoom,ISO_X,ISO_Y,TILE,sources].join("|"),x:p0.x,y:p0.y};
+      ctx.save();ctx.globalCompositeOperation="lighter";
+      cache.draw(ctx,view,explored[TEAM.PLAYER],ore,a=>a>0?1:0,paintLighting);
+      ctx.restore();window.OURender.lightingCache=cache.stats();
+    }else paintLighting(ctx);
 
     const cloudSrc = cloudsFromJson ? cloudsFromJson.canvas : cloudsImage;
     if (cloudSrc && typeof worldToScreen === "function" && TILE) {
