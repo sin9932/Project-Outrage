@@ -13,7 +13,7 @@
  M.drive=(u,dx,dy,dt,dir8)=>{const m=g.OUTankMotion,target=Math.atan2(dy,dx);u.bodyYaw=m.toward(m.readPose(u).bodyYaw,target,M.turnRate,dt);u.bodyDir=u.dir=dir8(Math.cos(u.bodyYaw),Math.sin(u.bodyYaw));u.bodyTurn=null;if(Math.abs(m.wrap(target-u.bodyYaw))>.04){u.travelPhase='hull';return false;}u.bodyYaw=target;u.travelPhase='drive';return true;};
  M.create=c=>{
   const {state,units,buildings,TEAM,BUILD,COST,TILE,MAP_W,MAP_H,footprint,addBuilding,addUnit,setBuildingOcc,recomputePower,setPathTo,clearReservation,getEntityById,toast}=c;
-  let nextAI=0,nextRepair=0;
+  let nextAI=0;
   const operational=b=>g.OUTech.operational(b);
   const tell=(e,s)=>{if(e.team===TEAM.PLAYER)toast(s);};
   const site=u=>({tx:Math.floor(u.x/TILE)-Math.floor(BUILD.hq.tw/2),ty:Math.floor(u.y/TILE)-Math.floor(BUILD.hq.th/2)});
@@ -21,7 +21,7 @@
   const stop=u=>{clearReservation(u);u.path=null;u.flowGoal=null;u.target=null;u.vx=u.vy=0;u.order={type:'idle'};};
   function transferSelection(a,b){if(state.selection.delete(a.id))state.selection.add(b.id);b.grp=a.grp||0;}
   function requestDeploy(u){
-   if(!u?.alive||u.kind!=='mcv'||u._mcvPending)return false;
+   if(!u?.alive||u.kind!=='mcv'||u._mcvPending||u._serviceDepot!=null)return false;
    const p=site(u);if(!valid(u,p)){tell(u,'건설소를 펼칠 평지와 빈 공간이 필요합니다.');return false;}
    stop(u);const x=(p.tx+BUILD.hq.tw/2)*TILE,y=(p.ty+BUILD.hq.th/2)*TILE;
    u.order={type:'move',x,y};u._mcvPending={...p,x,y,order:u.order};setPathTo(u,x,y);return true;
@@ -57,13 +57,8 @@
     const u=addUnit(b.team,'mcv',b.x,b.y,{skipMvp:true});u.hp=Math.min(u.hpMax,b.hp);u.bodyYaw=M.heading;transferSelection(b,u);recomputePower();
     if(destination){u.order={type:'move',...destination};setPathTo(u,destination.x,destination.y);}
    }
-   if(state.t<nextAI-2){nextAI=state.t;nextRepair=state.t;}
+   if(state.t<nextAI-2){nextAI=state.t;}
    if(state.t>=nextAI){nextAI=state.t+.8;tickAI();}
-   // A service depot repairs one nearby parked vehicle per second, with normal credits.
-   if(state.t>=nextRepair){nextRepair=state.t+1;for(const b of buildings){if(b.kind!=='repair'||!operational(b)||state.t-b._placedAt<g.OUTech.assemblySeconds('repair'))continue;const owner=b.team===TEAM.PLAYER?state.player:state.enemy;
-    const u=units.find(u=>u.alive&&u.team===b.team&&['tank','ifv','harvester','mcv'].includes(u.kind)&&u.hp<u.hpMax&&Math.hypot(u.x-b.x,u.y-b.y)<TILE*2.7&&Math.hypot(u.vx||0,u.vy||0)<1);
-    if(u&&owner.money>=5){u.hp=Math.min(u.hpMax,u.hp+30);owner.money-=5;}
-   }}
   }
   function tickAI(){
    const team=TEAM.ENEMY;if(buildings.some(b=>b.alive&&b.team===team&&b.kind==='hq'))return;

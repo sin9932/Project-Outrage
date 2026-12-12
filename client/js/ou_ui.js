@@ -175,6 +175,18 @@ if (r.uiPowerBar && !r.__powerTipInstalled){
         }
       }catch(_e){ selIds = []; }
 
+      // Only an actual, single selection can offer a one-click sale. Never use hover.
+      const sale = document.getElementById("sellVehicle");
+      if(sale){
+        const unit=selIds.length===1?getEntityById?.(selIds[0]):null;
+        const value=env.saleQuote?.(unit);
+        sale.hidden=!(value>0);
+        sale._unitId=sale.hidden?null:unit.id;
+        if(!sale.hidden){
+          const text=nameOf(unit)+' · '+(L?L("ui.sell"):"매각")+'  +'+value;
+          if(sale.textContent!==text)sale.textContent=text;
+        }
+      }
       // Hover fallback (show info when nothing selected but cursor is over an entity)
       const hoverId = state.hover && state.hover.entId != null ? state.hover.entId : null;
 
@@ -218,7 +230,8 @@ if (r.uiPowerBar && !r.__powerTipInstalled){
               const e0 = ents[0];
               const n = nameOf(e0) || (L ? L("ui.selected") : "선택됨");
               const hp = hpText(e0);
-              r.uiSelInfo.textContent = hp ? `[${n}] HP ${hp}` : `[${n}]`;
+              const ticket=env.queueInfo?.(e0);
+              r.uiSelInfo.textContent = (hp ? `[${n}] HP ${hp}` : `[${n}]`)+(ticket?' · '+ticket:'');
             } else {
               // multi-select summary + list (old behavior friendly)
               const ratios = ents.map(hpRatio).filter(v => v != null);
@@ -1811,6 +1824,10 @@ function ensureBadge(btn){
       bindOnce(btnCan, "click", "cancelBuild", ()=>onCancelBuild && onCancelBuild());
       bindOnce(btnToHQ, "click", "goToHQ", ()=>onGoToHQ && onGoToHQ());
       bindOnce(btnSell, "click", "sellSelected", ()=>onSellSelected && onSellSelected());
+      bindOnce($("sellVehicle"),"click","sellVehicle",event=>{
+        const id=event.currentTarget._unitId;
+        if(id!=null)env.onSellVehicle?.(id);
+      });
 
       bindOnce(btnInf, "click", "queueUnit:infantry", ()=>onQueueUnit && onQueueUnit("infantry"));
       bindOnce(btnEng, "click", "queueUnit:engineer", ()=>onQueueUnit && onQueueUnit("engineer"));

@@ -594,7 +594,18 @@ function getBaseBuildTime(kind){
   // [vecToDir8, worldVecToDir8 moved to ou_utils.js]
 
 const buildingWorldFromTileOrigin = __tileHelpers ? __tileHelpers.buildingWorldFromTileOrigin : (tx,ty,tw,th)=>{ const w=tw*TILE, h=th*TILE; return { cx: tx*TILE + w/2, cy: ty*TILE + h/2, w, h }; };
+  // Keep construction occupancy intact. A vehicle path tests just the
+  // depot at this cell, without scanning the buildings for each neighbour.
+  const depotTiles=new Map();
   function setBuildingOcc(b, v){
+    if(b.kind==='repair'){
+      for(let y=b.ty;y<b.ty+b.th;y++)for(let x=b.tx;x<b.tx+b.tw;x++){
+        if(!inMap(x,y))continue;
+        const tile=idx(x,y);
+        if(v)depotTiles.set(tile,b);
+        else if(depotTiles.get(tile)===b)depotTiles.delete(tile);
+      }
+    }
     if (__ou_footprint && __ou_footprint.setBuildingOcc) __ou_footprint.setBuildingOcc(b, v);
     else { for (let ty=b.ty; ty<b.ty+b.th; ty++) for (let tx=b.tx; tx<b.tx+b.tw; tx++) if (inMap(tx,ty)) buildOcc[idx(tx,ty)] = v; }
   }
@@ -763,25 +774,26 @@ function addUnit(team, kind, x, y, opts){
     return false;
   }
 
-  function isWalkableTile(tx,ty){
+  function isWalkableTile(tx,ty,u){
     if (!inMap(tx,ty)) return false;
     const t = terrain[idx(tx,ty)];
     if (t===1 || t===3) return false;
-    if (buildOcc[idx(tx,ty)]===1) return false;
+    if (buildOcc[idx(tx,ty)]===1 && !window.OUService.access(depotTiles.get(idx(tx,ty)),u,state.t)) return false;
     if (treeHp[idx(tx,ty)] > 0) return false; // 나무: 모든 지상 유닛 이동 불가
     return true;
   }
 
-  // isBlockedWorldPoint moved to sim.js
+  // Shared by live movement, pathfinding and building exit checks.
 function isBlockedWorldPointEx(u, x, y, padExtra){
     const tx = tileOfX(x), ty = tileOfY(y);
-    if (inMap(tx,ty) && buildOcc[idx(tx,ty)]===1) return true;
+    if (inMap(tx,ty) && buildOcc[idx(tx,ty)]===1 && !window.OUService.access(depotTiles.get(idx(tx,ty)),u,state.t)) return true;
 
     const ur = (UNIT[u.kind] && UNIT[u.kind].r) ? UNIT[u.kind].r : ( (UNIT[u.kind]&&UNIT[u.kind].cls==="veh") ? 12 : 8 );
     const pad = (padExtra==null ? 3 : padExtra);
     for (let i=0;i<buildings.length;i++){
       const b = buildings[i];
-      if (!b || b.hp<=0) continue;
+      if (!b || !b.alive || b.hp<=0) continue;
+      if(b.kind==='repair'&&window.OUService.vehicle(u)&&window.OUService.ready(b,state.t))continue;
       if(b.kind==="refinery"){if(globalThis.OUHarvester.blocks(b,x,y,TILE,ur+pad))return true;continue;}
       const hw = (b.w||0)/2 + ur + pad;
       const hh = (b.h||0)/2 + ur + pad;
@@ -1035,6 +1047,7 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
   function destroyBuilding(b, cause={}){
     if (!b || !b.alive) return;
 
+    if(b.bay||b.serviceQueue?.length)__ou_service.dispose(b);
     const killer = cause.srcId ? getEntityById(cause.srcId) : null;
     grantVeteranExp(killer, COST[b.kind] || 0, state.t, b.team);
     if (__ou_sim && __ou_sim.recordKill) __ou_sim.recordKill(cause.srcTeam, { targetKind: b.kind, targetCls: null, sniperKill: false });
@@ -1162,7 +1175,7 @@ const __ou_econ = (window.OUEconomy && typeof window.OUEconomy.create==="functio
       updateProdBadges,
       // Exit checks share live navigation/collision data, not construction reservations.
       canFactoryExit:(b,kind,x,y)=>{
-        if(!isWalkableTile(tileOfX(x),tileOfY(y))||isBlockedWorldPointEx({kind},x,y,0))return false;
+        if(!isWalkableTile(tileOfX(x),tileOfY(y),{kind})||isBlockedWorldPointEx({kind},x,y,0))return false;
         const r=UNIT[kind]?.r||28;
         return !units.some(u=>u.alive&&!u.hidden&&!u.inTransport&&dist2(x,y,u.x,u.y)<(r+(u.r||18)+6)**2);
       },
@@ -1256,7 +1269,7 @@ const __ou_sim = (window.OUSim && typeof window.OUSim.create==="function")
       tileOfY,
       tileToWorldCenter,
       inMap,
-      isWalkableTile,
+      isWalkableTile, isBlockedWorldPointEx,
       isReservedByOther,
       idx,
 
@@ -1624,6 +1637,7 @@ const SELL_ANIMATION=Object.freeze({
 function sellBuilding(b){
     if (!b || !b.alive || b.civ || b._mcvPhase) return;
 
+    if(b.bay||b.serviceQueue?.length)__ou_service.dispose(b);
     // Prevent double-sell spam while animation is running
     const sellConfig=SELL_ANIMATION[b.kind];
     if(sellConfig&&b[sellConfig.selling])return;
@@ -1770,6 +1784,8 @@ function crushInfantry(mover){
 
   function issueForceMoveAll(x,y){ if (__ou_commands) return __ou_commands.issueForceMoveAll(x,y); }
 
+const __ou_service=window.OUService.create({state,units,buildings,TEAM,COST,TILE,getEntityById,
+  toast,clearReservation,reserveTile,canEnterTile,route:__ou_sim.aStarPathOcc,setPathTo,tryUnloadIFV,checkElimination,worldVecToDir8});
 const __ou_hqWork=window.OUHQWork.create({state,buildings});
 const __ou_mcv=window.OUMCV.create({state,units,buildings,TEAM,BUILD,UNIT,COST,TILE,MAP_W,MAP_H,terrain,ore,treeHp,buildOcc,
  addBuilding,addUnit,setBuildingOcc,recomputePower,checkElimination,setPathTo,clearReservation,
@@ -1927,11 +1943,17 @@ const __ou_mcv=window.OUMCV.create({state,units,buildings,TEAM,BUILD,UNIT,COST,T
 
 
 
-    // Repair/Sell modes: click target building directly (selection not required).
+    // The unit picker takes priority over the occupied repair floor.
     if (state.mouseMode!=="normal"){
       const p=getPointerCanvasPx(e);
       const w=screenToWorld(p.x,p.y);
       const t=pickEntityAtWorld(w.x,w.y);
+      if (state.mouseMode==="sell" && t?.alive && t._serviceLock && t.team===TEAM.PLAYER){
+        enqueueEcon({type:"sellById",id:t.id});return;
+      }
+      if (state.mouseMode==="sell" && t?.kind==="repair" && t.bay){
+        toast("사용 중인 수리소입니다. 차량을 직접 선택하세요.");return;
+      }
       if (t && t.alive && BUILD[t.kind] && !t.civ){
         if (state.mouseMode==="repair"){
           // Repair mode is for buildings only.
@@ -2095,6 +2117,10 @@ const __ou_mcv=window.OUMCV.create({state,units,buildings,TEAM,BUILD,UNIT,COST,T
 
       state.drag.on=false;
       return;
+    }
+
+    if (!e.altKey && __ou_service.orderSelected(picked)){
+      state.drag.on=false;return;
     }
 
     // If harvesters are selected and you click your refinery: issue a deposit/return order (do not change selection).
@@ -2466,6 +2492,7 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
       onCancelBuild: ()=>enqueueEcon({ type:"cancelBuild" }),
       onGoToHQ: ()=>goToHQ(),
       onSellSelected: ()=>enqueueEcon({ type:"sellSelected" }),
+      onSellVehicle: id=>enqueueEcon({ type:"sellById", id }),
       onCancelSel: ()=>{ state.selection.clear(); updateSelectionUI(); },
       onToggleRepair: ()=>enqueueEcon({ type:"toggleRepair" }),
       onStopUnits: ()=>stopUnits(),
@@ -2516,7 +2543,8 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
   function sellSelectedBuildings(){
     for (const id of [...state.selection]){
       const b=getEntityById(id);
-      if (b && b.alive && BUILD[b.kind] && b.team===TEAM.PLAYER && !b.civ){
+      if (b?._serviceLock){ __ou_service.sell(b);continue; }
+      if (b && b.alive && BUILD[b.kind] && b.team===TEAM.PLAYER && !b.civ && !b.bay){
         sellBuilding(b);
       }
     }
@@ -2541,7 +2569,11 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
     sellSelected: sellSelectedBuildings,
     sellById: (id)=>{
       const b = getEntityById(id);
-      if (b && b.alive && b.team===TEAM.PLAYER && BUILD[b.kind] && !b.civ){
+      if (b?._serviceLock){
+        if(__ou_service.sell(b)){applyMouseMode("normal");state.suppressClickUntil=state.t+.16;}
+        updateSelectionUI();return;
+      }
+      if (b && b.alive && b.team===TEAM.PLAYER && BUILD[b.kind] && !b.civ && !b.bay){
         sellBuilding(b);
         toast(L ? L("toast.sell") : "매각");
         updateSelectionUI();
@@ -2678,7 +2710,7 @@ function showUnitPathFx(u){ /* no-op: path FX disabled for perf */ }
   function updateSelectionUI() {
   if (!__ou_ui || !__ou_ui.updateSelectionUI) return;
   __ou_ui.updateSelectionUI({
-    state, buildings, TEAM, COST, prodTotal, QCAP, hasRadarAlive, getEntityById, BUILD, NAME_KO, L
+    state, buildings, TEAM, COST, prodTotal, QCAP, hasRadarAlive, getEntityById, BUILD, NAME_KO, L, saleQuote:__ou_service.quote, queueInfo:__ou_service.queueInfo
   });
 }
 
@@ -2763,6 +2795,7 @@ function draw(now){
       if (window.FX.bloodStains) window.FX.bloodStains.length=0;
       if (window.FX.bloodPuffs) window.FX.bloodPuffs.length=0;
     }
+    depotTiles.clear();
     for (const grid of [buildOcc, occInf, occVeh, occAll, occTeam, occAnyId, occResId]) grid.fill(0);
     explored[TEAM.PLAYER].fill(0);
     visible[TEAM.PLAYER].fill(0);
@@ -2932,7 +2965,7 @@ if (isCallable(__ou_ui, "bindPregameStart")){
   if (DEV_VALIDATE) window.OUTankTest = {
     state, units, buildings, cam, TEAM, terrain, ore, isGem, treeHp, buildOcc, TILE, MAP_W, MAP_H,
     addUnit, getEntityById, worldToScreen, screenToWorld, centerCameraOn,
-    mcv:__ou_mcv, hqWork:__ou_hqWork, BUILD, UNIT, COST, commands:__ou_commands, sim:__ou_sim, ai:__ou_ai, camera:__ou_cam, addBuilding, destroyBuilding,
+    service:__ou_service, mcv:__ou_mcv, hqWork:__ou_hqWork, BUILD, UNIT, COST, commands:__ou_commands, sim:__ou_sim, ai:__ou_ai, camera:__ou_cam, addBuilding, destroyBuilding,
     footprint:__ou_footprint, applyDamage, economy:__ou_econ, sellBuilding, setup:__ou_setup,
     get running(){return running;},
     setFog(value){fogEnabled=!!value;},
@@ -3186,6 +3219,7 @@ function sanityCheck(){
         }
       }
       __ou_mcv.tick(simDt);
+      __ou_service.tick(simDt);
       __ou_hqWork.tick();
       rebuildEntityByIdCache();
       if (isCallable(__ou_sim, "tickSim")){

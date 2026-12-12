@@ -106,21 +106,7 @@
     const snapWorldToTileCenter = r.snapWorldToTileCenter;
     const getMoveSpeed = r.getMoveSpeed || (u => u.speed || 80);
 
-    function isBlockedWorldPoint(u, x, y) {
-      const tx = tileOfX(x), ty = tileOfY(y);
-      if (inMap(tx, ty) && buildOcc[idx(tx, ty)] === 1) return true;
-      const ur = (UNIT[u.kind] && UNIT[u.kind].r) ? UNIT[u.kind].r : ((UNIT[u.kind] && UNIT[u.kind].cls === "veh") ? 12 : 8);
-      const pad = 3;
-      for (let i = 0; i < buildings.length; i++) {
-        const b = buildings[i];
-        if (!b || !b.alive || b.hp <= 0) continue;
-        if(b.kind==="refinery"){if(globalThis.OUHarvester.blocks(b,x,y,TILE,ur+pad))return true;continue;}
-        const hw = (b.w || 0) / 2 + ur + pad;
-        const hh = (b.h || 0) / 2 + ur + pad;
-        if (x >= b.x - hw && x <= b.x + hw && y >= b.y - hh && y <= b.y + hh) return true;
-      }
-      return false;
-    }
+    const isBlockedWorldPoint = r.isBlockedWorldPointEx;
     const _advanceTurnState = r._advanceTurnState;
     const _turnStepTowardTurret = r._turnStepTowardTurret;
     const _turretTurnFrameNum = r._turretTurnFrameNum;
@@ -888,7 +874,7 @@
       const clsOf = (u)=> (u && UNIT[u.kind] && UNIT[u.kind].cls) ? UNIT[u.kind].cls : "";
       const effCollR = (u)=> (clsOf(u)==="inf" ? 9 : (u.r||18));
       _aliveCache.length = 0;
-      for (const u of units) if (u.alive && !u.inTransport) _aliveCache.push(u);
+      for (const u of units) if (u.alive && !u.inTransport && !u._serviceLock) _aliveCache.push(u);
       const alive = _aliveCache;
       const n = alive.length;
       if (n<2) return;
@@ -1286,8 +1272,8 @@
       return false;
     }
 
-    function isSqueezedTile(tx, ty){
-      const B = (x,y)=> (inMap(x,y) && buildOcc[idx(x,y)]===1);
+    function isSqueezedTile(tx, ty, u){
+      const B = (x,y)=>inMap(x,y) && buildOcc[idx(x,y)]===1 && (!u || !isWalkableTile(x,y,u));
       if (B(tx-1,ty) && B(tx+1,ty)) return true;
       if (B(tx,ty-1) && B(tx,ty+1)) return true;
       if (B(tx-1,ty) && B(tx,ty-1)) return true;
@@ -1310,8 +1296,8 @@
             const tx = baseTx + dx;
             const ty = baseTy + dy;
             if (!inMap(tx,ty)) continue;
-            if (!isWalkableTile(tx,ty)) continue;
-            if (isSqueezedTile(tx,ty)) continue;
+            if (!isWalkableTile(tx,ty,u)) continue;
+            if (isSqueezedTile(tx,ty,u)) continue;
             const i = idx(tx,ty);
             if (occAll[i] !== 0) continue;
             if (isReservedByOther(u, tx, ty)) continue;
@@ -1331,8 +1317,8 @@
 
     function canEnterTileGoal(u, tx, ty, t){
       if (!inMap(tx,ty)) return false;
-      if (!isWalkableTile(tx,ty)) return false;
-      if (isSqueezedTile(tx,ty)) return false;
+      if (!isWalkableTile(tx,ty,u)) return false;
+      if (isSqueezedTile(tx,ty,u)) return false;
 
       const isB = !!(t && BUILD[t.kind]);
       if (isB && t && t.tx!=null && t.ty!=null && t.tw!=null && t.th!=null){
@@ -1383,7 +1369,7 @@
     }
 
     function canEnterTile(u,tx,ty){
-      if(!inMap(tx,ty)||!isWalkableTile(tx,ty)||isReservedByOther(u,tx,ty))return false;
+      if(!inMap(tx,ty)||!isWalkableTile(tx,ty,u)||isReservedByOther(u,tx,ty))return false;
       const cls=UNIT[u.kind]?.cls||'',c=tileToWorldCenter(tx,ty);
       if((cls!=='veh'&&isSqueezedTile(tx,ty))||isBlockedWorldPoint(u,c.x,c.y))return false;
       const i=idx(tx,ty),self=u.alive&&Number.isFinite(u.id)&&tileOfX(u.x)===tx&&tileOfY(u.y)===ty?1:0;
@@ -1567,6 +1553,7 @@
       u.vx=u.vy=0;u.blockT=0;u.stuckTime=0;
       u.waitingForTile=false;clearReservation(u);
       if(trafficGoal){setPathTo(u,(trafficGoal.tx+.5)*TILE,(trafficGoal.ty+.5)*TILE);return;}
+      if(ot==="move"&&u.order.parkForService){u.order.type="serviceWait";return;}
       if(ot==='attackmove'){
         u.guard={x0:u.x,y0:u.y};u.order={type:'guard',x:u.x,y:u.y,tx:null,ty:null};
       }else if(ot==='move'||ot==='guard_return'){
@@ -1630,7 +1617,7 @@
         // A* uses adjacent cells. Reject stale routes and diagonal corner cuts.
         const sx=Math.sign(p.tx-tx),sy=Math.sign(p.ty-ty);
         const adjacent=Math.abs(p.tx-tx)<=1&&Math.abs(p.ty-ty)<=1;
-        const corner=sx&&sy&&(!isWalkableTile(tx+sx,ty)||!isWalkableTile(tx,ty+sy));
+        const corner=sx&&sy&&(!isWalkableTile(tx+sx,ty,u)||!isWalkableTile(tx,ty+sy,u));
         if(!adjacent||corner||!canEnterTile(u,p.tx,p.ty)||!reserveTile(u,p.tx,p.ty))
           return waitVehicleRoute(u,dt);
       }
@@ -1649,7 +1636,7 @@
       // Instant cruise speed; the last step stops exactly at the cell centre.
       const step=Math.min(d,speed*dt);
       const nx=u.x+ax*step,ny=u.y+ay*step,ntx=tileOfX(nx),nty=tileOfY(ny);
-      if(!isWalkableTile(ntx,nty)||isBlockedWorldPoint(u,nx,ny))return waitVehicleRoute(u,dt);
+      if(!isWalkableTile(ntx,nty,u)||isBlockedWorldPoint(u,nx,ny))return waitVehicleRoute(u,dt);
       if((ntx!==tx||nty!==ty)&&(!canEnterTile(u,ntx,nty)||isReservedByOther(u,ntx,nty)))
         return waitVehicleRoute(u,dt);
       u.x=nx;u.y=ny;u.vx=ax*step/Math.max(dt,.001);u.vy=ay*step/Math.max(dt,.001);
@@ -1813,11 +1800,11 @@
           const nx=cx+dirs[di][0], ny=cy+dirs[di][1];
           if (!inMap(nx,ny)) continue;
           if (dirs[di][0]!==0 && dirs[di][1]!==0){
-            if (!isWalkableTile(cx+dirs[di][0], cy) || !isWalkableTile(cx, cy+dirs[di][1])) continue;
+            if (!isWalkableTile(cx+dirs[di][0], cy,u) || !isWalkableTile(cx, cy+dirs[di][1],u)) continue;
           }
           const ni=ny*W+nx;
           if (closed[ni]) continue;
-          if (!isWalkableTile(nx,ny)) continue;
+          if (!isWalkableTile(nx,ny,u)) continue;
           if (!(nx===sx && ny===sy) && !(nx===gx && ny===gy)){
             if (!canEnterTile(u, nx, ny)) continue;
             if (isReservedByOther(u, nx, ny)) continue;
@@ -1896,7 +1883,7 @@
       const gTy = (u0.order.ty != null) ? u0.order.ty : tileOfY(u0.order.y);
       let entry = _flowFieldCache.get(key);
       if (!entry || (now - entry.t) > FLOW_FIELD_MAX_AGE) {
-        const field = OUFlowField.computeFlowField(gTx, gTy, MAP_W, MAP_H, isWalkableTile, inMap);
+        const field = OUFlowField.computeFlowField(gTx, gTy, MAP_W, MAP_H, (x,y)=>isWalkableTile(x,y,u0), inMap);
         if (!field) continue;
         entry = { field, t: now };
         _flowFieldCache.set(key, entry);
@@ -1951,14 +1938,14 @@
     const sTx=tileOfX(u.x), sTy=tileOfY(u.y);
     let gTx=tileOfX(goalX), gTy=tileOfY(goalY);
 
-    if (!isWalkableTile(gTx,gTy)){
+    if (!isWalkableTile(gTx,gTy,u)){
       let found=false;
       for (let r=1;r<=4 && !found;r++){
         for (let dy=-r;dy<=r && !found;dy++){
           for (let dx=-r;dx<=r && !found;dx++){
             const tx=gTx+dx, ty=gTy+dy;
             if (!inMap(tx,ty)) continue;
-            if (isWalkableTile(tx,ty)){ gTx=tx; gTy=ty; found=true; }
+            if (isWalkableTile(tx,ty,u)){ gTx=tx; gTy=ty; found=true; }
           }
         }
       }
@@ -1976,7 +1963,7 @@
             for (let dx=-r;dx<=r;dx++){
               const tx=gTx+dx, ty=gTy+dy;
               if (!inMap(tx,ty)) continue;
-              if (!isWalkableTile(tx,ty)) continue;
+              if (!isWalkableTile(tx,ty,u)) continue;
               if (!canEnterTile(u, tx, ty)) continue;
               const d = dx*dx+dy*dy;
               if (d<bestD){ bestD=d; best={tx,ty}; }
@@ -2589,6 +2576,7 @@
           }
           u._occOldTx = tileOfX(u.x), u._occOldTy = tileOfY(u.y);
           if (!u.alive) continue;
+          if ((u._serviceLock && !u._serviceLeaving)||u.order?.type==='serviceWait') continue; // Entry and repair own the pose.
           applyEliteHeal(u, dt);
           const eliteFx = (u.kind==="infantry" || u.kind==="sniper") ? u :
             (u.kind==="ifv" && u.passengerId && (u.passKind==="infantry" || u.passKind==="sniper") ? getEntityById(u.passengerId) : null);
@@ -3248,7 +3236,7 @@
                 followPath(u,dt);crushInfantry(u);
               }
               const done=globalThis.OUHarvester.tickDock(u,ref,dt,{T:TILE,time:state.t,dir8:worldVecToDir8,getUnit:getEntityById,
-                canMove:(x,y)=>{const tx=tileOfX(x),ty=tileOfY(y);return isWalkableTile(tx,ty)&&!isBlockedWorldPoint(u,x,y)&&((tx===tileOfX(u.x)&&ty===tileOfY(u.y))||canEnterTile(u,tx,ty));},
+                canMove:(x,y)=>{const tx=tileOfX(x),ty=tileOfY(y);return isWalkableTile(tx,ty,u)&&!isBlockedWorldPoint(u,x,y)&&((tx===tileOfX(u.x)&&ty===tileOfY(u.y))||canEnterTile(u,tx,ty));},
                 credit:add=>{const wallet=u.team===TEAM.PLAYER?state.player:state.enemy;wallet.money=Math.floor((wallet.money||0)+add);if(state.stats)state.stats.harvest[u.team]=(state.stats.harvest[u.team]||0)+add;}
               });
               if(done){

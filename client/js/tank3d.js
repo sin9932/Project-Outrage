@@ -6,6 +6,8 @@ import {prepareBuildingMechanics,poseBuildingMechanics,hasMovingMechanics,mechan
 import {prepareBuildingDamage,resetBuildingDamage,applyBuildingDamage,isRedDamage,damagedLightPower,damageDiagnostics} from './building_damage.js?v=13';
 import {prepareCraneClearance,applyCraneClearance,resetCraneClearance,craneClearanceBounds} from './crane_clearance.js?v=12';
 import * as THREE from 'three';
+import {createServiceArms} from './depot_arms.js';
+import {DepotLayers,TOOLS} from './depot_layers.js';
 import {createArchitectureShadowLight,prepareArchitectureShadows,configureArchitectureShadowMesh,disposeArchitectureShadowMesh} from './architecture_shadows.js?v=11';
 import {initializeArchitecturalOcclusion,applyArchitecturalOcclusion,architecturalOcclusionDiagnostics} from './architectural_occlusion.js?v=11';
 import {BakedDestruction,DESTRUCTION_KINDS,installBakedCollapseShader,collapseFrame,collapseSettled,collapseOpacity} from './baked_destruction.js?v=11';
@@ -34,6 +36,7 @@ const poseByUnit = new Map();
 const frameSlots = new Map();
 const framePages = [];
 const groundShadows=new GroundShadows();
+const depots=new DepotLayers();
 const destruction=new BakedDestruction(()=>renderer?.info.memory);
 let detailMeshes=[], crowdMeshes=[];
 let lightPower=()=>1;
@@ -42,6 +45,7 @@ const pointer = new THREE.Vector2();
 const v = new THREE.Vector3();
 
 function pose(u,time){
+ if(u.kind===TOOLS){assets.get(TOOLS).pose(u.depot);return;}
  resetBuildingDamage(model);
  resetCraneClearance(model);
  poseIntact(u,time);
@@ -380,6 +384,11 @@ export const ready = (async () => {
       Object.assign(assets.get(kind),{base:art.base,body:art.body,azimuth:art.azimuth,rotor:art.rotor});
       await new Promise(resolve=>setTimeout(resolve,0));
     }
+    const tools=createServiceArms();
+    ({model,hull,config,materials}=tools);
+    turret=barrel=barrelRest=null;wheels=[];detailMeshes=[];crowdMeshes=[];extraParts=[];
+    stampIndustrialCoordinates(model);scene.add(model);remember(TOOLS);
+    assets.get(TOOLS).pose=tools.pose;
     api.industrialReady=true;
     config=ENGINEER_ART;
     const engineer=createEngineer();
@@ -540,20 +549,22 @@ api.beginFrame = function(units,time,view) {
   const {ctx,project,zoom,color}=view;
   lightPower=view.lightPower||(()=>1);
   const viewWidth=view.width||ctx.canvas.width;
-  const visible=units.filter(u=>{
+  let visible=units.filter(u=>{
     if(!u.alive||!assets.has(u.kind)||u.hidden||u.inTransport)return false;
     const size=assets.get(u.kind).config.renderSpan*assets.get(u.kind).config.scale/Math.sqrt(2)*zoom,p=project(u.x,u.y);
     return p.x+size/2>=0&&p.y+size/2>=0&&p.x-size/2<=viewWidth&&p.y-size/2<=ctx.canvas.height;
   });
+  depots.reset();
+  if(!api.baking&&!api.warming&&assets.has(TOOLS))visible=depots.plan(visible,time,project);
   const groups=new Map(),settled=new Map(),pending=new Map(),animationKeys=new Map();
   api.animationCacheHits=0;api.animationUpdates=0;api.animationCacheEntries=animatedSnapshots.size;
-  const isSettled=u=>isRedDamage(u)||u.kind==='power'||hasMovingMechanics(assets.get(u.kind)?.model)?false:u._collapseAt!=null?collapseSettled(u,time):u.kind==='hq'?!u._mcvPhase&&!u._mcvSelling&&window.OUHQWork.progress(u,time)==null:
+  const isSettled=u=>u.kind===TOOLS ? !u.customer&&!u.depot.bay?.open : isRedDamage(u)||u.kind==='power'||hasMovingMechanics(assets.get(u.kind)?.model)?false:u._collapseAt!=null?collapseSettled(u,time):u.kind==='hq'?!u._mcvPhase&&!u._mcvSelling&&window.OUHQWork.progress(u,time)==null:
     u.kind==='factory'?u._factoryDeath==null&&!u._factoryDispatch&&window.OUFactory.complete(u,time)&&window.OUFactory.door(u,time)===0&&window.OUFactory.roof(u,time)===0:
     ['barracks','refinery','repair','power'].includes(u.kind)&&u._industrialDeath==null&&constructionProgress(u,time)>=1&&!(u.kind==='refinery'&&time-(u._activeT0??-100)<1.4);
   const pixelSize=viewSpan=>Math.max(64,Math.min(api.baking?2048:768,Math.ceil(viewSpan*20/Math.sqrt(2)*zoom)));
   const cache=window.OUHQAssembly;
   for(const u of visible){
-    const baked=!api.baking&&chooseSprite(u,time,zoom,color(u),lightPower(u),constructionProgress);
+    const baked=!api.baking&&u.kind!==TOOLS&&chooseSprite(u,time,zoom,color(u),lightPower(u),constructionProgress);
     if(baked?.pending)continue;
     if(baked){frameSlots.set(u.id,baked.color);groundShadows.slots.set(u.id,baked.shadow);api.spriteEntities++;continue;}
     const viewSpan=assets.get(u.kind).config.renderSpan;
@@ -606,6 +617,10 @@ api.beginFrame = function(units,time,view) {
       const cx=((i%cols)+.5-cols/2)*span,cy=(rows/2-Math.floor(i/cols)-.5)*span,tint=new THREE.Color(color(u));
       const unitSpan=assets.get(u.kind).config.renderSpan,unitSize=unitSpan*20/Math.sqrt(2)*zoom;
       appendPose(u,time,cx,cy,capacity,tint,unitSpan);
+      if(u.kind===TOOLS&&u.customer){
+        const v=u.customer,D=window.OUService;
+        appendPose(v,time,cx,cy,capacity,tint,unitSpan,[(v.x-u.x)/D.scale,D.height(u.depot.bay),(v.y-u.y)/D.scale]);
+      }
       if(u.kind==='factory'){
         const vehicle=window.OUFactory.vehicle(u,time,u.w/u.tw);
         if(vehicle&&assets.has(vehicle.kind))appendPose(vehicle,time,cx,cy,capacity,tint,unitSpan,[(vehicle.x-u.x)/20,0,(vehicle.y-u.y)/20]);
@@ -670,10 +685,11 @@ api.destructionOpacity=collapseOpacity;
 api.destructionDiagnostics=()=>destruction.diagnostics();
 api.destructionPose=(id,time)=>destruction.pose(id,time);
 
-api.drawGroundShadows=(ctx,entities,project,time)=>{api.shadowEntities=groundShadows.draw(ctx,entities,project,time);};
+api.drawGroundShadows=(ctx,entities,project,time)=>{api.shadowEntities=groundShadows.draw(ctx,depots.shadows(entities),project,time);};
 
 api.draw = function(ctx,u,p,zoom,color,time) {
   if(api.status!=='ready'||!assets.has(u.kind))return false;
+  if(depots.draw(ctx,u,zoom,frameSlots,drawSpriteSlot)){api.draws++;return true;}
   const slot=frameSlots.get(u.id);
   if(slot){
     const {canvas,x,y,res,size}=slot;
@@ -688,7 +704,7 @@ api.hitTest = function(u,screen,origin,zoom,time) {
   if(api.status!=='ready'||!assets.has(u.kind)) return false;
   const pickSpan=assets.get(u.kind).config.renderSpan;
   const size=pickSpan*window.OUTankMotion.SCALE/Math.sqrt(2)*zoom;
-  pointer.set((screen.x-origin.x)*2/size,-(screen.y-origin.y)*2/size);
+  pointer.set((screen.x-origin.x)*2/size,-(screen.y-origin.y+depots.lift(u)*zoom)*2/size);
   if(Math.abs(pointer.x)>1 || Math.abs(pointer.y)>1) return false;
   camera.left=-pickSpan/2;camera.right=pickSpan/2;camera.top=pickSpan/2;camera.bottom=-pickSpan/2;camera.updateProjectionMatrix();
   selectAsset(u.kind);pose(u,time); ray.setFromCamera(pointer,camera);
