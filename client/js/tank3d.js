@@ -1,3 +1,4 @@
+import {uploadInstances} from './instance_upload.js?v=1';
 import {infantryHit} from './infantry_atlas.js?v=4';
 import {RIFLE_GRIPS} from './rifleman_motion.js?v=21';
 import {createInfantry,poseInfantry,INFANTRY_ART} from './infantry_art.js?v=21';
@@ -13,7 +14,7 @@ import {createArchitectureShadowLight,prepareArchitectureShadows,configureArchit
 import {initializeArchitecturalOcclusion,applyArchitecturalOcclusion,architecturalOcclusionDiagnostics} from './architectural_occlusion.js?v=11';
 import {BakedDestruction,DESTRUCTION_KINDS,installBakedCollapseShader,collapseFrame,collapseSettled,collapseOpacity} from './baked_destruction.js?v=11';
 import {captureDestructionSource,exportDestructionSource} from './destruction_source.js?v=11';
-import { GroundShadows } from './ground_shadows.js?v=21-inf4';
+import { GroundShadows } from './ground_shadows.js?v=perf10';
 import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js?v=21';
 import { createIFV, IFV_ART } from './ifv_art.js?v=10';
 import { applyIndustrialFinish,initializeIndustrialMaterials,restoreIndustrialEnvironment,prepareIndustrialGeometry,industrialMaterialStats,stampIndustrialCoordinates } from './industrial_finish.js?v=13';
@@ -529,7 +530,17 @@ function animationRate(u){
  if(u.kind==='mcv')return 24;
  return 0;
 }
+// A finished sentry looks the same until its head turns or recoils. Keep its
+// last cell while it rests; a turning head stays live, without extra copies.
+const sentryYaw=new WeakMap();
+function sentryKey(u,time,zoom,color,power,crowd){
+ const yaw=u.turretYaw||0,resting=sentryYaw.get(u)===yaw;sentryYaw.set(u,yaw);
+ if(api.baking||!resting||u._sentryDeath!=null||!window.OUSentry.complete(u,time)||isRedDamage(u)||
+  time-(u.lastShotAt??-999)<.4||hasMovingMechanics(assets.get('turret').model))return null;
+ return ['sentry',yaw,zoom,color,power,crowd].join('|');
+}
 function snapshotKey(u,time,zoom,color,power,crowd){
+ if(u.kind==='turret')return sentryKey(u,time,zoom,color,power,crowd);
  const rate=animationRate(u);if(api.baking||!rate)return null;
  const tick=Math.floor(time*rate+(u.kind==='engineer'?0:(Number(u.id)||0)*.381966));
  return [tick,zoom,color,power,crowd,u.hp/u.hpMax<.2,u.dir,u.faceDir,u._engineerDeath,
@@ -640,7 +651,7 @@ api.beginFrame = function(units,time,view) {
       }
       frameSlots.set(u.id,{canvas,x,y,res,size:unitSize});
     }
-    for(const b of batches.values())if(b.mesh.count){b.mesh.instanceMatrix.needsUpdate=true;b.mesh.instanceColor.needsUpdate=true;if(b.ground)b.ground.needsUpdate=true;if(b.fractureFrame)b.fractureFrame.needsUpdate=true;if(b.damage)b.damage.needsUpdate=true;}
+    for(const b of batches.values())if(b.mesh.count)uploadInstances(b.mesh.count,b.mesh.instanceMatrix,b.mesh.instanceColor,b.ground,b.fractureFrame,b.damage);
     const shadowCanvas=groundShadows.capture(renderer,batchCamera,pageCount,width,height);
     for(let i=0;i<chunk.length;i++)groundShadows.slots.set(chunk[i].id,{canvas:shadowCanvas,x:(i%cols)*res,y:Math.floor(i/cols)*res,res,size:assets.get(chunk[i].kind).config.renderSpan*20/Math.sqrt(2)*zoom});
     prepareArchitectureShadows(renderer,architectureShadowKey,cols,rows,span,chunk.some(u=>u._collapseAt!=null||DESTRUCTION_KINDS.includes(u.kind)));

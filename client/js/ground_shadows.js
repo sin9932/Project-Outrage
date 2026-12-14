@@ -1,3 +1,4 @@
+import {uploadInstances} from './instance_upload.js?v=1';
 import {drawSpriteSlot} from './prerendered_sprites.js?v=21-inf4';
 import * as THREE from 'three';
 import {installBakedCollapseShader} from './baked_destruction.js?v=11';
@@ -46,7 +47,7 @@ export class GroundShadows {
     this.matrix.multiplyMatrices(offset,this.projected);b.mesh.setMatrixAt(n,this.matrix);b.mesh.visible=true;
   }
   capture(renderer,camera,page,width,height){
-    for(const b of this.batches.values())if(b.mesh.count){b.mesh.instanceMatrix.needsUpdate=true;b.height.needsUpdate=true;if(b.collapseFrame)b.collapseFrame.needsUpdate=true;}
+    for(const b of this.batches.values())if(b.mesh.count)uploadInstances(b.mesh.count,b.mesh.instanceMatrix,b.height,b.collapseFrame);
     const sw=Math.ceil(width/2),sh=Math.ceil(height/2);
     renderer.setViewport(0,0,sw,sh);renderer.clear();renderer.render(this.scene,camera);this.drawCalls+=renderer.info.render.calls;
     let canvas=this.pages[page];if(!canvas)canvas=this.pages[page]=document.createElement('canvas');
