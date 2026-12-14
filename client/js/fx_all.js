@@ -662,25 +662,23 @@ function drawBlood(ctx, w2s, cam){
 
   
 
-// ===== Building Destruction Explosion FX =====
+// ===== Vehicle explosions and shared effect lifetime =====
   // Sustained warm fireball followed by smoke, with bounded particle cost.
-  function addDestructionExplosion(b){
-    if (!b) return;
-    const w = (b.w||0), h = (b.h||0);
-    let size = Math.sqrt((w*w+h*h)) / (TILE*1.25);
-    size = b.vehicle ? clamp(size,.55,1.15) : clamp(size, 1.4, 3.6) * (b.physical ? .65 : 1);
+  function addVehicleFireball(b,radius){
+    const w=radius*2,h=w;
+    const size=clamp(Math.sqrt(w*w+h*h)/(TILE*1.25),.55,1.15);
     const ex = {
       x: b.x, y: b.y,
       t: 0,
       ttl: 1.15,
-      coverWidth:Math.max(TILE*(b.vehicle?1:2),(w+h)*.72),
-      coverHeight:Math.max(TILE*(b.vehicle?1.2:2.5),(w+h)*.58),
+      coverWidth:Math.max(TILE,(w+h)*.72),
+      coverHeight:Math.max(TILE*1.2,(w+h)*.58),
       size,
       parts: []
     };
 
     // Flame plumes (slow, rising)
-    const flameN = b.physical ? 6 : 12;
+    const flameN = 6;
     for (let i=0;i<flameN;i++){
       const ang = Math.random()*Math.PI*2;
       const spd = 70 + Math.random()*120;
@@ -698,7 +696,7 @@ function drawBlood(ctx, w2s, cam){
     }
 
     // A few embers (mid speed)
-    const emberN = b.physical ? 4 : 8;
+    const emberN = 4;
     for (let i=0;i<emberN;i++){
       const ang = (-Math.PI/2) + (Math.random()*Math.PI);
       const spd = 170 + Math.random()*220;
@@ -717,10 +715,21 @@ function drawBlood(ctx, w2s, cam){
     explosions.push(ex);
   }
 
-  function addBuildingExplosion(b){addDestructionExplosion(b);}
+  function addBuildingExplosion(b){
+    if(!b)return;
+    const kit=window.OUStructureFX;
+    // Keep smoke and light even when the sprite page isn't available.
+    if(explosions.length<8 && window.OUTank3D?.captureBuildingFrame){
+      try{
+        const frame=window.OUTank3D.captureBuildingFrame(b);
+        if(frame){explosions.push(kit.create(b,TILE,frame));return;}
+      }catch(error){console.warn('[building fragments]',error);}
+    }
+    explosions.push(kit.create(b,TILE,null));
+  }
   function addVehicleExplosion(u){
     const radius=u.r||24;
-    addDestructionExplosion({x:u.x,y:u.y,w:radius*2,h:radius*2,physical:true,vehicle:true});
+    addVehicleFireball(u,radius);
     addDebris(u.x,u.y,{minN:3,maxN:6,size:.65});
     for(let i=0;i<3;i++)spawnSmokePuff(u.x,u.y,.7);
   }
@@ -799,6 +808,11 @@ function drawBlood(ctx, w2s, cam){
     for (let i=explosions.length-1;i>=0;i--){
       const e = explosions[i];
       e.t += dt;
+      if(e.structure){
+        if(e.t>.95)e.fragments=null;
+        if(e.t>=e.ttl)explosions.splice(i,1);
+        continue;
+      }
       for (let j=e.parts.length-1;j>=0;j--){
         const p = e.parts[j];
         p.life -= dt;
@@ -842,6 +856,10 @@ function drawBlood(ctx, w2s, cam){
     for(const e of explosions){
       if(!visible(e.x,e.y))continue;
       const p=worldToScreen(e.x,e.y),age=e.t/e.ttl;
+      if(e.structure){
+        window.OUStructureFX.draw(ctx,e,p,z,explosions.length>=8);
+        continue;
+      }
       ctx.save();
       // Warm, bounded ground illumination; no full-screen white additive flash.
       ctx.globalCompositeOperation='source-over';

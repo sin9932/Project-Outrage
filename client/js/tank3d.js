@@ -3,7 +3,7 @@ import {growInstanceCapacity} from './instanced_capacity.js?v=construction1';
 import {uploadInstances} from './instance_upload.js?v=1';
 import {drawFilteredSprite} from './sprite_resample_cache.js?v=ff1';
 import {VehicleSpriteCache} from './vehicle_sprite_cache.js?v=ff1';
-import {growCanvas} from './canvas_surface.js?v=1';
+import {growCanvas,memoryCanvas} from './canvas_surface.js?v=1';
 import {CellBounds} from './cell_bounds.js?v=1';
 import {shareWheelMeshes,shadowParts,partVisible} from './vehicle_batches.js?v=1';
 import {updateSkinnedGeometry} from './skinned_geometry.js?v=27';
@@ -50,6 +50,7 @@ let wheels = [], materials = [], currentColor = null, extraParts=[];
 const assets=new Map();
 const poseByUnit = new Map();
 const frameSlots = new Map();
+let frameZoom=1;
 const framePages = [];
 const groundShadows=new GroundShadows();
 api.hasSpecialist=hasSpecialist;
@@ -616,6 +617,7 @@ api.beginFrame = function(units,time,view) {
   for(const id of animatedSnapshots.keys())if(!live.has(id))animatedSnapshots.delete(id);
   if(!view||(!gpu&&!infantry))return;
   const {ctx,project,zoom,color}=view;
+  frameZoom=zoom||1;
   lightPower=view.lightPower||(()=>1);
   const viewWidth=view.width||ctx.canvas.width;
   let visible=units.filter(u=>{
@@ -762,7 +764,21 @@ api.spriteFrame=id=>{const s=frameSlots.get(id);return s?.sprite?{sequence:s.seq
 api.expectConstruction=expectConstruction;
 api.showsFire=b=>isRedDamage(b)&&burningArt(b.kind);
 api.hasBuilding=kind=>DESTRUCTION_KINDS.includes(kind)&&assets.has(kind);
-api.onBuildingDestroyed=()=>true;
+// Capture only the visible rectangle, including damage, construction and team
+// paint. Sprite pages and live vehicle framebuffers can be reused on the next tick.
+api.captureBuildingFrame=b=>DESTRUCTION_KINDS.includes(b.kind)?captureStructure(frameSlots.get(b.id),frameZoom):null;
+export function captureStructure(slot,zoom){
+ if(!slot)return null;
+ const unit=slot.size/zoom/slot.res;
+ const r=slot.bounds||(slot.sprite?slot:null);
+ const size=slot.size/zoom;
+ const x=r?(r.ox-slot.res/2)*unit:-size/2,y=r?(r.oy-slot.res/2)*unit:-size/2;
+ const w=r?r.w*unit:size,h=r?r.h*unit:size;
+ const scale=Math.min(2,640/Math.max(w,h));
+ const canvas=memoryCanvas(Math.ceil(w*scale),Math.ceil(h*scale));
+ drawSpriteSlot(canvas.getContext('2d'),{...slot,size:size*scale},{x:-x*scale,y:-y*scale});
+ return {canvas,x,y,w,h};
+}
 api.buildingGhosts=()=>[];
 api.craneBounds=(u,time)=>{selectAsset(u.kind);pose(u,time);return craneClearanceBounds(model);};
 api.cranePose=(u,time)=>{selectAsset(u.kind);pose(u,time);const names=['CraneHead','BoomHinge','WorkGripper','WorkContainer','Crane clearance telescopic collar'];return Object.fromEntries(names.map(name=>{const n=model.getObjectByName(name);return [name,{local:n.position.toArray(),world:n.getWorldPosition(new THREE.Vector3()).toArray(),visible:n.visible}];}));};

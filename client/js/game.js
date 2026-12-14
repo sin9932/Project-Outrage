@@ -1061,65 +1061,20 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
     if (__ou_sim && __ou_sim.recordKill) __ou_sim.recordKill(cause.srcTeam, { targetKind: b.kind, targetCls: null, sniperKill: false });
     if (__ou_sim && __ou_sim.recordLoss) __ou_sim.recordLoss(b.team);
 
-    if(!fogEnabled||visible[TEAM.PLAYER]?.[idx(tileOfX(b.x),tileOfY(b.y))])window.OUGroundMarks?.destroyed(b,state.t,true,TILE);
-    // Destroyed buildings are removed under an immediate explosion, without collapse ghosts.
+    // Capture the last visible pose before releasing the footprint. Fragments
+    // are visual effects only and never re-enter selection or pathfinding.
+    if(!fogEnabled||visible[TEAM.PLAYER]?.[idx(tileOfX(b.x),tileOfY(b.y))]){
+      window.OUGroundMarks?.destroyed(b,state.t,true,TILE);
+      try{ window.FX?.addBuildingExplosion?.(b); }
+      catch(error){ console.warn('[building FX]',error); }
+      if(b.kind==='hq'&&typeof startCamShake==='function')startCamShake(.65,22,36);
+    }
     if(b.kind==='factory')b._factoryDispatch=null;
 
     // 1) Evac infantry FIRST (needs the footprint while it's still logically present)
     //    If no valid spawn tile exists, it will safely skip.
     spawnEvacUnitsFromBuilding(b, true);
 
-    // 2) Big destruction FX - 다음 프레임에 지연 실행하여 순간 렉 방지
-    const bx = b.x, by = b.y, bKind = b.kind;
-    const bw = (b.w || (b.tw*TILE) || (TILE*4));
-    const bh = (b.h || (b.th*TILE) || (TILE*4));
-    const bSize = Math.sqrt(bw*bw + bh*bh) / (TILE*2);
-    let _smkS = 1;
-    try{
-      let s = Math.sqrt(bw*bw + bh*bh) / (TILE*2.0);
-      _smkS = clamp(s, 0.8, 2.2);
-    }catch(_e){}
-    {
-      try{
-        if (window.FX && window.FX.addBuildingExplosion) window.FX.addBuildingExplosion({x:bx, y:by, kind:bKind, w:bw, h:bh, tw:b.tw, th:b.th});
-        if (window.FX && window.FX.addDebris) window.FX.addDebris(bx, by, { minN:3, maxN:8, size: clamp(bSize, 0.5, 1.2) });
-        if (window.FX && window.FX.addSmokeEmitter) window.FX.addSmokeEmitter(bx, by, _smkS);
-        const puffN = Math.min(6, Math.floor(10 * _smkS));
-        for (let i=0;i<puffN;i++){
-          if (window.FX && window.FX.spawnSmokePuff) window.FX.spawnSmokePuff(bx, by, 1.35 * _smkS);
-        }
-        const hazeN = Math.min(2, Math.floor(3 * _smkS));
-        for (let i=0;i<hazeN;i++){
-          if (window.FX && window.FX.spawnSmokeHaze) window.FX.spawnSmokeHaze(bx, by, 1.10 * _smkS);
-        }
-      }catch(_e){}
-    }
-    // 2.5) HQ special - 지연 실행
-    if (bKind === "hq"){
-      let sc = 1.0;
-      try{
-        const fr0 = (window.OURender && typeof OURender.getExp1Frame0 === "function")
-          ? OURender.getExp1Frame0()
-          : null;
-        if (fr0){
-          const sx = bw / Math.max(1, fr0.w);
-          const sy = bh / Math.max(1, fr0.h);
-          sc = clamp(Math.max(sx, sy) * 0.35, 0.55, 1.35);
-        }
-      }catch(_e){}
-      const hqSc = sc;
-      requestAnimationFrame(()=>{
-        try{
-          if (window.FX && window.FX.spawnExp1FxAt) window.FX.spawnExp1FxAt(bx, by, hqSc, 0.05);
-          if (typeof startCamShake === "function") startCamShake(0.65, 22, 36);
-        }catch(_e){}
-      });
-    }
-
-
-
-    // 3) Remove from gameplay
-    try{ if (window.PO && PO.buildings && PO.buildings.onDestroyed) PO.buildings.onDestroyed(b, state); }catch(_e){}
     b.alive = false;
     state.selection.delete(b.id);
     setBuildingOcc(b, 0);

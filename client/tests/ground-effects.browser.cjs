@@ -16,12 +16,20 @@ await p.evaluate(()=>{OUGroundMarks.reset();window.cars=['tank','ifv','harvester
 await p.waitForTimeout(2600);report.tracks=await p.evaluate(()=>({stats:OUGroundMarks.stats(),positions:cars.map(u=>({kind:u.kind,x:u.x,y:u.y}))}));assert(report.tracks.stats.tracks>40);await p.screenshot({path:'docs/ground-effects-vehicle-tracks.png'});
 await p.evaluate(()=>{for(const u of cars){u.order={type:'idle'};u.path=null;u.flowGoal=null;u.vx=u.vy=0;}});await p.waitForTimeout(500);const stationary=await p.evaluate(()=>OUGroundMarks.stats().tracks);await p.waitForTimeout(350);assert.equal(await p.evaluate(()=>OUGroundMarks.stats().tracks),stationary,'Stopped vehicle adds marks');
 report.deaths=await p.evaluate(()=>{const before=FX.explosions.length;for(const u of cars)g.applyDamage(u,100000,null,1);return {newExplosions:FX.explosions.length-before,stats:OUGroundMarks.stats(),dead:cars.every(u=>!u.alive)};});assert.equal(report.deaths.newExplosions,4);assert.equal(report.deaths.stats.scorches,4);assert(report.deaths.dead);await p.screenshot({path:'docs/ground-effects-vehicle-explosions.png'});await p.waitForTimeout(1800);await p.screenshot({path:'docs/ground-effects-vehicle-scorches.png'});
-await p.evaluate(()=>{g.cam.zoom=1.1;g.centerCameraOn(factory.x,factory.y);g.applyDamage(factory,100000,null,1);});await p.waitForTimeout(1700);assert.equal(await p.evaluate(()=>OUGroundMarks.stats().scorches),5);await p.screenshot({path:'docs/ground-effects-building-scorch.png'});
+await p.evaluate(()=>{g.cam.zoom=1.1;g.centerCameraOn(factory.x,factory.y);});
+await p.waitForFunction(()=>OUTank3D.spriteFrame(factory.id)?.sequence?.startsWith('factory-'));
+const breakup=await p.evaluate(()=>{
+ g.applyDamage(factory,100000,null,1);
+ const fx=FX.explosions.find(e=>e.structure==='factory');
+ return {pieces:fx?.fragments?.shards.length,alive:factory.alive};
+});
+assert(breakup.pieces>0&&!breakup.alive,'Factory should release its footprint and split the last displayed sprite');
+await p.waitForTimeout(1700);assert.equal(await p.evaluate(()=>OUGroundMarks.stats().scorches),5);await p.screenshot({path:'docs/ground-effects-building-scorch.png'});
 // Sale is removal, never destruction. Verify it does not stamp a scorch.
 const count=await p.evaluate(()=>{g.sellBuilding(radar);return OUGroundMarks.stats().scorches;});await p.waitForTimeout(2200);assert.equal(await p.evaluate(()=>OUGroundMarks.stats().scorches),count,'Sale left a scorch');
 // Independently sample lifetime and reset using simulation timestamps.
 report.lifetime=await p.evaluate(()=>{const t=g.state.t;const out=[];for(const dt of [21,46,76]){OUGroundMarks.update([],t+dt);out.push({dt,...OUGroundMarks.stats()});}OUGroundMarks.reset();return out;});assert.equal(report.lifetime[0].tracks,0);assert.equal(report.lifetime[1].scorches,1);assert.equal(report.lifetime[2].scorches,0);
 // Three soldier renderers still have their original art and matching shadows.
-await p.evaluate(()=>{window.soldiers=['infantry','engineer','sniper'].map((k,i)=>g.addUnit(0,k,(18+i*2)*g.TILE,23*g.TILE));g.cam.zoom=1.5;g.centerCameraOn(21*g.TILE,23*g.TILE);});await p.waitForTimeout(800);report.soldiers=await p.evaluate(()=>soldiers.map(u=>({kind:u.kind,sprite:OUTank3D.spriteFrame(u.id),shadow:OUTank3D.shadowFrame(u.id)})));assert(report.soldiers.every(s=>s.sprite&&s.shadow));assert(report.soldiers[0].sprite.sequence.startsWith('infantry-v4-'));assert(report.soldiers[2].sprite.sequence.startsWith('legacy-sniper'));
+await p.evaluate(()=>{window.soldiers=['infantry','engineer','sniper'].map((k,i)=>g.addUnit(0,k,(18+i*2)*g.TILE,23*g.TILE));g.cam.zoom=1.5;g.centerCameraOn(21*g.TILE,23*g.TILE);});await p.waitForTimeout(800);report.soldiers=await p.evaluate(()=>soldiers.map(u=>({kind:u.kind,sprite:OUTank3D.spriteFrame(u.id),shadow:OUTank3D.shadowFrame(u.id)})));assert(report.soldiers.every(s=>s.sprite&&s.shadow));assert(report.soldiers[0].sprite.sequence.startsWith('infantry-v4-'));assert(report.soldiers[1].sprite.sequence.startsWith('engineer-v2-'));assert(report.soldiers[2].sprite.sequence.startsWith('sniper-v2-'));
 assert.equal(report.errors.length,0);assert.equal(report.bad.length,0);console.log('GROUND_EFFECTS_PASS',JSON.stringify({radarFirstIdle:report.radarFirstIdle,exterior:report.exterior,tracks:report.tracks,deaths:report.deaths,lifetime:report.lifetime,errors:report.errors}));
 }finally{fs.writeFileSync('docs/ground-effects-report.json',JSON.stringify(report,null,2));await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
