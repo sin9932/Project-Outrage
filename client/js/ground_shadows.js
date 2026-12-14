@@ -1,6 +1,7 @@
 import {uploadInstances} from './instance_upload.js?v=1';
+import {growCanvas,memoryCanvas} from './canvas_surface.js?v=1';
 import {castsShadow} from './vehicle_batches.js?v=1';
-import {drawSpriteSlot} from './prerendered_sprites.js?v=b28-run1';
+import {drawSpriteSlot} from './prerendered_sprites.js?v=run1-ff1';
 import * as THREE from 'three';
 import {installBakedCollapseShader} from './baked_destruction.js?v=11';
 
@@ -25,10 +26,10 @@ export class GroundShadows {
     let mask=this.spriteMasks.get(key);
     if(mask){this.spriteMasks.delete(key);this.spriteMasks.set(key,mask);}
     else{
-      const source=document.createElement('canvas');source.width=source.height=256;
-      const s=source.getContext('2d');drawSpriteSlot(s,{...slot,size:128},{x:128,y:192});
+      const source=this.maskSource??=memoryCanvas(256,256);
+      const s=source.getContext('2d');s.globalCompositeOperation='source-over';s.clearRect(0,0,256,256);drawSpriteSlot(s,{...slot,size:128},{x:128,y:192});
       s.globalCompositeOperation='source-in';s.fillStyle='#000';s.fillRect(0,0,256,256);
-      mask=document.createElement('canvas');mask.width=mask.height=256;const c=mask.getContext('2d');
+      mask=memoryCanvas(256,256);const c=mask.getContext('2d');
       c.filter='blur(0.6px)';c.translate(128,128);
       if(flat)c.transform(1,0,-.16,.55,1.5,1.5);else c.transform(1,-.12,-.75,-.18,0,0);
       c.drawImage(source,-128,-192);this.spriteMasks.set(key,mask);
@@ -75,7 +76,7 @@ export class GroundShadows {
     const sw=Math.ceil(width/2),sh=Math.ceil(height/2);
     renderer.setViewport(0,0,sw,sh);renderer.clear();renderer.render(this.scene,camera);this.drawCalls+=renderer.info.render.calls;
     let canvas=this.pages[page];if(!canvas)canvas=this.pages[page]=document.createElement('canvas');
-    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+    growCanvas(canvas,width,height);
     const c=canvas.getContext('2d');c.clearRect(0,0,width,height);c.drawImage(renderer.domElement,0,renderer.domElement.height-sh,sw,sh,0,0,width,height);
     renderer.setViewport(0,0,width,height);renderer.clear();return canvas;
   }

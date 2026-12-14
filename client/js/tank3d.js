@@ -1,14 +1,15 @@
 import {infantryHit} from './infantry_atlas.js?v=4';
 import {growInstanceCapacity} from './instanced_capacity.js?v=construction1';
 import {uploadInstances} from './instance_upload.js?v=1';
-import {drawFilteredSprite} from './sprite_resample_cache.js?v=perf10';
-import {VehicleSpriteCache} from './vehicle_sprite_cache.js?v=perf11';
+import {drawFilteredSprite} from './sprite_resample_cache.js?v=ff1';
+import {VehicleSpriteCache} from './vehicle_sprite_cache.js?v=ff1';
+import {growCanvas} from './canvas_surface.js?v=1';
 import {CellBounds} from './cell_bounds.js?v=1';
 import {shareWheelMeshes,shadowParts,partVisible} from './vehicle_batches.js?v=1';
 import {updateSkinnedGeometry} from './skinned_geometry.js?v=27';
 import {RIFLE_GRIPS} from './rifleman_motion.js?v=22';
 import {poseInfantry,INFANTRY_ART} from './infantry_art.js?v=22';
-import {chooseSprite,infantryEffect,pruneSpritePoses,drawSpriteSlot,spriteStats,spriteReady,prepareSprites,burningArt} from './prerendered_sprites.js?v=b28-run1';
+import {chooseSprite,infantryEffect,pruneSpritePoses,drawSpriteSlot,spriteStats,spriteReady,prepareSprites,burningArt,expectConstruction} from './prerendered_sprites.js?v=run1-ff1';
 import {installBattleWear} from './battle_wear.js?v=13';
 import {prepareBuildingMechanics,poseBuildingMechanics,hasMovingMechanics,mechanicsDiagnostics,generationLightPower} from './building_mechanics.js?v=13';
 import {prepareBuildingDamage,resetBuildingDamage,applyBuildingDamage,isRedDamage,damagedLightPower,damageDiagnostics} from './building_damage.js?v=13';
@@ -20,7 +21,7 @@ import {createArchitectureShadowLight,prepareArchitectureShadows,configureArchit
 import {initializeArchitecturalOcclusion,applyArchitecturalOcclusion,architecturalOcclusionDiagnostics} from './architectural_occlusion.js?v=11';
 import {BakedDestruction,DESTRUCTION_KINDS,installBakedCollapseShader,collapseFrame,collapseSettled,collapseOpacity} from './baked_destruction.js?v=11';
 import {captureDestructionSource,exportDestructionSource} from './destruction_source.js?v=11';
-import { GroundShadows } from './ground_shadows.js?v=b28-run1';
+import { GroundShadows } from './ground_shadows.js?v=run1-ff1';
 import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js?v=22';
 import { createIFV, IFV_ART } from './ifv_art.js?v=10';
 import { applyIndustrialFinish,initializeIndustrialMaterials,restoreIndustrialEnvironment,prepareIndustrialGeometry,industrialMaterialStats,stampIndustrialCoordinates } from './industrial_finish.js?v=13';
@@ -597,7 +598,7 @@ function retainCell(map,id,unit,key,source,sourceShadow,x,y,res,size){
  let item=map.get(id);
  if(!item||item.res!==res)item={canvas:document.createElement('canvas'),shadow:document.createElement('canvas')};
  for(const [canvas,src] of [[item.canvas,source],[item.shadow,sourceShadow]]){
-  if(canvas.width!==res||canvas.height!==res)canvas.width=canvas.height=res;
+  growCanvas(canvas,res,res);
   const c=canvas.getContext('2d');c.clearRect(0,0,res,res);c.drawImage(src,x,y,res,res,0,0,res,res);
  }
  Object.assign(item,{unit,key,res,size});map.set(id,item);
@@ -692,7 +693,7 @@ api.beginFrame = function(units,time,view) {
     prepareBatchPage(cols,rows);
     let canvas=framePages[pageCount];
     if(!canvas)canvas=framePages[pageCount]=document.createElement('canvas');
-    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+    growCanvas(canvas,width,height);
     const pageItems=[];
     for(let i=0;i<chunk.length;i++){
       const u=chunk[i],x=(i%cols)*res,y=Math.floor(i/cols)*res;
@@ -725,10 +726,10 @@ api.beginFrame = function(units,time,view) {
       if(vehicleKey){const saved=savedPage.get(vehicleKey);frameSlots.set(u.id,saved.color);groundShadows.slots.set(u.id,saved.shade);}
       if(key!=null)retainCell(animatedSnapshots,u.id,u,key,canvas,shadowCanvas,(i%cols)*res,Math.floor(i/cols)*res,res,assets.get(u.kind).config.renderSpan*20/Math.sqrt(2)*zoom);
       const entry=settled.get(u.id);if(!entry)continue;
-      const still=document.createElement('canvas');still.width=still.height=res;
+      const still=document.createElement('canvas');growCanvas(still,res,res);
       still.getContext('2d').drawImage(canvas,(i%cols)*res,Math.floor(i/cols)*res,res,res,0,0,res,res);
       cache.put(entry.k,still);
-      const shadowStill=document.createElement('canvas');shadowStill.width=shadowStill.height=res;
+      const shadowStill=document.createElement('canvas');growCanvas(shadowStill,res,res);
       shadowStill.getContext('2d').drawImage(shadowCanvas,(i%cols)*res,Math.floor(i/cols)*res,res,res,0,0,res,res);
       cache.put(entry.k+':shadow',shadowStill);
     }
@@ -736,7 +737,8 @@ api.beginFrame = function(units,time,view) {
   }
   }
   renderer.setScissorTest(false);renderer.autoClear=true;
-  framePages.length=pageCount;
+  // Idle frames keep the two working pages: a new canvas may not be accelerated.
+  framePages.length=Math.min(framePages.length,Math.max(pageCount,2));
   for(const [id,entry] of settled){
     const canvas=cache.get(entry.k),leader=pending.get(entry.k);
     if(canvas)frameSlots.set(id,{canvas,x:0,y:0,res:entry.res,size:entry.size});
@@ -749,12 +751,13 @@ api.beginFrame = function(units,time,view) {
     const c=frameSlots.get(leader),s=groundShadows.slots.get(leader);if(c)frameSlots.set(id,c);if(s)groundShadows.slots.set(id,s);
   }
   api.vehicleCache=vehicleSprites.stats();
-  groundShadows.pages.length=pageCount;api.shadowDrawCalls=groundShadows.drawCalls;
+  groundShadows.pages.length=framePages.length;api.shadowDrawCalls=groundShadows.drawCalls;
   api.pages=pageCount;
   api.yardCache=cache.stats();
 };
 
 api.spriteFrame=id=>{const s=frameSlots.get(id);return s?.sprite?{sequence:s.sequence,index:s.index}:null;};
+api.expectConstruction=expectConstruction;
 api.showsFire=b=>isRedDamage(b)&&burningArt(b.kind);
 api.hasBuilding=kind=>DESTRUCTION_KINDS.includes(kind)&&assets.has(kind);
 api.onBuildingDestroyed=()=>true;

@@ -66,7 +66,9 @@
       const y0=Math.floor((m.y-radius)/markTileSize),y1=Math.floor((m.y+radius)/markTileSize);
       for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
         const key=ageBucket+':'+tx+':'+ty;let b=trackPaths.get(key);
-        if(!b){const canvas=document.createElement('canvas');canvas.width=canvas.height=markTileSize*markDensity;b={canvas,c:canvas.getContext('2d'),x:tx*markTileSize,y:ty*markTileSize,t:ageBucket,version:0};trackPaths.set(key,b);}
+        // Hundreds of these exist in a long battle; kept in memory, they do not
+        // use up the few canvases a browser accelerates (see canvas_surface.js).
+        if(!b){const canvas=document.createElement('canvas');canvas.width=canvas.height=markTileSize*markDensity;b={canvas,c:canvas.getContext('2d',{willReadFrequently:true}),x:tx*markTileSize,y:ty*markTileSize,t:ageBucket,version:0};trackPaths.set(key,b);}
         b.version++;const c=b.c;c.fillStyle='#252017';
         for(const side of [-1,1]){
           const x=m.x-m.uy*m.half*side-b.x,y=m.y+m.ux*m.half*side-b.y;

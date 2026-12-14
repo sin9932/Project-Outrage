@@ -6,7 +6,7 @@
  function image(key,w,h,paint){
   let e=entries.get(key);
   if(e){entries.delete(key);entries.set(key,e);hits++;return e.canvas;}
-  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.ceil(w));canvas.height=Math.max(1,Math.ceil(h));paint(canvas.getContext('2d'));
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.ceil(w));canvas.height=Math.max(1,Math.ceil(h));paint(canvas.getContext('2d',{willReadFrequently:true}));
   e={canvas,bytes:canvas.width*canvas.height*4};entries.set(key,e);bytes+=e.bytes;misses++;
   while(bytes>8*1024*1024&&entries.size>1){const key=entries.keys().next().value;bytes-=entries.get(key).bytes;entries.delete(key);}
   return canvas;

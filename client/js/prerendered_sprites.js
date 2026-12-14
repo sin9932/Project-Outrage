@@ -1,6 +1,6 @@
 import {infantrySequences,infantryPick} from './infantry_atlas.js?v=4';
-import {drawFilteredSprite} from './sprite_resample_cache.js?v=perf10';
-import {drawSparseSprite,sparseBounds} from './sparse_sprite.js?v=1';
+import {drawFilteredSprite} from './sprite_resample_cache.js?v=ff1';
+import {drawSparseSprite,sparseBounds,sparseArt} from './sparse_sprite.js?v=ff1';
 import {infantryClip,infantryFacing,INFANTRY_GAIT} from './rifleman_motion.js?v=22';
 import {sampleEngineerMotion} from './engineer_art.js?v=22';
 import {engineerSpriteFrame} from './engineer_sprite_motion.js?v=rts2d3';
@@ -71,6 +71,13 @@ function queueFrame(frame,color,priority=0,pin=false){for(const part of ['color'
 function prefetchFactory(color){
  const token='factory|'+color;if(prefetched.has(token))return;prefetched.add(token);
  for(const key of Object.keys(manifest))if(key.startsWith('factory-')&&(key.includes('dispatch-')||key.endsWith('close')))queueFrame(manifest[key].frames[0],color,2,false);
+}
+// The assembly clip plays once, right after placement: read it while the building
+// is still in production, so that no picture is skipped.
+let expected='';
+export function expectConstruction(kinds,color){
+ const token=kinds.join()+'|'+color;if(!manifest||token===expected)return;expected=token;
+ for(const kind of kinds){const seq=manifest[kind+'-build'];if(seq)seq.frames.forEach((f,i)=>queueFrame(f,color,2+i/seq.count));}
 }
 export async function prepareSprites(colors){
  await spriteReady;if(!manifest)throw Error(spriteStats.error||'Sprite manifest missing');
@@ -166,7 +173,7 @@ function cachedSlot(seq,i,zoom,color,key){
  const frame=seq.frames[i],size=spriteSize(seq)*zoom*(key.startsWith('engineer-v10-')?(globalThis.OUSoldierArtScale?.engineer??1):1);
  function slot(part,tint){const data=frame[part],ps=pieces(data);if(ps.some(p=>!pages.has(p.page+'|'+(tint||''))))return null;
   const bind=p=>({...p,canvas:pages.get(p.page+'|'+(tint||''))});
-  return {...(data.base?{base:bind(data.base),patches:data.patches.map(bind),bounds:data.bounds??=sparseBounds(data)}:bind(data)),res:seq.res,size,sprite:true,sequence:key,index:i};}
+  return {...(data.base?{base:bind(data.base),patches:data.patches.map(bind),bounds:data.bounds??=sparseBounds(data),art:data.art??=sparseArt(data)}:bind(data)),res:seq.res,size,sprite:true,sequence:key,index:i};}
  const c=slot('color',color),shadow=slot('shadow',null);return c&&shadow?{color:c,shadow}:null;
 }
 export function chooseSprite(u,time,zoom,color,power,progress){

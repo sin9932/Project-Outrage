@@ -645,7 +645,7 @@
     const c = document.createElement('canvas');
     c.width = srcImg.naturalWidth;
     c.height = srcImg.naturalHeight;
-    const cctx = c.getContext('2d');
+    const cctx = c.getContext('2d',{willReadFrequently:true});
     cctx.drawImage(srcImg, 0, 0);
 
     const imgd = cctx.getImageData(0,0,c.width,c.height);
@@ -832,7 +832,7 @@
     const excludeRects = opts.excludeRects || null; // [{x,y,w,h}] in image pixel coords
     const w=img.width, h=img.height;
     const c=document.createElement('canvas'); c.width=w; c.height=h;
-    const ctx=c.getContext('2d');
+    const ctx=c.getContext('2d',{willReadFrequently:true});
     ctx.drawImage(img,0,0);
     const id=ctx.getImageData(0,0,w,h);
     const d=id.data;
@@ -2877,6 +2877,7 @@
       ctx.restore();
     }
 
+    window.OUTank3D?.expectConstruction?.([...new Set(Object.values(state.buildLane||{}).map(l=>l.ready||l.queue?.kind).filter(Boolean))],state.colors.player);
     if (state.build.active && state.build.kind){
       const kind=state.build.kind;
       const spec=BUILD[kind];

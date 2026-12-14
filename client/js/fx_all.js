@@ -826,7 +826,8 @@ function drawBlood(ctx, w2s, cam){
   // 32 color stages preserve the warm-to-smoke transition without per-frame gradients.
   function explosionSprite(stops,inner=0){
     const c=document.createElement('canvas');c.width=c.height=128;
-    const x=c.getContext('2d'),g=x.createRadialGradient(64,64,inner*64,64,64,64);
+    // Read-only textures stay in memory: browsers accelerate few canvases.
+    const x=c.getContext('2d',{willReadFrequently:true}),g=x.createRadialGradient(64,64,inner*64,64,64,64);
     for(const [at,color] of stops)g.addColorStop(at,color);
     x.fillStyle=g;x.fillRect(0,0,128,128);return c;
   }
