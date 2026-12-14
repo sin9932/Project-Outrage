@@ -1,4 +1,4 @@
-// Offline only. Run with Node 24 and sharp, passing the extracted V4 release.
+// Offline only. Pass the extracted V4 release and render-infantry-stride.py output.
 // Read the real authored step keys. No model or animation mixer ships here.
 import {createRequire, registerHooks} from 'node:module';
 import {readFileSync, writeFileSync, mkdirSync, copyFileSync} from 'node:fs';
@@ -6,8 +6,9 @@ import {resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 
-if(!process.argv[2])throw Error('Pass the extracted Outrage-Infantry-v4 directory');
+if(!process.argv[3])throw Error('Pass the extracted Outrage-Infantry-v4 and rendered stride directories');
 const source=resolve(process.argv[2]);
+const stride=resolve(process.argv[3]);
 const out=new URL('../client/asset/prerendered/infantry-v4/',import.meta.url);
 const sharp=createRequire(import.meta.url)('sharp');
 const TURL=new URL('../client/vendor/three/three.module.js',import.meta.url);
@@ -56,6 +57,13 @@ function pose(name,i){
     }
     return {xyz,indices:m.geometry.index.array};
   });
+}
+// Side runs use the same posed mesh for the colour and shadow passes.
+function sideGeometry(i){
+  const bytes=readFileSync(join(stride,'stride-'+i+'.bin'));
+  assert(bytes.length && bytes.length%36===0);
+  const xyz=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.length/4);
+  return [{xyz,indices:Uint32Array.from({length:xyz.length/3},(_,j)=>j)}];
 }
 // Scan a projected triangle at pixel centres into one union mask per pose.
 function triangle(buf,ax,ay,bx,by,cx,cy){
@@ -138,10 +146,17 @@ function crop(part,rgba,n,ax,ay){
   }
   packed[part].push({rect,tile});return rect;
 }
-async function readColor(m,d,i){
+async function readColor(m,d,i,sideRun){
   if(m.tailSheets&&i>=m.bodyTicks){m={...m,sheets:m.tailSheets};i-=m.bodyTicks;}
   const key=m.sheets[m.sheets.length===1?0:d],sheet=data.sheets[key];
   const n=m.size||data.cellSize,side=n*ratio;
+  if(sideRun){
+    const img=sharp(join(stride,'stride-'+d+'-'+i+'.png'));
+    const info=await img.metadata();
+    assert(info.width===n && info.height===n && info.hasAlpha);
+    const pixels=await img.resize(side,side).raw().toBuffer();
+    return crop('color',pixels,side,m.anchor[0]*ratio,m.anchor[1]*ratio);
+  }
   const index=(m.first||0)+i;
   assert(index<sheet.frames&&n*sheet.cols===sheet.width&&n*sheet.rows===sheet.height);
   if(!fromSheet.has(key)){
@@ -162,12 +177,14 @@ for(const name of ['Idle','Prone','Run','Crawl','Attack','ProneAttack','Duck','C
   for(let i=0;i<m.frames;i++){
     const base=i===0&&({Attack:'Idle',ProneAttack:'Prone'})[name];
     const geometry=base?null:pose(name,i);
+    const side=name==='Run'?sideGeometry(i):null;
     if(i===1&&(name==='Attack'||name==='ProneAttack'))seq.effects=effectOffsets(geometry,dirs);
     for(const [j,d] of dirs.entries()){
       if(base){seq.views[j].push(seqs[base].views[j][0]);continue;}
-      const color=await readColor(m,d,i);
+      const sideRun=side && (d===0 || d===4);
+      const color=await readColor(m,d,i,sideRun);
       seq.views[j].push(frames.length);
-      frames.push({color,shadow:await shadow(geometry,d)});
+      frames.push({color,shadow:await shadow(sideRun?side:geometry,d)});
     }
   }
   console.log(name,m.frames,'x',dirs.length);
@@ -200,4 +217,12 @@ async function pack(part){
 await pack('color');await pack('shadow');
 const manifest={version:4,res,span,hz:data.ticksPerSecond,dirs:data.directionOrder,seqs,frames};
 writeFileSync(new URL('manifest.json',out),JSON.stringify(manifest)+'\n');
-for(const file of ['Motion.txt','Apache-2.0.txt'])copyFileSync(join(source,'Credits',file),new URL(file,out));
+copyFileSync(join(source,'Credits','Apache-2.0.txt'),new URL('Apache-2.0.txt',out));
+const credits=readFileSync(join(source,'Credits','Motion.txt'),'utf8').trimEnd();
+writeFileSync(new URL('Motion.txt',out),credits+`
+
+In-game stride revision
+East and west Run views retain the V4 motion phases with revised hip travel,
+trunk pitch, leg poses and boot contacts. Shadows use the same posed mesh.
+Upright infantry travel and play the 18-tick Run cycle at 1.10x in all directions.
+`);

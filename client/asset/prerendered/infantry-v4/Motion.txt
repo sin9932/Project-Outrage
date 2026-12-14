@@ -38,3 +38,8 @@ Fall is shared by all incoming directions with the camera fixed to southeast.
 
 Version 4 • Attack and ProneAttack
 Each direction has just two discrete poses. The opening poses are the existing Idle and Prone stills. The second poses are newly authored for this character.
+
+In-game stride revision
+East and west Run views retain the V4 motion phases with revised hip travel,
+trunk pitch, leg poses and boot contacts. Shadows use the same posed mesh.
+Upright infantry travel and play the 18-tick Run cycle at 1.10x in all directions.

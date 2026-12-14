@@ -12,6 +12,13 @@ const clamp=x=>Math.max(0,Math.min(1,x));
 export const spriteStats={ready:false,hits:0,misses:0,held:0,pages:0,bytes:0,pinnedBytes:0,streamBytes:0,budget:0,evicted:0,pending:0,error:null};
 const engineerRoot=new URL('../asset/prerendered/engineer-v10/',import.meta.url);
 const loadManifest=url=>fetch(url).then(r=>{if(!r.ok)throw Error('Sprite manifest '+r.status);return r.json();});
+// The run revision repacks several pages. Keep sheet coordinates and bitmaps
+// on one cache key, including the worker's requests for the shadow masks.
+function spriteURL(path){
+ const url=new URL(path,root);
+ if(path.startsWith('../infantry-v4/'))url.search='?v=run1';
+ return url;
+}
 let infantry=null;
 // Sheets listed here store faction paint as a share of each pixel, so fire and
 // glow in front of the paint keep their own colour. See tests/buildings-v28.
@@ -24,7 +31,7 @@ async function loadBuildings(){
 }
 export const spriteReady=Promise.all([loadManifest(new URL('manifest.json',root)),loadManifest(new URL('manifest.json',engineerRoot)),
  // Without the V4 sheets, infantry keeps its previous artwork.
- loadManifest(new URL('../infantry-v4/manifest.json',root)).then(infantrySequences).catch(error=>{spriteStats.infantryError=String(error);return null;}),
+ loadManifest(spriteURL('../infantry-v4/manifest.json')).then(infantrySequences).catch(error=>{spriteStats.infantryError=String(error);return null;}),
  // Likewise the base buildings: the set is replaced as a whole or not at all.
  loadBuildings().catch(error=>{spriteStats.buildingError=String(error);return null;})
 ]).then(([m,e,upgrade,buildings])=>{infantry=upgrade;spriteStats.infantryVersion=infantry?4:null;spriteStats.buildingVersion=buildings?28:null;
@@ -50,7 +57,7 @@ function pump(){
   }
   spriteStats.pages=pages.size;spriteStats.bytes=bytes;spriteStats.pending=pending.size;pump();
  };}
- while(active<2){const job=[...pending.values()].filter(j=>!j.sent).sort((a,b)=>a.priority-b.priority||b.touched-a.touched)[0];if(!job)break;job.sent=true;active++;worker.postMessage({id:job.id,url:new URL(job.page,root).href,color:job.color,share:sharedPaint.has(job.page)});}
+ while(active<2){const job=[...pending.values()].filter(j=>!j.sent).sort((a,b)=>a.priority-b.priority||b.touched-a.touched)[0];if(!job)break;job.sent=true;active++;worker.postMessage({id:job.id,url:spriteURL(job.page).href,color:job.color,share:sharedPaint.has(job.page)});}
 }
 function ensure(page,color,priority=0,pin=false){
  const key=page+'|'+(color||'');if(pin)pins.add(key);

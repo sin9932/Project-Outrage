@@ -1,7 +1,7 @@
-/* Simulation owns suppression and action times in seconds. Only the infantry
- * sprite reads the V4 clips. Engineer timing, speed and armour remain shared. */
+/* Simulation owns suppression and action times in seconds. The upright infantry
+ * stride scales travel and animation together so distance per cycle stays fixed. */
 (function(g){
- const C=Object.freeze({down:.24,hold:3.5,up:.42,crawlSpeed:.38,proneDamage:.70,corpseLife:4.5});
+ const C=Object.freeze({down:.24,hold:3.5,up:.42,runRate:1.10,crawlSpeed:.38,proneDamage:.70,corpseLife:4.5});
  const hz=30, attackLead=3/hz, ticks=seconds=>Math.max(0,Math.floor(seconds*hz+1e-6));
  const supports=u=>(u?.kind==='engineer'||u?.kind==='infantry')&&!u.inTransport;
  const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
@@ -17,7 +17,12 @@
   if(u.kind==='infantry'&&p.state==='ready')u.duckAt=t;
   u.proneAt=p.blend>.98?t-C.down:t-p.blend*C.down;u.proneUntil=t+C.hold;
  }
- function speed(u,t){const p=poseAt(u,t);return p.state==='down'||p.state==='up'?.12:p.blend>0?C.crawlSpeed:1;}
+ function speed(u,t){
+  const p=poseAt(u,t);
+  if(p.state==='down'||p.state==='up')return .12;
+  if(p.blend>0)return C.crawlSpeed;
+  return u?.kind==='infantry'&&supports(u)?C.runRate:1;
+ }
  function damage(u,t){return poseAt(u,t).blend>.8?C.proneDamage:1;}
 
  // A repeated attack order is a new action. Repeated shots on the same order
@@ -38,7 +43,8 @@
  }
  function spriteAt(u,t){
   const dir=u.faceDir??u.dir??6;
-  const at=(name,start,direction=dir)=>({name,dir:direction,tick:ticks(t-start)});
+  const at=(name,start,direction=dir)=>({name,dir:direction,
+   tick:ticks((t-start)*(name==='Run'?C.runRate:1))});
   if(u._engineerDeath!=null)return at('Fall',u._engineerDeath,7);
   const pose=poseAt(u,t);
   // Fit the short flinch and descent inside the existing suppression window.

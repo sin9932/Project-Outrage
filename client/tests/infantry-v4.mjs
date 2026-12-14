@@ -25,6 +25,19 @@ for(const frame of data.frames)for(const r of [frame.color,frame.shadow]){
 }
 assert.equal(data.hz,motion.hz);
 assert.equal(data.frames.length,326);
+const strideTime=1/11; // 100 ms / 1.10, before rounding to the simulation clock
+assert.equal(motion.speed({kind:'infantry'},0),1.10);
+for(const kind of ['engineer','sniper','tank'])assert.equal(motion.speed({kind},0),1);
+for(const dir of [0,4]){
+ const run=atlas['infantry-v4-Run-'+dir];
+ // Same six-key cadence and a visible load-to-flight change on either foot.
+ assert.equal(run.count,6);
+ for(const i of [0,3]){
+  const [plant,drive,flight]=run.frames.slice(i,i+3).map(f=>f.color);
+  assert(plant.oy>drive.oy && drive.oy>flight.oy && plant.oy-flight.oy>=9);
+  assert(flight.w>plant.w+10);
+ }
+}
 assert.throws(()=>infantrySequences({...data,dirs:[...data.dirs].reverse()}));
 for(const seq of Object.values(atlas)){
  const origin={x:77,y:98};
@@ -47,9 +60,13 @@ for(let d=0;d<8;d++){
  const u={kind:'infantry',id:1000+d,faceDir:d,order:{type:'idle'},vx:0,vy:0};
  for(let i=0;i<15;i++)at(u,i/10,'Idle',i,d);
  u.order={type:'move'};u.vx=100;motion.travel(u,3);
- for(let i=0;i<12;i++)at(u,3+i/10,'Run',i%6,d);
+ for(let i=0;i<12;i++){
+  at(u,3+i*strideTime,'Run',i%6,d);
+  at(u,3+(i+1)*strideTime-.0001,'Run',i%6,d);
+ }
  u.order={type:'move'};motion.travel(u,4.14);at(u,4.14,'Run',0,d);
  motion.hit(u,5);
+ assert.equal(motion.speed(u,5),.12);
  at(u,5,'Duck',0,d);at(u,5+1/30,'Duck',1,d);
  at(u,5.10,'Crouch',0,d);at(u,5.18,'Down',0,d);at(u,5.22,'Down',1,d);
  at(u,5.25,'Prone',0,d);
@@ -68,6 +85,8 @@ for(let d=0;d<8;d++){
   const snap=JSON.stringify(u);at(u,t+.85,clip,1,d);assert.equal(JSON.stringify(u),snap);
  }
  at(u,8.5,'Up',0,d);at(u,8.54,'Up',1,d);
+ assert.equal(motion.speed(u,8.54),.12);
+ assert.equal(motion.speed(u,9),1.10);
  u._engineerDeath=13;
  for(let i=0;i<36;i++)at(u,13+i/30,'Fall',Math.min(i,29),7);
 }
@@ -82,6 +101,17 @@ const u=g.addUnit(0,'infantry',12.5*T,12.5*T);
 g.state.selection.add(u.id);
 step();
 const select=name=>assert.equal(motion.spriteAt(u,g.state.t).name,name);
+// Isometric east/west are diagonals in world space. Measure the simulation,
+// including a fresh move command reversing direction mid-stride.
+for(const sign of [1,-1]){
+ g.commands.issueMoveAll(u.x+sign*6*T,u.y-sign*6*T);
+ const {x,y}=u;
+ step();
+ at(u,g.state.t,'Run',0,sign===1?0:4);
+ assert(Math.abs(Math.hypot(u.x-x,u.y-y)/dt-257.4)<1e-5);
+ step(11);
+ at(u,g.state.t,'Run',2,sign===1?0:4);
+}
 g.commands.issueMoveAll(u.x+6*T,u.y);
 let seen=new Set();
 for(let j=0;j<50;j++){step();if(pick(u).key.includes('Run'))seen.add(pick(u).index);}
