@@ -2,6 +2,7 @@
 (function (g) {
   'use strict';
   const {effects, lines, voices, version} = g.OUFieldCues;
+  const isRejection = key => key === 'cannotBuild' || key === 'cantOrder';
   const levels = {effects:.60, control:.85, units:.80};
   const buses = {}, buffers = {}, allowedAt = new Map(), seen = new WeakSet();
   const cycles = new WeakSet();
@@ -68,6 +69,8 @@
   function source(group, cue, gain, onend, loop = false) {
     const node = context.createBufferSource(), volume = context.createGain();
     node.buffer = buffers[group];
+    // start() takes the full excerpt length in source seconds even at 3×.
+    if (group === 'effects' && cue[4] != null) node.playbackRate.value = cue[4];
     volume.gain.value = gain;
     volume.connect(buses[group]);
     node.connect(volume);
@@ -108,6 +111,7 @@
   const assembly = new WeakMap();
   function assemble(b) {
     if (!b || assembly.has(b)) return;
+    clearRejection();
     const node = play('place');
     if (!node) return;
     assembly.set(b, node);
@@ -125,6 +129,10 @@
 
   // One radio channel. Let an acknowledgement finish, then leave a breath.
   // Queued alerts outrank routine status. Only mission end can cut a line.
+  function clearRejection(key) {
+    const i = queue.findIndex(q => key ? q.key === key : isRejection(q.key));
+    if (i >= 0) queue.splice(i, 1);
+  }
   function speaking() {
     return speaker || reply || context.currentTime < nextSpeech;
   }
@@ -154,7 +162,12 @@
       ended = true;
       stopScene();
     }
+    // Only one pending refusal. Never announce a busy queue after completion.
+    const rejected = isRejection(key);
+    if (key === 'cancel' || key === 'hold') clearRejection();
+    if (key === 'complete') clearRejection('cantOrder');
     if (!levels.control || t < allowedAt.get('voice.' + key)) return;
+    if (rejected) clearRejection();
     // A late "training" or "on hold" is misleading after a rapid command change.
     if (priority < 2 && (speaking() || queue.length)) return;
     const waiting = queue.find(q => q.key === key);
@@ -162,7 +175,7 @@
       waiting.expires = t + 6;
       return;
     }
-    queue.push({key, priority, expires:t + (priority > 1 ? 6 : 2.5)});
+    queue.push({key, priority, expires:t + (rejected ? 2.3 : priority > 1 ? 6 : 2.5)});
     queue.sort((a,b) => b.priority - a.priority);
     if (queue.length > 4) queue.pop();
     speakNext();
@@ -316,5 +329,5 @@
     start();
     play('click');
   });
-  g.OUFieldAudio = {start, pause, say, play, power, observe, radio, at, weld, cycle, assemble, stopAssembly};
+  g.OUFieldAudio = {start, pause, say, play, power, observe, radio, at, weld, cycle, assemble, stopAssembly, clearRejection};
 })(window);

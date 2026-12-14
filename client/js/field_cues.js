@@ -1,12 +1,12 @@
 // Seconds in the three MP3 banks. Keep their version and this index in sync.
 window.OUFieldCues = {
-  version: 5,
-  // Offset, length, cooldown, gain.
+  version: 6,
+  // Offset, source length, cooldown, gain, optional playback rate (default 1).
   effects: {
     click: [0.092, 0.07477, 0.05, 0.42],
     confirm: [0.33377, 0.15012, 0.055, 0.42],
     cancel: [0.65089, 0.07477, 0.1, 0.45],
-    place: [0.91066, 3.49796, 0.32, 0.969],
+    place: [0.91066, 3.49796, 0.32, 0.969, 3],
     select: [4.61062, 0.06461, 0.1, 0.36],
     rally: [4.84223, 0.43901, 0.16, 0.48],
     deploy: [5.44824, 0.87844, 0.287, 0.8],
@@ -58,6 +58,8 @@ window.OUFieldCues = {
     capture: [20.59867, 1.27379, 4, 2],
     promoted: [22.03946, 1.20946, 6, 1],
     options: [23.41592, 1.58561, 3, 2],
+    cannotBuild: [25.16853, 1.16041, 3, 2],
+    cantOrder: [26.49595, 2.42937, 4, 2],
   },
   // Offset and length of each alternate take.
   voices: {

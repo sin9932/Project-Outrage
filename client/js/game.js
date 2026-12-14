@@ -2273,24 +2273,18 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
       return;
     }
 
-    // If we are currently in placement mode for another building, don't allow switching.
-    if (state.build.active && state.build.kind && state.build.kind !== kind){
-      toast(L ? L("toast.cantOrder") : "명령을 따를 수 없습니다. 건설 중입니다");
-      return;
-    }
-
-    // If this lane is already constructing something else (or has READY pending), block switching.
-    if ((lane.queue && lane.queue.kind && lane.queue.kind !== kind) ||
-        (lane.ready && lane.ready !== kind)){
+    // A pending placement locks the cursor. Otherwise only this lane is busy.
+    const placingOther = state.build.active && state.build.kind && state.build.kind !== kind;
+    const buildingOther = lane.queue?.kind && lane.queue.kind !== kind;
+    if (placingOther || buildingOther || (lane.ready && lane.ready !== kind)){
+      window.OUFieldAudio?.say("cantOrder");
       toast(L ? L("toast.cantOrder") : "명령을 따를 수 없습니다. 건설 중입니다");
       return;
     }
 
     // If already placing this exact building, toggle placement off.
     if (state.build.active && state.build.kind === kind){
-      state.build.active = false;
-      state.build.kind = null;
-      state.build.lane = null;
+      cancelBuildPlacement();
       return;
     }
 
@@ -2306,14 +2300,15 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
 
     // Avoid unintentional duplicate reservations of the same building.
     if ((lane.queue && lane.queue.kind === kind) || (lane.fifo && lane.fifo.includes(kind))){
+      window.OUFieldAudio?.say("cantOrder");
       toast(L ? L("toast.alreadyQueued") : "이미 건설 대기중");
       return;
     }
 
-    // Otherwise, reserve (FIFO). If the lane is currently READY with some other kind,
-    // we still allow reserving new builds; placement remains user-controlled.
+    // Otherwise reserve a new build.
     if (!lane.fifo) lane.fifo = [];
     lane.fifo.push(kind);
+    window.OUFieldAudio?.clearRejection("cantOrder");
     window.OUFieldAudio?.say("building");
   }
 
@@ -2515,6 +2510,7 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
 
   function cancelBuildPlacement(){
     if (!state.build || !state.build.active) return;
+    window.OUFieldAudio?.clearRejection();
     state.build.active = false;
     state.build.kind = null;
     state.build.lane = null;
@@ -2634,9 +2630,12 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
     const s = snapHoverToTileOrigin(kind);
     const tx=s.tx, ty=s.ty;
     const wpos=buildingWorldFromTileOrigin(tx,ty,spec.tw,spec.th);
-    if (!inBuildRadius(TEAM.PLAYER, wpos.cx, wpos.cy)) return;
-    if (isBlockedFootprint(tx,ty,spec.tw,spec.th,kind)) return;
-    addBuilding(TEAM.PLAYER, kind, tx,ty);
+    if (!inBuildRadius(TEAM.PLAYER, wpos.cx, wpos.cy) || isBlockedFootprint(tx,ty,spec.tw,spec.th,kind)){
+      window.OUFieldAudio?.say("cannotBuild");
+      return;
+    }
+    const placed = addBuilding(TEAM.PLAYER, kind, tx,ty);
+    window.OUFieldAudio?.assemble(placed);
     if (state.build.lane){
       const lane = state.buildLane[state.build.lane];
       if (lane && lane.ready === kind) lane.ready = null;
@@ -2950,7 +2949,7 @@ if (isCallable(__ou_ui, "bindPregameStart")){
     state, units, buildings, cam, TEAM, terrain, ore, isGem, treeHp, buildOcc, TILE, MAP_W, MAP_H,
     addUnit, getEntityById, worldToScreen, screenToWorld, centerCameraOn,
     service:__ou_service, mcv:__ou_mcv, hqWork:__ou_hqWork, BUILD, UNIT, COST, commands:__ou_commands, sim:__ou_sim, ai:__ou_ai, camera:__ou_cam, addBuilding, destroyBuilding,
-    footprint:__ou_footprint, applyDamage, economy:__ou_econ, sellBuilding, setup:__ou_setup,
+    footprint:__ou_footprint, applyDamage, economy:__ou_econ, tickEconomyPre, sellBuilding, setup:__ou_setup,
     get running(){return running;},
     setFog(value){fogEnabled=!!value;},
     get explored(){return explored;}, get visible(){return visible;}

@@ -213,6 +213,7 @@
       if (typeof inBuildRadius !== "function" || !inBuildRadius(TEAM.PLAYER, wpos.cx, wpos.cy) ||
           isBlockedFootprint(tx, ty, spec.tw, spec.th,kind)) {
         ctx.audio?.play('cancel');
+        ctx.audio?.say('cannotBuild');
         return;
       }
       const placed = addBuilding(TEAM.PLAYER, kind, tx, ty);

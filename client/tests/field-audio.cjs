@@ -17,7 +17,8 @@ const fake = {
     createDynamicsCompressor(){return {connect(){},threshold:{},ratio:{}};}
     createGain(){return {connect(){},gain:{setTargetAtTime(){}}};}
     createBufferSource(){
-      return {connect(){},start(t,offset,duration){calls.push({offset,duration,node:this});},
+      return {playbackRate:{value:1},connect(){},
+        start(t,offset,duration){calls.push({offset,duration,rate:this.playbackRate.value,node:this});},
         stop(){this.stopped=true;this.onended();}};
     }
     async decodeAudioData(data){return data;}
@@ -105,6 +106,40 @@ setImmediate(()=>{
   ctx.currentTime+=9;
   finish();
   assert.equal(count(lines.base),1,'a stale warning expires');
+  // Both clauses belong to one take, even if another report is waiting.
+  audio.say('building');
+  const startBusy=calls.length;
+  for(let i=0;i<12;i++) audio.say('cantOrder');
+  finish();
+  assert.equal(calls.length,startBusy+1);
+  assert.equal(count(lines.cantOrder),1);
+  assert.equal(last().rate,1);
+  assert(last().duration>2 && last().duration<2.8);
+  const busy=last();
+  audio.say('options');
+  audio.say('cantOrder');
+  assert.equal(last(),busy);
+  finish();
+  assert.equal(last().offset,lines.options[0]);
+  finish();
+  assert.equal(calls.length,startBusy+2,'no second clip or duplicate warning');
+  audio.say('cannotBuild');audio.say('cannotBuild');
+  assert.equal(count(lines.cannotBuild),1);
+  finish();
+  ctx.currentTime+=5;
+  audio.say('building');
+  audio.say('cannotBuild');
+  audio.clearRejection();
+  finish();
+  assert.equal(count(lines.cannotBuild),1,'cancelled placement drops the pending warning');
+  ctx.currentTime+=5;
+  audio.say('building');
+  audio.say('cantOrder');
+  audio.say('complete');
+  finish();
+  assert.equal(last().offset,lines.complete[0]);
+  finish();
+  assert.equal(count(lines.cantOrder),1,'no obsolete refusal after completion');
   const edge=fake.OUStructureFX.create({x:220,y:220,tw:3,th:3},110);
   const emit=vis=>audio.observe([], [edge],(x,y)=>({x,y}),vis,()=>true,[],0);
   const prev=count(effects.structure);
@@ -134,15 +169,26 @@ setImmediate(()=>{
   assert.equal(count(effects.missileHit),1);
   assert.notEqual(effects.sale[0],effects.vehicleSale[0]);
   const building={};
+  audio.say('building');
+  const acknowledgement=last();
+  audio.say('cannotBuild');
   audio.assemble(building);
   const placed=last();
   assert.equal(placed.offset,effects.place[0]);
   assert(Math.abs(placed.duration-(3.514-.01671))<.001);
+  assert.equal(placed.rate,3);
+  assert(Math.abs(placed.duration/placed.rate-1.166)<.001);
+  for(const key of ['complete','deploy','lock','sale','vehicleSale']){
+    assert.equal(effects[key][4]??1,1,key+' retains its original speed');
+  }
   ctx.currentTime+=.5;
   audio.assemble(building);
   assert.equal(count(effects.place),1);
   audio.stopAssembly(building);
   assert(placed.node.stopped);
+  acknowledgement.node.onended();
+  ctx.currentTime+=.5;observe();
+  assert.equal(count(lines.cannotBuild),1,'a successful placement clears the pending warning');
   const bay={alive:true,kind:'repair',bay:{uid:2,phase:'work',active:true}};
   const target={id:2,alive:true,x:1,y:2};
   audio.weld(bay,target);observe();
@@ -185,5 +231,5 @@ setImmediate(()=>{
   assert.equal(saved['ou.audio.units'],'0');
   change(widgets.pmControl,.8);audio.say('win');assert.equal(last().offset,lines.win[0]);
   audio.say('lost');audio.play('confirm');assert.equal(calls.length,muted+1);
-  console.log('Three audio banks, seven casts, gesture, fog, pause, volume, welding and end state passed');
+  console.log('Audio banks, speech priority, single-take refusals, placement speed, fog, pause, volume, welding and end state passed');
 });

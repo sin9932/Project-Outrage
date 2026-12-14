@@ -15,21 +15,27 @@
   const {state,units,buildings,TEAM,BUILD,COST,TILE,MAP_W,MAP_H,footprint,addBuilding,addUnit,setBuildingOcc,recomputePower,setPathTo,clearReservation,getEntityById,toast}=c;
   let nextAI=0;
   const operational=b=>g.OUTech.operational(b);
-  const tell=(e,s)=>{if(e.team===TEAM.PLAYER)toast(s);};
+  function blockedSite(u,message){
+   if(u.team!==TEAM.PLAYER)return;
+   toast(message);g.OUFieldAudio?.say('cannotBuild');
+  }
   const site=u=>({tx:Math.floor(u.x/TILE)-Math.floor(BUILD.hq.tw/2),ty:Math.floor(u.y/TILE)-Math.floor(BUILD.hq.th/2)});
   const valid=(u,p)=>!footprint.isBlockedFootprint(p.tx,p.ty,BUILD.hq.tw,BUILD.hq.th,'hq',u);
   const stop=u=>{clearReservation(u);u.path=null;u.flowGoal=null;u.target=null;u.vx=u.vy=0;u.order={type:'idle'};};
   function transferSelection(a,b){if(state.selection.delete(a.id))state.selection.add(b.id);b.grp=a.grp||0;}
   function requestDeploy(u){
    if(!u?.alive||u.kind!=='mcv'||u._mcvPending||u._serviceDepot!=null)return false;
-   const p=site(u);if(!valid(u,p)){tell(u,'건설소를 펼칠 평지와 빈 공간이 필요합니다.');return false;}
+   const p=site(u);if(!valid(u,p)){blockedSite(u,'건설소를 펼칠 평지와 빈 공간이 필요합니다.');return false;}
    if(u.team===TEAM.PLAYER)g.OUFieldAudio?.radio("mcv","deploy");
    stop(u);const x=(p.tx+BUILD.hq.tw/2)*TILE,y=(p.ty+BUILD.hq.th/2)*TILE;
    u.order={type:'move',x,y};u._mcvPending={...p,x,y,order:u.order};setPathTo(u,x,y);return true;
   }
   function requestRepack(b,x,y){
    if(!b?.alive||b.kind!=='hq'||!operational(b)||b._mcvPhase)return false;
-   if(!state.mcvRedeploy){tell(b,'게임 시작 옵션에서 MCV 재배치를 켜야 합니다.');return false;}
+   if(!state.mcvRedeploy){
+    if(b.team===TEAM.PLAYER)toast('게임 시작 옵션에서 MCV 재배치를 켜야 합니다.');
+    return false;
+   }
    if(b.team===TEAM.PLAYER)g.OUFieldAudio?.radio('mcv','move');
    g.OUFieldAudio?.at('deploy',b);
    b._mcvPhase='pack';b._mcvT0=state.t;b._mcvDestination={x,y};b.repairOn=false;recomputePower();return true;
@@ -43,7 +49,7 @@
     const arrived=Math.hypot(u.x-p.x,u.y-p.y)<5;
     if(u.order!==p.order&&(!arrived||!['idle','guard'].includes(u.order?.type))){u._mcvPending=null;continue;}
     if(!arrived)continue;
-    if(!valid(u,p)){u._mcvPending=null;stop(u);tell(u,'전개 공간이 막혔습니다.');continue;}
+    if(!valid(u,p)){u._mcvPending=null;stop(u);blockedSite(u,'전개 공간이 막혔습니다.');continue;}
     stop(u);p.order=u.order;
     u.bodyYaw=g.OUTankMotion.toward(g.OUTankMotion.readPose(u).bodyYaw,M.heading,M.deployTurnRate,dt);
     u.bodyDir=u.dir=c.worldVecToDir8(Math.cos(u.bodyYaw),Math.sin(u.bodyYaw));
