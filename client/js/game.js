@@ -417,11 +417,11 @@ function getBaseBuildTime(kind){
   // === Unit specs (split to ./js/units.js) ===
   // If ./js/units.js is loaded, it provides window.G.Units.UNIT.
   const DEFAULT_UNIT = {
-    infantry: { r:17, hp:125, speed:230, range:330, dmg:15, rof:0.55, vision:420, hitscan:true,  cls:"inf" },
-    engineer: { r:17, hp:100, speed:272, range:0,   dmg:0,  rof:0,    vision:420, cls:"inf" },
-    sniper:   { r:17, hp:125, speed:205, range:1200, dmg:125, rof:2.20, vision:1200, hitscan:true,  cls:"inf", cloak:false },
+    infantry: { r:17, hp:125, speed:180, range:330, dmg:15, rof:0.55, vision:420, hitscan:true,  cls:"inf" },
+    engineer: { r:17, hp:100, speed:180, range:0,   dmg:0,  rof:0,    vision:420, cls:"inf" },
+    sniper:   { r:17, hp:125, speed:153, range:1200, dmg:125, rof:2.20, vision:1200, hitscan:true,  cls:"inf", cloak:false },
     tank:     { r:25, hp:400, speed:320, range:360, dmg:34, rof:0.90, vision:  680, hitscan:false, cls:"veh" },
-    ifv:      { r:24, hp:200, speed:480, range:360, dmg:25, rof:0.85, vision: 520, hitscan:false, cls:"veh", transport:1 },
+    ifv:      { r:24, hp:200, speed:528, range:360, dmg:25, rof:0.85, vision: 520, hitscan:false, cls:"veh", transport:1 },
     harvester:{ r:28, hp:1000, speed:250, range:0,   dmg:0,  rof:0,    vision: 520, carryMax:1000, cls:"veh" }
   };
 
@@ -950,6 +950,7 @@ function getPowerFactor(team){
   }
 
 function boardUnitIntoIFV(unit, ifv){ return __ou_commands && __ou_commands.boardUnitIntoIFV ? __ou_commands.boardUnitIntoIFV(unit, ifv) : false; }
+function updateIFVBoarding(u,dt,followPath){ return __ou_commands?.updateIFVBoarding(u,dt,followPath); }
 function tryBoardIFV(ifv){ return __ou_commands && __ou_commands.tryBoardIFV ? __ou_commands.tryBoardIFV(ifv) : false; }
 function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ? __ou_commands.tryUnloadIFV(ifv) : false; }
 
@@ -1020,6 +1021,11 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
     if (__ou_sim && __ou_sim.recordLoss) __ou_sim.recordLoss(ent.team);
     grantVeteranExp(killer, COST[ent.kind] || 0, state.t, ent.team);
 
+    // Destruction is authoritative here: transport/deployment/sale removal makes no marks.
+    if(targetCls==='veh'){
+      window.FX?.addVehicleExplosion(ent);
+      if(!fogEnabled||visible[TEAM.PLAYER]?.[idx(tileOfX(ent.x),tileOfY(ent.y))])window.OUGroundMarks?.destroyed(ent,state.t,false,TILE);
+    }
     // Unit death
     // Prefer the shared sprite pass for infantry corpses when available.
     try{
@@ -1054,6 +1060,7 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
     if (__ou_sim && __ou_sim.recordKill) __ou_sim.recordKill(cause.srcTeam, { targetKind: b.kind, targetCls: null, sniperKill: false });
     if (__ou_sim && __ou_sim.recordLoss) __ou_sim.recordLoss(b.team);
 
+    if(!fogEnabled||visible[TEAM.PLAYER]?.[idx(tileOfX(b.x),tileOfY(b.y))])window.OUGroundMarks?.destroyed(b,state.t,true,TILE);
     // Destroyed buildings are removed under an immediate explosion, without collapse ghosts.
     if(b.kind==='factory')b._factoryDispatch=null;
 
@@ -1287,9 +1294,9 @@ const __ou_sim = (window.OUSim && typeof window.OUSim.create==="function")
       spawnTrailPuff: (window.FX && window.FX.spawnTrailPuff) || (()=>{}),
       spawnDmgSmokePuff: (window.FX && window.FX.spawnDmgSmokePuff) || (()=>{}),
       applyDamage,
-      crushInfantry,
       captureBuilding,
       boardUnitIntoIFV,
+      updateIFVBoarding,
       // turret/bullet deps (FX module)
       updateExplosions: (window.FX && window.FX.updateExplosions) || (()=>{}),
       updateDebris: (window.FX && window.FX.updateDebris) || (()=>{})
@@ -1751,7 +1758,7 @@ function getChasePointForAttack(u, t){
   const __ou_commands = (window.OUCommands && typeof window.OUCommands.create === "function")
     ? window.OUCommands.create({
         state, getEntityById, TEAM, BUILD, UNIT, setPathTo, pushOrderFx, showUnitPathFx,
-        canEnterTile, reserveTile, findNearestFreePoint, tileToWorldCenter, tileToWorldSubslot,
+        canEnterTile, reserveTile, clearReservation, findNearestFreePoint, tileToWorldCenter, tileToWorldSubslot,
         inMap, snapWorldToTileCenter, buildFormationOffsets, shouldIgnoreCmd, stampCmd,
         TILE, getClosestPointOnBuilding, getChasePointForAttack, tileOfX, tileOfY, toast, L, INF_SLOT_MAX, clamp,
         dist2, updateSelectionUI
@@ -1765,24 +1772,6 @@ function getChasePointForAttack(u, t){
   function issueEngineerRepair(targetId){ if (__ou_commands) return __ou_commands.issueEngineerRepair(targetId); }
   function issueHarvest(tx,ty){ if (__ou_commands) return __ou_commands.issueHarvest(tx,ty); }
   function issueIFVRepair(targetId){ if (__ou_commands) return __ou_commands.issueIFVRepair(targetId); }
-function crushInfantry(mover){
-  // 차량(탱크/굴착기)이 적 보병과 겹치면 즉사. IFV는 제외.
-  if (mover.kind!=="tank" && mover.kind!=="harvester") return;
-  const enemyTeam = mover.team===TEAM.PLAYER ? TEAM.ENEMY : TEAM.PLAYER;
-  const mtx = tileOfX(mover.x), mty = tileOfY(mover.y);
-  for (const u of units){
-    if (!u.alive || u.team!==enemyTeam || u.inTransport || u.hidden) continue;
-    const cls = (UNIT[u.kind] && UNIT[u.kind].cls) ? UNIT[u.kind].cls : "";
-    if (cls!=="inf") continue;
-    const utx = tileOfX(u.x), uty = tileOfY(u.y);
-    const sameTile = (utx === mtx && uty === mty);
-    if (sameTile || dist2(mover.x,mover.y,u.x,u.y) <= (mover.r + u.r)*(mover.r + u.r)*1.45){
-      u.alive=false;
-      state.selection.delete(u.id);
-    }
-  }
-}
-
   function issueForceMoveAll(x,y){ if (__ou_commands) return __ou_commands.issueForceMoveAll(x,y); }
 
 const __ou_service=window.OUService.create({state,units,buildings,TEAM,COST,TILE,getEntityById,
@@ -2147,26 +2136,9 @@ const __ou_mcv=window.OUMCV.create({state,units,buildings,TEAM,BUILD,UNIT,COST,T
 
 
 
-// IFV boarding: if infantry/engineer/sniper are selected and you click a friendly IFV,
-// issue a move+board order and DO NOT change selection to the IFV.
-if (picked && picked.alive && picked.team===TEAM.PLAYER && picked.kind==="ifv" && state.selection.size>0){
-  let any=false;
-  for (const id of state.selection){
-    const u=getEntityById(id);
-    if (!u || !u.alive || u.team!==TEAM.PLAYER) continue;
-    if (u.kind!=="infantry" && u.kind!=="engineer" && u.kind!=="sniper") continue;
-    if (u.inTransport) continue;
-    u.wantsBoard = picked.id;
-    u.order = { type:"move", x:picked.x, y:picked.y, tx:null, ty:null };
-    setPathTo(u, picked.x, picked.y);
-    showUnitPathFx(u, picked.x, picked.y, "rgba(255,255,255,0.85)");
-    u.repathCd=0.20;
-    any=true;
-  }
-  if (any){
-    state.drag.on=false;
-    return;
-  }
+// A single boarding order reserves the one seat and approaches a free side.
+if(picked?.kind==='ifv'&&tryBoardIFV(picked)){
+  state.drag.on=false;return;
 }
 
 // Engineer quick-repair: if an engineer is selected and you click a damaged friendly building, enter/repair it (do not change selection).
@@ -2784,6 +2756,7 @@ function draw(now){
   }
 
   function clearWorld(){
+    window.OUGroundMarks?.reset();
     __ou_hqWork.reset();
     units.length=0; buildings.length=0; bullets.length=0; traces.length=0; missileTrailFades.length=0;
     explosions.length=0; debris.length=0; debrisTrail.length=0; exp1Fxs.length=0;
@@ -3232,6 +3205,8 @@ function sanityCheck(){
           console.warn("[ou_sim] missing: sim.js not loaded");
         }
       }
+
+      window.OUGroundMarks?.update(units,state.t,(x,y)=>!fogEnabled||!!visible[TEAM.PLAYER]?.[idx(tileOfX(x),tileOfY(y))]);
 
       // Swap-and-pop: O(1) per removal instead of splice O(n) - 유닛 수백 마리 시 GC 부담 완화
       let w = 0;

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {applyEngineerClip,engineerClip,MOTION} from './engineer_motion.js?v=21';
+import {applyEngineerClip,engineerClip,MOTION} from './engineer_motion.js?v=22';
 // Render-only human rig. Y-up, Z-forward; world height and gait in one contract.
 export const ENGINEER_ART=Object.freeze({scale:20,renderSpan:8,modelScale:1.34,thigh:.61,shin:.57,stride:2.5});
 export function createEngineer(){return createHumanRig();}

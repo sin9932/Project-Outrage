@@ -99,7 +99,8 @@
     }
     const spawnTrailPuff = r.spawnTrailPuff;
     const spawnDmgSmokePuff = r.spawnDmgSmokePuff;
-    const crushInfantry = r.crushInfantry;
+    const crushIndex = global.OUCrushIndex.create({units,UNIT,TEAM,TILE,state,tileOfX,tileOfY,dist2});
+    const crushInfantry = crushIndex.crush;
     const captureBuilding = r.captureBuilding;
     const buildOcc = r.buildOcc;
     const tileToWorldSubslot = r.tileToWorldSubslot;
@@ -909,7 +910,11 @@
       const grid = new Map();
       const key = (cx,cy)=> (cx<<16) ^ cy;
 
-      const iters = n > 50 ? 3 : 5;
+      // Stock infantry never enter the push grid; vehicle pushes are discarded.
+      // Their positions cannot change between solver iterations. Keep stale-target
+      // cleanup and the final attack anchor, but do this invariant pass only once.
+      const stockOnly=alive.every(u=>{const c=clsOf(u);return c==='inf'||c==='veh';});
+      const iters = stockOnly ? 1 : n > 50 ? 3 : 5;
       // 부드러운 스티어링: pushK/ maxPush 낮추면 떨림·벽 뚫림 완화
       const basePushK = 0.52;
       const baseMaxPush = 11.0;
@@ -957,6 +962,7 @@
 
                 const au = isAnchored(u);
                 const av = isAnchored(v);
+                if(stockOnly)continue;
 
                 const hu = isImmovableInCombat(u);
                 const hv = isImmovableInCombat(v);
@@ -1753,25 +1759,51 @@
     }
 
   const MAX_ASTAR_EXPAND = 900;
+  // Searches are synchronous; occupancy cannot change during one search.
+  // Reuse storage only across completed searches, and reset every memo each time.
+  let occPathWorkspace=null;
   function aStarPathOcc(u, sx, sy, gx, gy){
       if (!inMap(sx,sy) || !inMap(gx,gy)) return null;
       const W=MAP_W, H=MAP_H, N=W*H;
       const s=sy*W+sx, g=gy*W+gx;
       if (s===g) return [{tx:sx, ty:sy}];
 
-      const open = new Int32Array(N);
-      const inOpen = new Uint8Array(N);
-      const closed = new Uint8Array(N);
-      const came = new Int32Array(N);
-      const gScore = new Float32Array(N);
-      const fScore = new Float32Array(N);
-      for (let i=0;i<N;i++){ came[i]=-1; gScore[i]=1e9; fScore[i]=1e9; }
+      if(!occPathWorkspace||occPathWorkspace.size!==N){
+        occPathWorkspace={size:N,open:new Int32Array(N),inOpen:new Uint8Array(N),
+          closed:new Uint8Array(N),came:new Int32Array(N),gScore:new Float32Array(N),
+          fScore:new Float32Array(N),enter:new Uint8Array(N),heap:new Int32Array(N),
+          heapAt:new Int32Array(N),openAt:new Int32Array(N)};
+      }
+      const {open,inOpen,closed,came,gScore,fScore,enter,heap,heapAt,openAt}=occPathWorkspace;
+      inOpen.fill(0);closed.fill(0);enter.fill(0);
+      came.fill(-1);gScore.fill(1e9);fScore.fill(1e9);
 
       function h(x,y,tx,ty){const dx=Math.abs(x-tx),dy=Math.abs(y-ty);return Math.max(dx,dy)+.42*Math.min(dx,dy);}
 
-      open[0]=s; inOpen[s]=1;
-      gScore[s]=0; fScore[s]=h(sx,sy,gx,gy);
-      let openN=1;
+      let openN=0,heapN=0;
+      // Preserve the old scan's exact tie order: equal scores choose the
+      // smallest current open-array slot, including its swap-on-removal rule.
+      const less=(a,b)=>fScore[a]<fScore[b]||(fScore[a]===fScore[b]&&openAt[a]<openAt[b]);
+      function rise(n){
+        let i=heapAt[n];
+        while(i>0){const p=(i-1)>>1,m=heap[p];if(!less(n,m))break;heap[i]=m;heapAt[m]=i;i=p;}
+        heap[i]=n;heapAt[n]=i;
+      }
+      function sink(n){
+        let i=heapAt[n];
+        while(i*2+1<heapN){let c=i*2+1;if(c+1<heapN&&less(heap[c+1],heap[c]))c++;
+          if(!less(heap[c],n))break;heap[i]=heap[c];heapAt[heap[i]]=i;i=c;}
+        heap[i]=n;heapAt[n]=i;
+      }
+      function push(n){openAt[n]=openN;open[openN++]=n;inOpen[n]=1;heapAt[n]=heapN;heap[heapN++]=n;rise(n);}
+      function pop(){
+        const best=heap[0],slot=openAt[best],tail=heap[--heapN];
+        if(heapN){heap[0]=tail;heapAt[tail]=0;sink(tail);}
+        const moved=open[--openN];open[slot]=moved;inOpen[best]=0;
+        if(slot<openN){openAt[moved]=slot;rise(moved);}
+        return best;
+      }
+      gScore[s]=0;fScore[s]=h(sx,sy,gx,gy);push(s);
       let expanded = 0;
 
       const dirs = [
@@ -1782,15 +1814,7 @@
       while (openN>0){
         if (expanded >= MAX_ASTAR_EXPAND) return null;
         expanded++;
-        let bestI=0, best=open[0], bestF=fScore[best];
-        for (let i=1;i<openN;i++){
-          const n=open[i];
-          const f=fScore[n];
-          if (f<bestF){ bestF=f; best=n; bestI=i; }
-        }
-        openN--;
-        open[bestI]=open[openN];
-        inOpen[best]=0;
+        const best=pop();
 
         const cx=best%W, cy=(best/W)|0;
         if (best===g) break;
@@ -1806,8 +1830,10 @@
           if (closed[ni]) continue;
           if (!isWalkableTile(nx,ny,u)) continue;
           if (!(nx===sx && ny===sy) && !(nx===gx && ny===gy)){
-            if (!canEnterTile(u, nx, ny)) continue;
-            if (isReservedByOther(u, nx, ny)) continue;
+            // canEnterTile already includes reservations. A memo is private to
+            // this unit/search; the next search sees all occupancy changes.
+            if(!enter[ni])enter[ni]=canEnterTile(u,nx,ny)?2:1;
+            if(enter[ni]===1)continue;
           }
           const cost=dirs[di][2];
           const tent=gScore[best]+cost;
@@ -1816,9 +1842,11 @@
             gScore[ni]=tent;
             fScore[ni]=tent + h(nx,ny,gx,gy);
             if (!inOpen[ni]){
-              open[openN++]=ni;
-              inOpen[ni]=1;
+              push(ni);
               if (openN>=N-4) break;
+            }else {
+              // Float32 rounding can move a revised score in either direction.
+              rise(ni);sink(ni);
             }
           }
         }
@@ -2554,7 +2582,34 @@
       }
     }
 
+    const oreCandidates=[];
+    function rebuildOreCandidates(){
+      oreCandidates.length=0;
+      for(let i=0;i<ore.length;i++)if(ore[i]>0)oreCandidates.push(i);
+    }
+    function findBestOrePatch(u,center){
+      const wx=center?.x??u.x,wy=center?.y??u.y,cx=tileOfX(wx),cy=tileOfY(wy);
+      let nearby=null,global=null,occupied=null,nearD=Infinity,globalD=Infinity,occupiedD=Infinity;
+      // Preserve row-major tie-breaking and the original three search priorities.
+      for(const ii of oreCandidates){
+        if(ore[ii]<=0)continue;
+        const tx=ii%MAP_W,ty=Math.floor(ii/MAP_W);
+        if(!isWalkableTile(tx,ty))continue;
+        const near=Math.abs(tx-cx)<=18&&Math.abs(ty-cy)<=18;
+        const p=tileToWorldCenter(tx,ty),d=dist2(wx,wy,p.x,p.y);
+        if(occVeh&&(occVeh[ii]||0)>0){
+          if(near&&d<occupiedD){occupiedD=d;occupied={tx,ty};}
+        }else{
+          if(near&&d<nearD){nearD=d;nearby={tx,ty};}
+          if(d<globalD){globalD=d;global={tx,ty};}
+        }
+      }
+      return nearby||global||occupied;
+    }
+
     function tickUnits(dt){
+        rebuildOreCandidates();
+        crushIndex.rebuild();
         if (units.length >= UNIT_GRID_MIN_UNITS && (!state._lastGridRebuild || state.t - state._lastGridRebuild > 0.1)) {
           state._lastGridRebuild = state.t;
           buildUnitSpatialGrid();
@@ -2570,6 +2625,7 @@
           const u = units[i];
           if (i>0){
             const prev = units[i-1];
+            crushIndex.update(prev);
             if (prev.alive && !prev.inTransport && prev._occOldTx!=null && prev._occOldTy!=null){
               const nTx=tileOfX(prev.x), nTy=tileOfY(prev.y);
               if (prev._occOldTx!==nTx || prev._occOldTy!==nTy){
@@ -2820,19 +2876,9 @@
           }
     
     
-    // Handle pending IFV boarding intent.
-    if (u.wantsBoard){
-      const ifv = getEntityById(u.wantsBoard);
-      if (!ifv || !ifv.alive || ifv.kind!=="ifv" || ifv.team!==u.team){ u.wantsBoard=null; }
-      else{
-        const d2 = dist2(u.x,u.y,ifv.x,ifv.y);
-        if (d2 <= 120*120){
-          if (!ifv.passengerId) boardUnitIntoIFV(u, ifv);
-          else u.wantsBoard=null;
-        }
-      }
-    }
-    
+    // Boarding owns movement until completed or superseded by another command.
+    if(r.updateIFVBoarding(u,dt,followPath))continue;
+
     // Units inside transports do not move/act.
           if (u.inTransport){
             const carrier = getEntityById(u.inTransport);
@@ -3143,67 +3189,6 @@
                 u.path = null; u.pathI = 0;
               }
             }
-            const findBestOrePatch = (center) => {
-              // Auto-find ore/gem patch (ore와 gem 모두 ore[] 배열에 저장됨)
-              // 나무/건물 등으로 막힌 타일 제외 (isWalkableTile)
-              // 다른 하베스터가 선점한 타일 우선 제외 (occVeh) - 여러 하베스터가 1 제련소 공유 시 분산
-              // center: optional {x,y} for search origin (e.g. refinery when harvester at dock)
-              const wx = (center && center.x != null) ? center.x : u.x;
-              const wy = (center && center.y != null) ? center.y : u.y;
-              let best=null, bestD=Infinity;
-              const cx=tileOfX(wx), cy=tileOfY(wy);
-              const skipOccupied = (ii) => (occVeh && (occVeh[ii]||0) > 0);
-
-              // 1) Nearby scan (cheap) - 비어있는 ore 우선
-              const R=18;
-              for (let dy=-R; dy<=R; dy++){
-                for (let dx=-R; dx<=R; dx++){
-                  const tx=cx+dx, ty=cy+dy;
-                  if (!inMap(tx,ty)) continue;
-                  if (!isWalkableTile(tx,ty)) continue;
-                  const ii=idx(tx,ty);
-                  if (ore[ii]<=0) continue;
-                  if (skipOccupied(ii)) continue; // 다른 하베스터가 채굴 중인 타일 제외
-                  const pTile=tileToWorldCenter(tx,ty);
-                  const px=pTile.x, py=pTile.y;
-                  const d=dist2(wx,wy,px,py);
-                  if (d<bestD){ bestD=d; best={tx,ty}; }
-                }
-              }
-
-              // 2) Global fallback - 비어있는 ore
-              if (!best){
-                for (let ty=0; ty<MAP_H; ty++){
-                  for (let tx=0; tx<MAP_W; tx++){
-                    if (!isWalkableTile(tx,ty)) continue;
-                    const ii=idx(tx,ty);
-                    if (ore[ii]<=0) continue;
-                    if (skipOccupied(ii)) continue;
-                    const pTile=tileToWorldCenter(tx,ty);
-                    const px=pTile.x, py=pTile.y;
-                    const d=dist2(wx,wy,px,py);
-                    if (d<bestD){ bestD=d; best={tx,ty}; }
-                  }
-                }
-              }
-              // 3) Fallback: occupied ore도 허용 (다른 하베스터가 곧 비울 수 있음)
-              if (!best){
-                for (let dy=-R; dy<=R; dy++){
-                  for (let dx=-R; dx<=R; dx++){
-                    const tx=cx+dx, ty=cy+dy;
-                    if (!inMap(tx,ty)) continue;
-                    if (!isWalkableTile(tx,ty)) continue;
-                    const ii=idx(tx,ty);
-                    if (ore[ii]<=0) continue;
-                    const pTile=tileToWorldCenter(tx,ty);
-                    const px=pTile.x, py=pTile.y;
-                    const d=dist2(wx,wy,px,py);
-                    if (d<bestD){ bestD=d; best={tx,ty}; }
-                  }
-                }
-              }
-              return best;
-            };
             // Harvester orders: move, harvest, return (deposit)
             if (u.order.type==="move"){
               followPath(u,dt);
@@ -3251,16 +3236,16 @@
                 } else {
                   // After deposit: immediately resume auto-harvest; retry a few times before idle.
                   // Refinery-on-ore: harvester at dock may not see ore (blocked by building); try multiple origins.
-                  let best = findBestOrePatch();
+                  let best = findBestOrePatch(u);
                   if (!best && ref){
-                    best = findBestOrePatch({x:ref.x, y:ref.y});
+                    best = findBestOrePatch(u,{x:ref.x, y:ref.y});
                     if (!best){
                       const pad = TILE * 1.5;
                       const origins = [
                         {x: ref.x + pad, y: ref.y}, {x: ref.x - pad, y: ref.y},
                         {x: ref.x, y: ref.y + pad}, {x: ref.x, y: ref.y - pad}
                       ];
-                      for (const o of origins){ best = findBestOrePatch(o); if (best) break; }
+                      for (const o of origins){ best = findBestOrePatch(u,o); if (best) break; }
                     }
                   }
                   if (best){
@@ -3326,7 +3311,7 @@
                 }
               }
               // ore 찾아서 채굴 (정제소 있으면 계속 재시도, 절대 포기 안 함)
-              const best = findBestOrePatch();
+              const best = findBestOrePatch(u);
               if (best){
                 u.order={type:"harvest", x:u.x,y:u.y, tx:best.tx, ty:best.ty};
                 setPathTo(u, (best.tx+0.5)*TILE, (best.ty+0.5)*TILE);
@@ -3388,7 +3373,7 @@
                   u.order.tx = cx; u.order.ty = cy;
                   u._harvestNoOreTicks = 0;
                 } else {
-                  const best = findBestOrePatch();
+                  const best = findBestOrePatch(u);
                   if (best){
                     u.order.tx=best.tx; u.order.ty=best.ty;
                     if (setPathTo(u, (best.tx+0.5)*TILE, (best.ty+0.5)*TILE)) u._harvestNoOreTicks = 0;
@@ -3413,7 +3398,7 @@
                     continue;
                   }
                   // No nearby ore: try global findBestOrePatch before giving up.
-                  const best = findBestOrePatch();
+                  const best = findBestOrePatch(u);
                   if (best){
                     u.order.tx=best.tx; u.order.ty=best.ty;
                     setPathTo(u, (best.tx+0.5)*TILE, (best.ty+0.5)*TILE);
@@ -3433,7 +3418,7 @@
                     u._needsRef = true;
                     if (hasAnyRefinery(u.team)) {
                       u.order.type="harvest";
-                      const best = findBestOrePatch();
+                      const best = findBestOrePatch(u);
                       if (best){ setPathTo(u, (best.tx+0.5)*TILE, (best.ty+0.5)*TILE); u.repathCd=0.25; }
                     } else u.order.type="idle";
                   }
@@ -3444,7 +3429,9 @@
                 continue;
               }
     
-              // Travel to ore
+              // Harvest eligibility uses actual displacement, including the arrival tick.
+              const harvestStartX=u.x,harvestStartY=u.y;
+              u.harvestUntil=0;
               followPath(u,dt);
               crushInfantry(u);
               tx=u.order.tx; ty=u.order.ty;
@@ -3453,7 +3440,7 @@
     
               if (dist2(u.x,u.y,px,py) < (TILE*0.75)*(TILE*0.75)){
                 // Mine ONLY when standing still on the ore tile (no mining while moving).
-                if (u.path && u.pathI < u.path.length-1) { continue; }
+                if (!globalThis.OUHarvester.canHarvest(u,harvestStartX,harvestStartY)) { continue; }
     
                 const ii=idx(tx,ty);
                 const take=Math.min(globalThis.OUHarvester.harvestRate*dt, ore[ii], (u.carryMax-u.carry)/((isGem&&isGem[ii])?2:1));
@@ -3493,13 +3480,13 @@
                       u._needsRef = true;
                       if (hasAnyRefinery(u.team)) {
                         u.order.type="harvest";
-                        const best = findBestOrePatch();
+                        const best = findBestOrePatch(u);
                         if (best){ setPathTo(u, (best.tx+0.5)*TILE, (best.ty+0.5)*TILE); u.repathCd=0.25; }
                       } else u.order.type="idle";
                     }
                   } else {
                     // No carry: try global findBestOrePatch before giving up to idle.
-                    const best = findBestOrePatch();
+                    const best = findBestOrePatch(u);
                     if (best){
                       u.order.tx=best.tx; u.order.ty=best.ty;
                       setPathTo(u, (best.tx+0.5)*TILE, (best.ty+0.5)*TILE);

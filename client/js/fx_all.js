@@ -664,17 +664,17 @@ function drawBlood(ctx, w2s, cam){
 
 // ===== Building Destruction Explosion FX =====
   // Sustained warm fireball followed by smoke, with bounded particle cost.
-  function addBuildingExplosion(b){
+  function addDestructionExplosion(b){
     if (!b) return;
     const w = (b.w||0), h = (b.h||0);
     let size = Math.sqrt((w*w+h*h)) / (TILE*1.25);
-    size = clamp(size, 1.4, 3.6) * (b.physical ? .65 : 1);
+    size = b.vehicle ? clamp(size,.55,1.15) : clamp(size, 1.4, 3.6) * (b.physical ? .65 : 1);
     const ex = {
       x: b.x, y: b.y,
       t: 0,
       ttl: 1.15,
-      coverWidth:Math.max(TILE*2,(w+h)*.72),
-      coverHeight:Math.max(TILE*2.5,(w+h)*.58),
+      coverWidth:Math.max(TILE*(b.vehicle?1:2),(w+h)*.72),
+      coverHeight:Math.max(TILE*(b.vehicle?1.2:2.5),(w+h)*.58),
       size,
       parts: []
     };
@@ -717,6 +717,13 @@ function drawBlood(ctx, w2s, cam){
     explosions.push(ex);
   }
 
+  function addBuildingExplosion(b){addDestructionExplosion(b);}
+  function addVehicleExplosion(u){
+    const radius=u.r||24;
+    addDestructionExplosion({x:u.x,y:u.y,w:radius*2,h:radius*2,physical:true,vehicle:true});
+    addDebris(u.x,u.y,{minN:3,maxN:6,size:.65});
+    for(let i=0;i<3;i++)spawnSmokePuff(u.x,u.y,.7);
+  }
   function addDebris(cx, cy, opts={}){
     const T = opts.tile ?? TILE;
     const minN = opts.minN ?? 4;
@@ -1216,7 +1223,7 @@ ctx.fill();
 
     addBloodBurst, updateBlood, drawBlood,
 
-    addBuildingExplosion, updateExplosions, drawExplosions,
+    addBuildingExplosion, addVehicleExplosion, updateExplosions, drawExplosions,
     addDebris, updateDebris, spawnExp1FxAt,
 
     tickCombatFx,

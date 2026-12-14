@@ -3,6 +3,7 @@
 (function(g){
  const H={modelUrl:'../asset/model/harvester/harvester.glb',scale:20,modelScale:1.22,renderSpan:14,wheelRadius:.427,
   turnRate:2.6,unloadSeconds:1,harvestRate:125,dockSpeed:140,departureDelay:.5,intake:{forward:2.80,height:.63},discharge:{forward:-2.43,height:1.40}};
+ H.canHarvest=(u,startX=u.x,startY=u.y)=>u.order?.type==='harvest'&&!u.harvesterDock&&!u.turningToPath&&!(u.path&&u.pathI<u.path.length)&&!u.flowGoal&&Math.hypot(u.vx||0,u.vy||0)<.01&&Math.hypot(u.x-startX,u.y-startY)<.001;
  H.ore=Object.freeze({base:48,step:48,max:240,value:120,gemBase:48,gemStep:48,gemMax:240,gemValue:240});
  // Atlas cells 0..4 are gems; 5..9 are ore, sparse to full.
  H.oreGid=(amount,gem)=>amount>0?225+(gem?0:5)+Math.min(4,Math.max(0,Math.ceil(amount/(gem?H.ore.gemMax:H.ore.max)*5)-1)):0;

@@ -10,6 +10,7 @@
       BUILD,
       UNIT,
       setPathTo,
+      clearReservation,
       pushOrderFx,
       showUnitPathFx,
       canEnterTile,
@@ -35,61 +36,96 @@
       updateSelectionUI
     } = ctx;
 
-    function boardUnitIntoIFV(unit, ifv){
-      if (!unit || !ifv) return false;
-      if (!unit.alive || !ifv.alive) return false;
-      if (ifv.kind!=="ifv" || ifv.team!==unit.team) return false;
-      if (ifv.passengerId) return false;
-      if (unit.inTransport) return false;
-      if (unit.kind!=="infantry" && unit.kind!=="engineer" && unit.kind!=="sniper") return false;
-
-      ifv.passengerId = unit.id;
-      ifv.passKind = unit.kind;
-      if (unit.kind==="sniper"){
-        const sr = (UNIT.sniper && UNIT.sniper.range) || 1200;
-        ifv.dmg = 125; ifv.range = sr; ifv.rof = 2.20/2.0; ifv.hitscan = true;
-      } else if (unit.kind==="infantry"){
-        ifv.dmg = (UNIT.infantry && UNIT.infantry.dmg) || 12; ifv.range = 620; ifv.rof = 0.55/2.0; ifv.hitscan = true;
-      } else if (unit.kind==="engineer"){
-        ifv.dmg = 0; ifv.range = 0; ifv.hitscan = true;
+    const boardable=u=>u?.alive&&!u.inTransport&&['infantry','engineer','sniper'].includes(u.kind);
+    const boardingRange=TILE*1.5;
+    function stopRoute(u){
+      u.path=null;u.pathI=0;u.flowGoal=null;u.navGoal=null;u.vx=u.vy=0;
+      u.turningToPath=false;u._trafficGoal=null;clearReservation(u);
+    }
+    function pruneBoardingQueue(ifv){
+      ifv.boardingQueue=(ifv.boardingQueue||[]).filter(id=>{
+        const q=getEntityById(id);return boardable(q)&&q.wantsBoard===ifv.id&&q.order?.type==='board';
+      });
+      ifv.boardingUnitId=ifv.boardingQueue[0]??null;
+    }
+    function cancelBoarding(u){
+      const carrier=getEntityById(u.wantsBoard);u.wantsBoard=null;
+      if(carrier)pruneBoardingQueue(carrier);
+      if(u.order?.type==='board'){u.order={type:'idle',x:u.x,y:u.y};stopRoute(u);}
+    }
+    function boardUnitIntoIFV(unit,ifv){
+      if(!boardable(unit)||!ifv?.alive||ifv.kind!=='ifv'||ifv.team!==unit.team||ifv.passengerId)return false;
+      cancelBoarding(unit);stopRoute(unit);ifv.passengerId=unit.id;ifv.passKind=unit.kind;
+      if(unit.kind==='sniper'){ifv.dmg=125;ifv.range=UNIT.sniper?.range||1200;ifv.rof=1.1;ifv.hitscan=true;}
+      else if(unit.kind==='infantry'){ifv.dmg=UNIT.infantry?.dmg||12;ifv.range=620;ifv.rof=.275;ifv.hitscan=true;}
+      else {ifv.dmg=0;ifv.range=0;ifv.hitscan=true;}
+      unit.inTransport=ifv.id;unit.hidden=true;unit.selectable=false;
+      unit.x=ifv.x;unit.y=ifv.y;unit.order={type:'idle'};unit.target=null;unit.fireHoldT=0;
+      if(state.selection.delete(unit.id)){
+        if(!state.selection.size)state.selection.add(ifv.id);
+        updateSelectionUI?.();
       }
-      unit.inTransport = ifv.id;
-      unit.hidden = true;
-      unit.selectable = false;
-      unit.wantsBoard = null;
       return true;
     }
-
+    function routeToBoardingSide(u,ifv){
+      const tx=tileOfX(ifv.x),ty=tileOfY(ifv.y),points=[];
+      for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){
+        const x=tx+dx,y=ty+dy;if(!canEnterTile(u,x,y))continue;
+        const p=tileToWorldCenter(x,y);points.push({...p,score:dist2(u.x,u.y,p.x,p.y)});
+      }
+      points.sort((a,b)=>a.score-b.score);
+      for(const p of points)if(setPathTo(u,p.x,p.y)){u._boardGoalX=ifv.x;u._boardGoalY=ifv.y;return true;}
+      return false;
+    }
     function tryBoardIFV(ifv){
-      if (!ifv || !ifv.alive || ifv.kind!=="ifv" || ifv.team!==TEAM.PLAYER) return false;
-      if (ifv.passengerId) { toast(L ? L("toast.alreadyBoarded") : "이미 탑승중"); return true; }
-
-      let cand=null;
-      for (const id of state.selection){
-        const u=getEntityById(id);
-        if (!u || !u.alive || u.team!==TEAM.PLAYER) continue;
-        if (u.kind!=="infantry" && u.kind!=="engineer" && u.kind!=="sniper") continue;
-        const d2 = dist2(u.x,u.y,ifv.x,ifv.y);
-        if (d2<=65*65){ cand=u; break; }
+      if(!ifv?.alive||ifv.kind!=='ifv'||ifv.team!==TEAM.PLAYER)return false;
+      const candidates=[...state.selection].map(getEntityById).filter(u=>boardable(u)&&u.team===ifv.team);
+      if(!candidates.length)return false;
+      pruneBoardingQueue(ifv);
+      candidates.sort((a,b)=>dist2(a.x,a.y,ifv.x,ifv.y)-dist2(b.x,b.y,ifv.x,ifv.y)||a.id-b.id);
+      if(!ifv.boardingQueue.length){
+        const first=candidates[0],dx=first.x-ifv.x,dy=first.y-ifv.y;
+        ifv._queueDX=Math.abs(dx)>=Math.abs(dy)?(dx>=0?1:-1):0;
+        ifv._queueDY=ifv._queueDX?0:(dy>=0?1:-1);
       }
-      if (!cand){ toast(L ? L("toast.noInfNear") : "탑승할 보병이 근처에 없음"); return true; }
-
-      ifv.passengerId = cand.id;
-      ifv.passKind = cand.kind;
-      if (cand.kind==="sniper"){
-        const sr = (UNIT.sniper && UNIT.sniper.range) || 1200;
-        ifv.dmg = 125; ifv.range = sr; ifv.rof = 2.20/2.0; ifv.hitscan = true;
-      } else if (cand.kind==="infantry"){
-        ifv.dmg = (UNIT.infantry && UNIT.infantry.dmg) || 12; ifv.range = 620; ifv.rof = 0.55/2.0; ifv.hitscan = true;
-      } else if (cand.kind==="engineer"){
-        ifv.dmg = 0; ifv.range = 0; ifv.hitscan = true;
+      for(const u of candidates){
+        if(ifv.boardingQueue.includes(u.id))continue;
+        cancelBoarding(u);stopRoute(u);u.wantsBoard=ifv.id;ifv.boardingQueue.push(u.id);
+        u.guard=null;u.guardFrom=false;u.restX=u.restY=null;u.target=null;u.fireDir=null;u.fireHoldT=0;u.holdPos=false;
+        u.order={type:'board',targetId:ifv.id,manual:true,allowAuto:false,x:ifv.x,y:ifv.y};
+        u._boardRepathAt=0;u._queueIndex=-1;
+        pushOrderFx(u.id,'move',ifv.x,ifv.y,ifv.id,'rgba(90,255,90,.95)');
       }
-      cand.inTransport = ifv.id;
-      cand.hidden = true;
-      cand.selectable = false;
-      state.selection.delete(cand.id);
-      if (updateSelectionUI) updateSelectionUI();
-      toast(L ? L("toast.boarded") : "탑승");
+      pruneBoardingQueue(ifv);
+      // Wait once on loading. Later commands to the carrier take precedence.
+      stopRoute(ifv);ifv.target=null;ifv.order={type:'idle',x:ifv.x,y:ifv.y};
+      return true;
+    }
+    function updateIFVBoarding(u,dt,followPath){
+      if(!u.wantsBoard)return false;
+      const ifv=getEntityById(u.wantsBoard);
+      if(u.order?.type!=='board'||!ifv?.alive||ifv.kind!=='ifv'||ifv.team!==u.team){cancelBoarding(u);return false;}
+      pruneBoardingQueue(ifv);const index=ifv.boardingQueue.indexOf(u.id);
+      if(index<0){cancelBoarding(u);return false;}
+      if(ifv.passengerId||index>0){
+        // Give each waiting unit a distinct cell, outside the loading position.
+        const slot=index+2,gx=ifv.x+(ifv._queueDX||0)*TILE*slot,gy=ifv.y+(ifv._queueDY||0)*TILE*slot;
+        if(state.t>=(u._boardRepathAt||0)&&(u._queueIndex!==index||dist2(gx,gy,u._queueX??-1e9,u._queueY??-1e9)>TILE*TILE*.16)){
+          const point=findNearestFreePoint(gx,gy,u,3);
+          if(point?.x!=null){setPathTo(u,point.x,point.y);u._queueX=gx;u._queueY=gy;u._queueIndex=index;}
+          u._boardRepathAt=state.t+.3;
+        }
+        u.target=null;u.fireHoldT=0;followPath(u,dt);return true;
+      }
+      if(u._queueIndex!==-1){u._queueIndex=-1;u._boardRepathAt=0;u._boardGoalX=null;stopRoute(u);}
+      const nearby=()=>dist2(u.x,u.y,ifv.x,ifv.y)<=boardingRange*boardingRange;
+      if(nearby()){boardUnitIntoIFV(u,ifv);return true;}
+      const moved=dist2(ifv.x,ifv.y,u._boardGoalX??-1e9,u._boardGoalY??-1e9)>TILE*TILE*.16;
+      if(state.t>=(u._boardRepathAt||0)&&(moved||!u.path||u.pathI>=u.path.length||(u.blockT||0)>.2)){
+        routeToBoardingSide(u,ifv);u._boardRepathAt=state.t+.3;
+      }
+      u.target=null;u.fireHoldT=0;followPath(u,dt);
+      if(nearby())boardUnitIntoIFV(u,ifv);
       return true;
     }
 
@@ -639,6 +675,7 @@
       issueHarvest,
       issueIFVRepair,
       issueForceMoveAll,
+      updateIFVBoarding,
       boardUnitIntoIFV,
       tryBoardIFV,
       tryUnloadIFV

@@ -1,30 +1,22 @@
 import {infantrySequences,infantryPick} from './infantry_atlas.js?v=4';
-import {infantryClip,infantryFacing,INFANTRY_GAIT} from './rifleman_motion.js?v=21';
-import {sampleEngineerMotion} from './engineer_art.js?v=21';
-import {engineerClip} from './engineer_motion.js?v=21';
-const root=new URL('../asset/prerendered/v21/',import.meta.url);
-const pages=new Map(),pending=new Map(),poses=new Map(),previous=new Map(),pins=new Set(),prefetched=new Set();
+import {drawFilteredSprite} from './sprite_resample_cache.js?v=perf10';
+import {drawSparseSprite,sparseBounds} from './sparse_sprite.js?v=1';
+import {infantryClip,infantryFacing,INFANTRY_GAIT} from './rifleman_motion.js?v=22';
+import {sampleEngineerMotion} from './engineer_art.js?v=22';
+import {engineerSpriteFrame} from './engineer_sprite_motion.js?v=rts2d3';
+import {trimSpritePages} from './prerender_page_cache.js?v=1';
+const root=new URL('../asset/prerendered/v27-rifleman/',import.meta.url);
+const pages=new Map(),pending=new Map(),poses=new Map(),previous=new Map(),pins=new Set(),prefetched=new Set(),heldPages=new Map();
 let serial=0,bytes=0,manifest=null,worker,active=0;
-const LIMIT=256*1024*1024,clamp=x=>Math.max(0,Math.min(1,x));
-export const spriteStats={ready:false,hits:0,misses:0,held:0,pages:0,bytes:0,pending:0,error:null};
+const clamp=x=>Math.max(0,Math.min(1,x));
+export const spriteStats={ready:false,hits:0,misses:0,held:0,pages:0,bytes:0,pinnedBytes:0,streamBytes:0,budget:0,evicted:0,pending:0,error:null};
+const engineerRoot=new URL('../asset/prerendered/engineer-v10/',import.meta.url);
+const loadManifest=url=>fetch(url).then(r=>{if(!r.ok)throw Error('Sprite manifest '+r.status);return r.json();});
 let infantry=null;
-async function readManifest(path){
- const response=await fetch(new URL(path,root));
- if(!response.ok)throw Error(path+' '+response.status);
- return response.json();
-}
-// Keep the prior sheets available if a host still has a partial installation.
-export const spriteReady=Promise.all([
- readManifest('manifest.json'),
- readManifest('../infantry-v4/manifest.json').then(infantrySequences).catch(error=>{
-  spriteStats.infantryError=String(error);return null;
- })
-]).then(([base,upgrade])=>{
- manifest=base.sequences;infantry=upgrade;
- if(infantry)Object.assign(manifest,infantry);
- spriteStats.infantryVersion=infantry?4:null;
- spriteStats.ready=true;
-}).catch(error=>{spriteStats.error=String(error);});
+export const spriteReady=Promise.all([loadManifest(new URL('manifest.json',root)),loadManifest(new URL('manifest.json',engineerRoot)),
+ // Without the V4 sheets, infantry keeps its previous artwork.
+ loadManifest(new URL('../infantry-v4/manifest.json',root)).then(infantrySequences).catch(error=>{spriteStats.infantryError=String(error);return null;})
+]).then(([m,e,upgrade])=>{infantry=upgrade;spriteStats.infantryVersion=infantry?4:null;manifest={...m.sequences,...e.sequences,...infantry};manifest['radar-idle']={...manifest['radar-idle'],duration:3.84};spriteStats.radar={cycleSeconds:3.84,frames:manifest['radar-idle'].count,rotation:'full circle'};spriteStats.engineer={...e.contract,run_seconds:.24,crawl_seconds:.24};spriteStats.ready=true;}).catch(e=>{spriteStats.error=String(e);});
 function pump(){
  if(!worker){worker=new Worker(new URL('./prerender_palette_worker.js?v=20',import.meta.url));worker.onmessage=({data})=>{
   const job=[...pending.values()].find(j=>j.id===data.id);if(!job)return;active--;pending.delete(job.key);
@@ -37,7 +29,8 @@ function pump(){
    job.resolve(false);
   }
   else{const image=data.image,n=image.width*image.height*4;pages.set(job.key,image);bytes+=n;
-   for(const [k,v] of pages){if(bytes<=LIMIT)break;if(pins.has(k))continue;pages.delete(k);bytes-=v.width*v.height*4;v.close();}
+   const trimmed=trimSpritePages(pages,new Set([...pins,...heldPages.keys()]),bytes,job.key);bytes=trimmed.bytes;
+   spriteStats.pinnedBytes=trimmed.pinnedBytes;spriteStats.streamBytes=trimmed.streamBytes;spriteStats.budget=trimmed.budget;spriteStats.evicted+=trimmed.evicted;
    job.resolve(true);
   }
   spriteStats.pages=pages.size;spriteStats.bytes=bytes;spriteStats.pending=pending.size;pump();
@@ -60,18 +53,20 @@ function prefetchFactory(color){
 export async function prepareSprites(colors){
  await spriteReady;if(!manifest)throw Error(spriteStats.error||'Sprite manifest missing');
  pins.clear();const jobs=new Set();
- function warm(f,color){
-  queueFrame(f,color,1,true);
+ function warm(f,color,priority=1){
+  queueFrame(f,color,priority,true);
   for(const part of ['color','shadow'])for(const piece of pieces(f[part])){
    const job=pending.get(piece.page+'|'+(part==='color'?color:''));
    if(job)jobs.add(job.promise);
   }
  }
  for(const color of new Set(colors)){
+  // Keep the compact engineer pages resident: turns and deaths must not show old poses.
+  for(const [key,seq]of Object.entries(manifest))if(key.startsWith('engineer-v10-'))for(const f of seq.frames)warm(f,color,0);
   for(const kind of ['hq','factory','power','barracks','refinery','repair','radar','turret']){
    for(const name of ['idle','build','sellTail','damaged-sellTail']){
     const seq=manifest[kind+'-'+name];if(!seq)continue;
-    for(const f of name.endsWith('sellTail')?seq.frames:[seq.frames[0]])warm(f,color);
+    for(const f of name.endsWith('sellTail')||(kind==='radar'&&name==='idle')?seq.frames:[seq.frames[0]])warm(f,color);
    }
   }
   if(infantry)for(const seq of Object.values(infantry))for(const f of seq.frames)warm(f,color);
@@ -80,21 +75,35 @@ export async function prepareSprites(colors){
 }
 export function drawSpriteSlot(ctx,slot,p){
  const {canvas,x,y,res,size}=slot;
- ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ const smoothing=ctx.imageSmoothingEnabled,quality=ctx.imageSmoothingQuality;
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  if(slot.sprite){const k=size/res;
   const rect=d=>[p.x+(d.ox-res/2)*k,p.y+(d.oy-res/2)*k,d.w*k,d.h*k];
-  const draw=d=>ctx.drawImage(d.canvas,d.x,d.y,d.w,d.h,...rect(d));
-  if(slot.base){
-   ctx.save();ctx.beginPath();ctx.rect(...rect(slot.base));for(const patch of slot.patches)ctx.rect(...rect(patch));ctx.clip('evenodd');draw(slot.base);ctx.restore();
-   for(const patch of slot.patches)draw(patch);
-  }else draw(slot);
+  const draw=d=>drawFilteredSprite(ctx,d.canvas,d.x,d.y,d.w,d.h,...rect(d));
+  if(slot.base)drawSparseSprite(ctx,slot,p.x,p.y,k);
+  else draw(slot);
  }
+ else if(slot.silhouette||slot.displayReady)drawFilteredSprite(ctx,canvas,x,y,res,res,p.x-size/2,p.y-size/2,size,size);
  else ctx.drawImage(canvas,x,y,res,res,p.x-size/2,p.y-size/2,size,size);
- ctx.restore();
+ ctx.imageSmoothingEnabled=smoothing;ctx.imageSmoothingQuality=quality;
 }
-export function pruneSpritePoses(live,time){for(const [id,p] of poses)if(!live.has(id)||time<p.seen)poses.delete(id);for(const id of previous.keys())if(!live.has(id))previous.delete(id);}
+function releasePrevious(id){
+ const old=previous.get(id);if(!old)return;
+ for(const key of old.pages){const n=heldPages.get(key)-1;if(n)heldPages.set(key,n);else heldPages.delete(key);}
+ previous.delete(id);
+}
+function rememberFrame(u,key,i,color){
+ const old=previous.get(u.id);if(old?.unit===u&&old.key===key&&old.i===i&&old.color===color)return;
+ releasePrevious(u.id);
+ const frame=manifest[key].frames[i],keys=new Set();
+ for(const part of ['color','shadow'])for(const piece of pieces(frame[part]))keys.add(piece.page+'|'+(part==='color'?color||'':''));
+ for(const page of keys)heldPages.set(page,(heldPages.get(page)||0)+1);
+ previous.set(u.id,{key,i,color,unit:u,pages:keys});
+}
+export function pruneSpritePoses(live,time,visible=live){for(const [id,p] of poses)if(!live.has(id)||time<p.seen)poses.delete(id);for(const id of previous.keys())if(!visible.has(id))releasePrevious(id);}
 function motion(u,time){
- const rifle=u.kind==='infantry',state=sampleEngineerMotion(u,time,poses,window.OUTankMotion,rifle?INFANTRY_GAIT:undefined),clip=rifle?infantryClip(u,time,state):engineerClip(u,time,state),p=state.prev;
+ if(u.kind==='engineer')return engineerSpriteFrame(u,time,poses);
+ const rifle=u.kind==='infantry',state=sampleEngineerMotion(u,time,poses,window.OUTankMotion,rifle?INFANTRY_GAIT:undefined),clip=infantryClip(u,time,state),p=state.prev;
  p.x=u.x;p.y=u.y;p.seen=time;poses.set(u.id,p);
  return {key:u.kind+'-'+clip.name+'-'+((((u.kind==='infantry'?infantryFacing(u):u.faceDir??u.dir??6))%8+8)%8),f:clip.f,loop:clip.loop};
 }
@@ -112,6 +121,12 @@ function building(u,time,power,progress){
  else if(kind==='hq'&&!damaged&&window.OUHQWork.progress(u,time)!=null){seq='work';f=window.OUHQWork.progress(u,time);loop=false;}
  else if(kind==='refinery'&&!damaged&&time-(u._activeT0??-100)<1.4){seq='active';f=(time-u._activeT0)/1.4;loop=false;}
  else if(power<.5)seq=damaged?'damagedOffline':'offline';
+ if(kind==='radar'&&seq==='idle'){
+  const age=Math.max(0,time-(u._placedAt??0)-window.OUTech.assemblySeconds(kind));
+  // Ease up from the build endpoint, independent of when the camera first sees it.
+  const ramp=.22,elapsed=age<ramp?age*age/(2*ramp):age-ramp/2;
+  return {key:'radar-idle',index:(5+Math.floor(elapsed/.04+1e-9))%96,f:0,loop:true};
+ }
  return {key:kind+'-'+seq,f,loop,seconds:loop};
 }
 const spriteSize=seq=>seq.span*20/Math.SQRT2;
@@ -124,10 +139,10 @@ export function infantryEffect(u,time){
  return {x:x*k,y:y*k,lift:h*k};
 }
 function cachedSlot(seq,i,zoom,color,key){
- const frame=seq.frames[i],size=spriteSize(seq)*zoom;
+ const frame=seq.frames[i],size=spriteSize(seq)*zoom*(key.startsWith('engineer-v10-')?(globalThis.OUSoldierArtScale?.engineer??1):1);
  function slot(part,tint){const data=frame[part],ps=pieces(data);if(ps.some(p=>!pages.has(p.page+'|'+(tint||''))))return null;
   const bind=p=>({...p,canvas:pages.get(p.page+'|'+(tint||''))});
-  return {...(data.base?{base:bind(data.base),patches:data.patches.map(bind)}:bind(data)),res:seq.res,size,sprite:true,sequence:key,index:i};}
+  return {...(data.base?{base:bind(data.base),patches:data.patches.map(bind),bounds:data.bounds??=sparseBounds(data)}:bind(data)),res:seq.res,size,sprite:true,sequence:key,index:i};}
  const c=slot('color',color),shadow=slot('shadow',null);return c&&shadow?{color:c,shadow}:null;
 }
 export function chooseSprite(u,time,zoom,color,power,progress){
@@ -145,7 +160,7 @@ export function chooseSprite(u,time,zoom,color,power,progress){
  if(pick.index==null)for(const delta of [1,3,6]){const next=pick.loop?(i+delta)%seq.count:Math.min(seq.count-1,i+delta);queueFrame(seq.frames[next],color,1);}
  if(u.kind==='factory')prefetchFactory(color);
  let result=cachedSlot(seq,i,zoom,color,pick.key);
- if(result){previous.set(u.id,{key:pick.key,i,color,unit:u});spriteStats.hits++;return result;}
+ if(result){rememberFrame(u,pick.key,i,color);spriteStats.hits++;return result;}
  spriteStats.misses++;
  const old=previous.get(u.id);
  if(old&&old.unit===u&&old.color===color)result=cachedSlot(manifest[old.key],old.i,zoom,color,old.key);

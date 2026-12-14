@@ -1293,7 +1293,7 @@
     ctx.save();
     ctx.globalAlpha = rd.alpha;
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(sheet, rd.sx, rd.sy, rd.sw, rd.sh, x, y, rd.sw*s, rd.sh*s);
+    window.OUTank3D.drawFilteredSprite(ctx,sheet, rd.sx, rd.sy, rd.sw, rd.sh, x, y, rd.sw*s, rd.sh*s);
     ctx.restore();
   }
 
@@ -1448,7 +1448,7 @@
     ctx.globalAlpha = rd.alpha;
     const dx = Math.round(x - dw/2);
     const dy = Math.round(y - dh/2);
-    ctx.drawImage(sheet, rd.sx, rd.sy, rd.sw, rd.sh, dx, dy, dw, dh);
+    window.OUTank3D.drawFilteredSprite(ctx,sheet, rd.sx, rd.sy, rd.sw, rd.sh, dx, dy, dw, dh);
     ctx.restore();
   }
 
@@ -1491,7 +1491,7 @@
     c.width=W; c.height=H;
     const cctx=c.getContext("2d");
     cctx.clearRect(0,0,W,H);
-    ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
+
     cctx.drawImage(img,0,0);
 
     const atlas=[];
@@ -1539,213 +1539,39 @@
     }
   }
 
-  function drawInfantrySprite(ctx, px, py, dir, alpha, teamId, isFiring=false){
-    ensureInfAtlases();
-    const atlas = (isFiring && INF_ATK_ATLAS) ? INF_ATK_ATLAS : (INF_IDLE_ATLAS || LOCAL_INF_IDLE_ATLAS);
-    const img   = (isFiring && INF_ATK_ATLAS) ? INF_ATK_IMG   : INF_IMG;
-    const cache = (isFiring && INF_ATK_ATLAS) ? INF_TEAM_SHEET_ATK : INF_TEAM_SHEET_IDLE;
-
-    const f = atlas[infRemapDir(dir)] || atlas[6];
-    const z = (typeof cam !== "undefined" && cam && typeof cam.zoom==="number") ? cam.zoom : 1;
-    const sc = INF_SPRITE_SCALE * z;
-    const dw = f.w * sc, dh = f.h * sc;
-
-    // Pivot: bottom-center (feet)
-    const pivotX = f.w * 0.5;
-    const pivotY = f.h * 1.0;
-
-    const dx = Math.floor(px - pivotX*sc);
-    const dy = Math.floor(py - pivotY*sc);
-
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(buildInfTeamSheet(img, cache, teamId), f.x, f.y, f.w, f.h, dx, dy, dw, dh);
-    ctx.restore();
-  }
-
-  function drawSniperSprite(ctx, wx, wy, dir, alpha=1, teamId=0){
-    ensureSnipAtlases();
-    if (!SNIP_IDLE_ATLAS || !SNIP_IDLE_ATLAS[dir]) return;
-
-    const atlas = SNIP_IDLE_ATLAS;
-    const f = atlas[dir];
-
-    const sheet = buildInfTeamSheet(SNIP_IMG, SNIP_TEAM_SHEET, teamId);
-    const sheetW = (sheet && (sheet.naturalWidth || sheet.width)) || 0;
-    if (!sheetW) return;
-
-    const z = (typeof cam !== "undefined" && cam && typeof cam.zoom==="number") ? cam.zoom : 1;
-    const scale = INF_SPRITE_SCALE * z;
-    const dx = Math.round(wx - (f.w * scale)/2);
-    const dy = Math.round(wy - (f.h * scale));
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(sheet, f.x, f.y, f.w, f.h, dx, dy, f.w*scale, f.h*scale);
-    ctx.restore();
-  }
-
-  function drawInfantryMoveEast(ctx, px, py, alpha, teamId, t){
-    if (!INF_MOV_IMG || !INF_MOV_IMG.complete || !INF_MOV_IMG.naturalWidth) {
-      drawInfantrySprite(ctx, px, py, 0, alpha, teamId, false);
-      return;
+  // The original PNG art supplies both the visible frame and its ground silhouette.
+  function legacySoldierFrame(u,time,zoom=cam.zoom||1){
+    if(u.kind!=='infantry'&&u.kind!=='sniper')return null;
+    const sniper=u.kind==='sniper',firing=(u.fireHoldT||0)>0;
+    const dir=infRemapDir(firing&&u.fireDir!=null?u.fireDir:u.faceDir??u.dir??6);
+    const moving=!firing&&Math.hypot(u.vx||0,u.vy||0)>.1;
+    const images=sniper?[SNIP_MOV_IMG,SNIP_MOV_NE_IMG,SNIP_MOV_N_IMG,SNIP_MOV_NW_IMG,SNIP_MOV_W_IMG,SNIP_MOV_SW_IMG,SNIP_MOV_S_IMG,SNIP_MOV_SE_IMG]:[INF_MOV_IMG,INF_MOV_NE_IMG,INF_MOV_N_IMG,INF_MOV_NW_IMG,INF_MOV_W_IMG,INF_MOV_SW_IMG,INF_MOV_S_IMG,INF_MOV_SE_IMG];
+    const caches=sniper?[SNIP_TEAM_SHEET_MOV,SNIP_TEAM_SHEET_MOV_NE,SNIP_TEAM_SHEET_MOV_N,SNIP_TEAM_SHEET_MOV_NW,SNIP_TEAM_SHEET_MOV_W,SNIP_TEAM_SHEET_MOV_SW,SNIP_TEAM_SHEET_MOV_S,SNIP_TEAM_SHEET_MOV_SE]:[INF_TEAM_SHEET_MOV,INF_TEAM_SHEET_MOV_NE,INF_TEAM_SHEET_MOV_N,INF_TEAM_SHEET_MOV_NW,INF_TEAM_SHEET_MOV_W,INF_TEAM_SHEET_MOV_SW,INF_TEAM_SHEET_MOV_S,INF_TEAM_SHEET_MOV_SE];
+    const ready=img=>img?.complete&&img.naturalWidth>0;let img,cache,f,index=0,ox,oy,action;
+    if(moving&&ready(images[dir])){
+      img=images[dir];cache=caches[dir];const cols=Math.max(1,Math.floor(img.naturalWidth/600)),count=sniper?12:6;
+      index=((Math.floor((time+(Number(u.id)||0)%17*.013)/(window.OUSpriteTiming?.frameSeconds??.04))%count)+count)%count;
+      f={x:index%cols*600,y:Math.floor(index/cols)*600,w:600,h:600};ox=0;oy=-248;action='run';
+    }else{
+      if(sniper)ensureSnipAtlases();else ensureInfAtlases();
+      const attack=!sniper&&firing&&INF_ATK_ATLAS;
+      img=sniper?SNIP_IMG:attack?INF_ATK_IMG:INF_IMG;
+      cache=sniper?SNIP_TEAM_SHEET:attack?INF_TEAM_SHEET_ATK:INF_TEAM_SHEET_IDLE;
+      const atlas=sniper?SNIP_IDLE_ATLAS:attack?INF_ATK_ATLAS:(INF_IDLE_ATLAS||LOCAL_INF_IDLE_ATLAS);
+      f=atlas?.[dir];if(!f||!ready(img))return null;ox=300-f.w/2;oy=300-f.h;action=firing?'fire':'idle';
     }
-    const z = (typeof cam !== "undefined" && cam && typeof cam.zoom==="number") ? cam.zoom : 1;
-    const sc = INF_SPRITE_SCALE * z * 1.0;
-    const TILEW = 600, TILEH = 600;
-    const cols = Math.max(1, Math.floor(INF_MOV_IMG.naturalWidth / TILEW));
-    const frameDur = 0.04;
-    const phase = ((teamId||0)*0.37 + (Math.abs(((px*0.01)|0)+((py*0.01)|0))%97)*0.011);
-    const fi = (Math.floor((t + phase) / frameDur) % 6 + 6) % 6;
-
-    const sx = (fi % cols) * TILEW;
-    const sy = Math.floor(fi / cols) * TILEH;
-
-    const dw = TILEW * sc, dh = TILEH * sc;
-
-    const pivotX = TILEW * 0.5;
-    const FEET_NUDGE = 52;
-    const pivotY = TILEH * 1.0 - FEET_NUDGE;
-
-    const dx = Math.floor(px - pivotX*sc);
-    const dy = Math.floor(py - pivotY*sc);
-
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(buildInfTeamSheet(INF_MOV_IMG, INF_TEAM_SHEET_MOV, teamId), sx, sy, TILEW, TILEH, dx, dy, dw, dh);
-    ctx.restore();
+    return {canvas:buildInfTeamSheet(img,cache,u.team),x:f.x,y:f.y,w:f.w,h:f.h,ox,oy,res:600,size:600*INF_SPRITE_SCALE*zoom*(window.OUSoldierArtScale?.legacy(u.kind,dir)??1),sprite:true,sequence:'legacy-'+u.kind+'-'+action+'-'+dir,index};
   }
-
-  function drawInfantryMoveNE(ctx, px, py, alpha, teamId, t){
-    if (!INF_MOV_NE_IMG || !INF_MOV_NE_IMG.complete || !INF_MOV_NE_IMG.naturalWidth) {
-      drawInfantrySprite(ctx, px, py, 1, alpha, teamId, false);
-      return;
-    }
-    const z = (typeof cam !== "undefined" && cam && typeof cam.zoom==="number") ? cam.zoom : 1;
-    const sc = INF_SPRITE_SCALE * z * 1.0;
-    const TILEW = 600, TILEH = 600;
-    const cols = Math.max(1, Math.floor(INF_MOV_NE_IMG.naturalWidth / TILEW));
-    const frameDur = 0.04;
-    const phase = ((teamId||0)*0.37 + (Math.abs(((px*0.01)|0)+((py*0.01)|0))%97)*0.011);
-    const fi = (Math.floor((t + phase) / frameDur) % 6 + 6) % 6;
-
-    const sx = (fi % cols) * TILEW;
-    const sy = Math.floor(fi / cols) * TILEH;
-
-    const dw = TILEW * sc, dh = TILEH * sc;
-
-    const pivotX = TILEW * 0.5;
-    const FEET_NUDGE = 52;
-    const pivotY = TILEH * 1.0 - FEET_NUDGE;
-
-    const dx = Math.floor(px - pivotX*sc);
-    const dy = Math.floor(py - pivotY*sc);
-
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(buildInfTeamSheet(INF_MOV_NE_IMG, INF_TEAM_SHEET_MOV_NE, teamId), sx, sy, TILEW, TILEH, dx, dy, dw, dh);
-    ctx.restore();
+  function drawLegacySoldier(ctx,u,p,time,alpha){
+    const s=legacySoldierFrame(u,time);if(!s)return;
+    const k=s.size/s.res;ctx.save();ctx.globalAlpha*=alpha;
+    ctx.drawImage(s.canvas,s.x,s.y,s.w,s.h,p.x+(s.ox-s.res/2)*k,p.y+(s.oy-s.res/2)*k,s.w*k,s.h*k);ctx.restore();
   }
-
-  function drawInfantryMoveSheet(ctx, px, py, alpha, teamId, t, img, cache, fallbackDir){
-    if (!img || !img.complete || !img.naturalWidth) {
-      drawInfantrySprite(ctx, px, py, fallbackDir, alpha, teamId, false);
-      return;
-    }
-    const z = (typeof cam !== "undefined" && cam && typeof cam.zoom==="number") ? cam.zoom : 1;
-    const sc = INF_SPRITE_SCALE * z * 1.0;
-    const TILEW = 600, TILEH = 600;
-    const cols = Math.max(1, Math.floor(img.naturalWidth / TILEW));
-    const frameDur = 0.04;
-
-    const phase = ((teamId||0)*0.37 + (Math.abs(((px*0.01)|0)+((py*0.01)|0))%97)*0.011);
-    const fi = (Math.floor((t + phase) / frameDur) % 6 + 6) % 6;
-
-    const sx = (fi % cols) * TILEW;
-    const sy = Math.floor(fi / cols) * TILEH;
-
-    const dw = TILEW * sc, dh = TILEH * sc;
-
-    const pivotX = TILEW * 0.5;
-    const FEET_NUDGE = 52;
-    const pivotY = TILEH * 1.0 - FEET_NUDGE;
-
-    const dx = Math.floor(px - pivotX*sc);
-    const dy = Math.floor(py - pivotY*sc);
-
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(buildInfTeamSheet(img, cache, teamId), sx, sy, TILEW, TILEH, dx, dy, dw, dh);
-    ctx.restore();
-  }
-
-  function drawInfantryMoveN(ctx, px, py, alpha, teamId, t){
-    return drawInfantryMoveSheet(ctx, px, py, alpha, teamId, t, INF_MOV_N_IMG, INF_TEAM_SHEET_MOV_N, 2);
-  }
-  function drawInfantryMoveNW(ctx, px, py, alpha, teamId, t){
-    return drawInfantryMoveSheet(ctx, px, py, alpha, teamId, t, INF_MOV_NW_IMG, INF_TEAM_SHEET_MOV_NW, 3);
-  }
-  function drawInfantryMoveW(ctx, px, py, alpha, teamId, t){
-    return drawInfantryMoveSheet(ctx, px, py, alpha, teamId, t, INF_MOV_W_IMG, INF_TEAM_SHEET_MOV_W, 4);
-  }
-  function drawInfantryMoveSW(ctx, px, py, alpha, teamId, t){
-    return drawInfantryMoveSheet(ctx, px, py, alpha, teamId, t, INF_MOV_SW_IMG, INF_TEAM_SHEET_MOV_SW, 5);
-  }
-  function drawInfantryMoveS(ctx, px, py, alpha, teamId, t){
-    return drawInfantryMoveSheet(ctx, px, py, alpha, teamId, t, INF_MOV_S_IMG, INF_TEAM_SHEET_MOV_S, 6);
-  }
-  function drawInfantryMoveSE(ctx, px, py, alpha, teamId, t){
-    return drawInfantryMoveSheet(ctx, px, py, alpha, teamId, t, INF_MOV_SE_IMG, INF_TEAM_SHEET_MOV_SE, 7);
-  }
-
-  function drawSniperMoveSheet(ctx, px, py, alpha, teamId, t, img, cache, fallbackDir){
-    if (!img || !img.complete || !img.naturalWidth) {
-      drawSniperSprite(ctx, px, py, fallbackDir, alpha, teamId);
-      return;
-    }
-    const z = (typeof cam !== "undefined" && cam && typeof cam.zoom==="number") ? cam.zoom : 1;
-    const sc = INF_SPRITE_SCALE * z * 1.0;
-    const TILEW = 600, TILEH = 600;
-    const cols = Math.max(1, Math.floor(img.naturalWidth / TILEW));
-    const frames = 12;
-    const frameDur = 0.04;
-
-    const phase = ((teamId||0)*0.37 + (Math.abs(((px*0.01)|0)+((py*0.01)|0))%97)*0.011);
-    const fi = (Math.floor((t + phase) / frameDur) % frames + frames) % frames;
-
-    const sx = (fi % cols) * TILEW;
-    const sy = Math.floor(fi / cols) * TILEH;
-
-    const dw = TILEW * sc, dh = TILEH * sc;
-
-    const pivotX = TILEW * 0.5;
-    const FEET_NUDGE = 52;
-    const pivotY = TILEH * 1.0 - FEET_NUDGE;
-
-    const dx = Math.floor(px - pivotX*sc);
-    const dy = Math.floor(py - pivotY*sc);
-
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(buildInfTeamSheet(img, cache, teamId), sx, sy, TILEW, TILEH, dx, dy, dw, dh);
-    ctx.restore();
-  }
-
-  function drawSniperMoveByDir(ctx, px, py, dir, alpha, teamId, t){
-    if (dir===0)      return drawSniperMoveSheet(ctx, px, py, alpha, teamId, t, SNIP_MOV_IMG,    SNIP_TEAM_SHEET_MOV,    0);
-    else if (dir===1) return drawSniperMoveSheet(ctx, px, py, alpha, teamId, t, SNIP_MOV_NE_IMG, SNIP_TEAM_SHEET_MOV_NE, 1);
-    else if (dir===2) return drawSniperMoveSheet(ctx, px, py, alpha, teamId, t, SNIP_MOV_N_IMG,  SNIP_TEAM_SHEET_MOV_N,  2);
-    else if (dir===3) return drawSniperMoveSheet(ctx, px, py, alpha, teamId, t, SNIP_MOV_NW_IMG, SNIP_TEAM_SHEET_MOV_NW, 3);
-    else if (dir===4) return drawSniperMoveSheet(ctx, px, py, alpha, teamId, t, SNIP_MOV_W_IMG,  SNIP_TEAM_SHEET_MOV_W,  4);
-    else if (dir===5) return drawSniperMoveSheet(ctx, px, py, alpha, teamId, t, SNIP_MOV_SW_IMG, SNIP_TEAM_SHEET_MOV_SW, 5);
-    else if (dir===6) return drawSniperMoveSheet(ctx, px, py, alpha, teamId, t, SNIP_MOV_S_IMG,  SNIP_TEAM_SHEET_MOV_S,  6);
-    else if (dir===7) return drawSniperMoveSheet(ctx, px, py, alpha, teamId, t, SNIP_MOV_SE_IMG, SNIP_TEAM_SHEET_MOV_SE, 7);
-    return drawSniperSprite(ctx, px, py, dir, alpha, teamId);
+  function legacyCorpseFrame(u){
+    const fx=u.fxRef,rd=fx?._rd;if(!rd)return null;
+    const sniper=u.kind==='_fx_snip_die',canvas=sniper?getSnipDieTeamSheet(fx.team):buildInfTeamSheet(INF_DIE_IMG,INF_TEAM_SHEET_DIE,fx.team);
+    const scale=INF_SPRITE_SCALE*1.9,unitSize=1200;
+    return {canvas,x:rd.sx,y:rd.sy,w:rd.sw,h:rd.sh,ox:(unitSize-rd.sw)/2,oy:(unitSize-rd.sh)/2-18/scale,res:unitSize,size:unitSize*scale*cam.zoom,sprite:true,sequence:u.kind,index:rd.sx+rd.sy,opacity:rd.alpha};
   }
 
   function drawBuildingSpriteLocal(ent, assemblyProgress=null){
@@ -1840,7 +1666,7 @@
   let oreParticle;
   function drawHarvesterOre(ctx,u){
     const H=window.OUHarvester,time=state.t,d=u.harvesterDock;
-    const mining=(u.harvestUntil||0)>time && u.order?.type==='harvest';
+    const mining=(u.harvestUntil||0)>time && window.OUHarvester.canHarvest(u);
     const unloading=d?.phase==='unload' && time-d.started>.4 && u.carry>0;
     if(!mining&&!unloading)return;
     if(!oreParticle){
@@ -2125,49 +1951,12 @@
     const rx = Math.abs(px.x - p.x);
     const ry = Math.abs(py.y - p.y);
     const isP = ent.team === TEAM.PLAYER;
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI*2);
-    const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, Math.max(rx, ry));
-    g.addColorStop(0.0, isP ? "rgba(40,255,106,0.35)" : "rgba(255,42,42,0.35)");
-    g.addColorStop(0.5, isP ? "rgba(40,255,106,0.12)" : "rgba(255,42,42,0.12)");
-    g.addColorStop(1.0, isP ? "rgba(40,255,106,0.0)" : "rgba(255,42,42,0.0)");
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.strokeStyle = isP ? "rgba(40,255,106,0.95)" : "rgba(255,42,42,0.95)";
-    ctx.lineWidth = 3.0;
-    ctx.stroke();
-    ctx.restore();
+    window.OUUnitOverlayCache.selection(ctx,p.x,p.y,rx,ry,isP);
   }
 
   function drawHpBlocksAtScreen(px, py, blocks, ratio){
     const z = (typeof cam !== "undefined" && cam && typeof cam.zoom==="number") ? cam.zoom : 1;
-    const w = 10 * z;
-    const h = 8 * z;
-    const gap = 3 * z;
-
-    const filled = Math.max(0, Math.min(blocks, Math.round(blocks * ratio)));
-    const totalW = blocks*w + (blocks-1)*gap;
-
-    const x0 = px - totalW/2;
-    const y0 = py;
-
-    ctx.save();
-    ctx.fillStyle = "rgba(0,0,0,0.45)";
-    for (let i=0;i<blocks;i++){
-      const x = x0 + i*(w+gap);
-      ctx.fillRect(x, y0, w, h);
-    }
-    const fillColor = (ratio < 0.20) ? "rgba(255,70,60,0.95)"
-                    : (ratio < 0.50) ? "rgba(255,220,70,0.95)"
-                    : "rgba(40,255,90,0.95)";
-    ctx.fillStyle = fillColor;
-    for (let i=0;i<filled;i++){
-      const x = x0 + i*(w+gap);
-      ctx.fillRect(x, y0, w, h);
-    }
-    ctx.restore();
+    window.OUUnitOverlayCache.health(ctx,px,py,blocks,ratio,z);
   }
 
   function drawUnitHpBlocks(ent, p){
@@ -2754,7 +2543,7 @@
     }
   }
 
-  let smokeTexture,smokeLayer;
+  let smokeTexture,smokeLayer,smokeBatch;
   function drawSmokePuffs(ctx){
     if(!smokePuffs.length)return;
     if(!smokeTexture){
@@ -2771,13 +2560,24 @@
     if(smokeLayer.width!==sw||smokeLayer.height!==sh){smokeLayer.width=sw;smokeLayer.height=sh;}
     ctx=smokeLayer.getContext('2d');ctx.setTransform(1,0,0,1,0,0);
     ctx.clearRect(0,0,sw,sh);ctx.save();ctx.scale(scale,scale);
+    if(smokeBatch===undefined){
+      try{smokeBatch=window.OUSmokeBatch?new window.OUSmokeBatch(smokeTexture):false;}catch{smokeBatch=false;}
+    }
+    const batch=smokeBatch?.usable&&!smokeBatch.gl.isContextLost()?smokeBatch:null;
+    if(batch)batch.begin();
     const z=cam.zoom||1;
-    for(const s of smokePuffs){
+    const paintPuffs=emit=>{for(const s of smokePuffs){
       if(!isVisibleAt(s.x,s.y))continue;
       const p=worldToScreen(s.x,s.y),t=clamp(s.t/s.ttl,0,1),r=(s.r0+s.grow*t)*z*2.2;
       if(p.x+r<0||p.y+r<0||p.x-r>W||p.y-r>H)continue;
-      ctx.globalAlpha=s.a0*Math.pow(1-t,.65);ctx.drawImage(smokeTexture,p.x-r,p.y-r,r*2,r*2);
-    }
+      emit(p.x,p.y,r,s.a0*Math.pow(1-t,.65));
+    }};
+    const canvasPuff=(x,y,r,a)=>{ctx.globalAlpha=a;ctx.drawImage(smokeTexture,x-r,y-r,r*2,r*2);};
+    if(batch){
+      paintPuffs((x,y,r,a)=>batch.add(x,y,r,a));
+      const image=batch.render(sw,sh,scale);
+      if(image){ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(image,0,0);}else paintPuffs(canvasPuff);
+    }else paintPuffs(canvasPuff);
     ctx.restore();
     target.save();target.globalAlpha=1;target.imageSmoothingEnabled=true;
     target.drawImage(smokeLayer,0,0,sw,sh,0,0,sw/scale,sh/scale);target.restore();
@@ -2921,7 +2721,8 @@
     };
 
     ctx.clearRect(0,0,W,H);
-    ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#101511';ctx.fillRect(0,0,W,H);
+
     if (typeof updateMoney === "function") updateMoney(state.player.money);
     if (typeof updateProdBadges === "function") updateProdBadges();
 
@@ -2950,6 +2751,8 @@
       });
       window.OURender.terrainCache=cache.stats();
     }else paintTerrain();
+
+    window.OUGroundMarks?.draw(ctx,worldToScreen,state.t,MAP_W*TILE,MAP_H*TILE);
 
     /* RA2-style shroud/fog: offscreen layer + destination-out erase, then composite on terrain */
     if (fogOn && explored && visible) {
@@ -3129,7 +2932,7 @@
 
     const isBuildingDrawable = ent => !!BUILD[ent.sourceKind || ent.kind];
     const destructionGhosts=[...(window.OUTank3D?.infantryGhosts?.(state.t)||[]),...(window.OUTank3D?.sentryGhosts?.(state.t)||[]),...(window.OUTank3D?.factoryGhosts?.(state.t)||[]),...(window.OUTank3D?.buildingGhosts?.(state.t)||[])];
-    if (window.OUTank3D) window.OUTank3D.beginFrame([...units,...buildings.filter(b=>["turret","factory","hq","repair","barracks","refinery","radar","power"].includes(b.kind)),...destructionGhosts], state.t, {ctx,width:cam.viewWidth||ctx.canvas.width,project:worldToScreen,zoom:cam.zoom||1,color:u=>u.team===TEAM.PLAYER?state.colors.player:state.colors.enemy,lightPower:u=>u._collapseAt!=null?0:isUnderPower(u.team)?.14:1});
+    if (window.OUTank3D) window.OUTank3D.beginFrame([...units,...buildings.filter(b=>["turret","factory","hq","repair","barracks","refinery","radar","power"].includes(b.kind)),...destructionGhosts], state.t, {ctx,sprite2D:legacySoldierFrame,width:cam.viewWidth||ctx.canvas.width,project:worldToScreen,zoom:cam.zoom||1,color:u=>u.team===TEAM.PLAYER?state.colors.player:state.colors.enemy,lightPower:u=>u._collapseAt!=null?0:isUnderPower(u.team)?.14:1});
     const drawables=[...destructionGhosts];
     for (const b of buildings) if (b.alive) drawables.push(b);
     for (const u of units) if (u.alive) drawables.push(u);
@@ -3169,6 +2972,7 @@
       }
     }
 
+    for(const u of drawables)if(u.kind==='_fx_inf_die'||u.kind==='_fx_snip_die'){const s=legacyCorpseFrame(u);if(s)window.OUTank3D?.setSpriteShadow?.(u,s,true);}
     // Same discovery/visibility rules as the entity pass, before any sprites.
     window.OUTank3D?.drawGroundShadows?.(ctx,drawables.filter(ent=>{
       if(ent.hidden||ent.inTransport||ent.civ||ent.kind==='_tree')return false;
@@ -3333,39 +3137,7 @@
           let a = 1;
           if (ent.kind==="sniper" && ent.team===TEAM.PLAYER && ent.cloaked) a = 0.45;
           {
-            if(atlasInfantry){
-              window.OUTank3D.draw(ctx,ent,p,cam.zoom||1,c,state.t);
-            }else if (ent.kind==="sniper"){
-              const firing = ((ent.fireHoldT||0)>0);
-              const isStanding = !!(ent.order && (ent.order.type==="idle" || ent.order.type==="guard"));
-              const isMoveOrder = !!(ent.order && (ent.order.type==="move" || ent.order.type==="attackmove"));
-              const v2 = (ent.vx||0)*(ent.vx||0) + (ent.vy||0)*(ent.vy||0);
-              const moving = !isStanding && (isMoveOrder || v2 > 0.01 || (ent.path && ent.path.length>0));
-              if (!firing && moving){
-                drawSniperMoveByDir(ctx, p.x, p.y, infDir, a, ent.team, state.t);
-              } else {
-                drawSniperSprite(ctx, p.x, p.y, infDir, a, ent.team);
-              }
-            } else {
-              const firing = ((ent.fireHoldT||0)>0);
-              const isStanding = !!(ent.order && (ent.order.type==="idle" || ent.order.type==="guard"));
-              const isMoveOrder = !!(ent.order && (ent.order.type==="move" || ent.order.type==="attackmove"));
-              const v2 = (ent.vx||0)*(ent.vx||0) + (ent.vy||0)*(ent.vy||0);
-              const moving = !isStanding && (isMoveOrder || v2 > 0.01 || (ent.path && ent.path.length>0));
-              if (!firing && moving){
-                if (infDir===0)      drawInfantryMoveEast(ctx, p.x, p.y, a, ent.team, state.t);
-                else if (infDir===1) drawInfantryMoveNE(ctx, p.x, p.y, a, ent.team, state.t);
-                else if (infDir===2) drawInfantryMoveN(ctx,  p.x, p.y, a, ent.team, state.t);
-                else if (infDir===3) drawInfantryMoveNW(ctx, p.x, p.y, a, ent.team, state.t);
-                else if (infDir===4) drawInfantryMoveW(ctx,  p.x, p.y, a, ent.team, state.t);
-                else if (infDir===5) drawInfantryMoveSW(ctx, p.x, p.y, a, ent.team, state.t);
-                else if (infDir===6) drawInfantryMoveS(ctx,  p.x, p.y, a, ent.team, state.t);
-                else if (infDir===7) drawInfantryMoveSE(ctx, p.x, p.y, a, ent.team, state.t);
-                else                 drawInfantrySprite(ctx, p.x, p.y, infDir, a, ent.team, firing);
-              } else {
-                drawInfantrySprite(ctx, p.x, p.y, infDir, a, ent.team, firing);
-              }
-            }
+            if(!window.OUTank3D?.draw(ctx,ent,p,cam.zoom||1,c,state.t))drawLegacySoldier(ctx,ent,p,state.t,a);
           }
         }
 
@@ -3902,6 +3674,7 @@
   }
 
   window.OURender = window.OURender || {};
+  window.OURender.legacySoldierFrame = legacySoldierFrame;
   window.OURender.drawMini = drawMini;
   window.OURender.draw = drawMain;
   window.OURender.setTeamAccent = setTeamAccent;

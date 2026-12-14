@@ -37,7 +37,7 @@ function ik(hull,root,hinge,end,target,pole,a,b){
  aim(hull,root,mid);aim(hull,hinge,tip);return tip;
 }
 export function leg(asset,i,xyz,pole=[0,0,1]){const r=asset.rig;ik(asset.hull,r.legs[i],r.knees[i],r.feet[i],new T.Vector3(...xyz),new T.Vector3(...pole),.61,.57);}
-export function arm(asset,i,xyz,pole){const r=asset.rig;return ik(asset.hull,r.arms[i],r.elbows[i],r.hands[i],new T.Vector3(...xyz),new T.Vector3(...pole),.37,.333);}
+export function arm(asset,i,xyz,pole){const r=asset.rig;return ik(asset.hull,r.arms[i],r.elbows[i],r.hands[i],new T.Vector3(...xyz),new T.Vector3(...pole),...(r.armLengths||[.37,.333]));}
 export function levelFoot(asset,i){asset.model.updateMatrixWorld(true);const q=asset.hull.getWorldQuaternion(new T.Quaternion());asset.rig.feet[i].quaternion.copy(asset.rig.feet[i].parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q));}
 function worldCase(asset,pos,angles){const r=asset.rig;asset.model.updateMatrixWorld(true);const matrix=asset.hull.matrixWorld.clone().multiply(new T.Matrix4().compose(new T.Vector3(...pos),new T.Quaternion().setFromEuler(new T.Euler(...angles)),new T.Vector3(1,1,1)));r.bag.parent.matrixWorld.clone().invert().multiply(matrix).decompose(r.bag.position,r.bag.quaternion,r.bag.scale);}
 // E-facing run reference 44..49. Each row: pelvis Y, lean, left/right ankle YZ,

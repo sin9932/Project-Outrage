@@ -1,0 +1,61 @@
+            const findBestOrePatch = (center) => {
+              // Auto-find ore/gem patch (ore와 gem 모두 ore[] 배열에 저장됨)
+              // 나무/건물 등으로 막힌 타일 제외 (isWalkableTile)
+              // 다른 하베스터가 선점한 타일 우선 제외 (occVeh) - 여러 하베스터가 1 제련소 공유 시 분산
+              // center: optional {x,y} for search origin (e.g. refinery when harvester at dock)
+              const wx = (center && center.x != null) ? center.x : u.x;
+              const wy = (center && center.y != null) ? center.y : u.y;
+              let best=null, bestD=Infinity;
+              const cx=tileOfX(wx), cy=tileOfY(wy);
+              const skipOccupied = (ii) => (occVeh && (occVeh[ii]||0) > 0);
+
+              // 1) Nearby scan (cheap) - 비어있는 ore 우선
+              const R=18;
+              for (let dy=-R; dy<=R; dy++){
+                for (let dx=-R; dx<=R; dx++){
+                  const tx=cx+dx, ty=cy+dy;
+                  if (!inMap(tx,ty)) continue;
+                  if (!isWalkableTile(tx,ty)) continue;
+                  const ii=idx(tx,ty);
+                  if (ore[ii]<=0) continue;
+                  if (skipOccupied(ii)) continue; // 다른 하베스터가 채굴 중인 타일 제외
+                  const pTile=tileToWorldCenter(tx,ty);
+                  const px=pTile.x, py=pTile.y;
+                  const d=dist2(wx,wy,px,py);
+                  if (d<bestD){ bestD=d; best={tx,ty}; }
+                }
+              }
+
+              // 2) Global fallback - 비어있는 ore
+              if (!best){
+                for (let ty=0; ty<MAP_H; ty++){
+                  for (let tx=0; tx<MAP_W; tx++){
+                    if (!isWalkableTile(tx,ty)) continue;
+                    const ii=idx(tx,ty);
+                    if (ore[ii]<=0) continue;
+                    if (skipOccupied(ii)) continue;
+                    const pTile=tileToWorldCenter(tx,ty);
+                    const px=pTile.x, py=pTile.y;
+                    const d=dist2(wx,wy,px,py);
+                    if (d<bestD){ bestD=d; best={tx,ty}; }
+                  }
+                }
+              }
+              // 3) Fallback: occupied ore도 허용 (다른 하베스터가 곧 비울 수 있음)
+              if (!best){
+                for (let dy=-R; dy<=R; dy++){
+                  for (let dx=-R; dx<=R; dx++){
+                    const tx=cx+dx, ty=cy+dy;
+                    if (!inMap(tx,ty)) continue;
+                    if (!isWalkableTile(tx,ty)) continue;
+                    const ii=idx(tx,ty);
+                    if (ore[ii]<=0) continue;
+                    const pTile=tileToWorldCenter(tx,ty);
+                    const px=pTile.x, py=pTile.y;
+                    const d=dist2(wx,wy,px,py);
+                    if (d<bestD){ bestD=d; best={tx,ty}; }
+                  }
+                }
+              }
+              return best;
+            };

@@ -1,5 +1,5 @@
 import {uploadInstances} from './instance_upload.js?v=1';
-import {drawSpriteSlot} from './prerendered_sprites.js?v=21-inf4';
+import {drawSpriteSlot} from './prerendered_sprites.js?v=perf10';
 import * as THREE from 'three';
 import {installBakedCollapseShader} from './baked_destruction.js?v=11';
 
@@ -8,10 +8,32 @@ import {installBakedCollapseShader} from './baked_destruction.js?v=11';
 // repeatedly darken the ground or paint shadows over another unit.
 export class GroundShadows {
   constructor(){
-    this.scene=new THREE.Scene();this.batches=new Map();this.pages=[];
+    // Mesh world transforms are identity; append writes projected instances.
+    this.scene=new THREE.Scene();this.scene.matrixWorldAutoUpdate=false;this.batches=new Map();this.pages=[];
     this.slots=new Map();this.layer=document.createElement('canvas');
     this.projection=new THREE.Matrix4().set(1,.5,0,0, 0,0,0,.025, 0,-.375,1,0, 0,0,0,1);
     this.matrix=new THREE.Matrix4();this.projected=new THREE.Matrix4();this.drawCalls=0;
+  }
+  fromSprite(slot,flat=false){
+    // Project the actual current alpha silhouette toward the building key-light shadow.
+    // Canonical resolution keeps masks independent of zoom; all shadows share one layer.
+    if(!this.spriteSources)this.spriteSources=new WeakMap();
+    if(!this.spriteMasks)this.spriteMasks=new Map();
+    let id=this.spriteSources.get(slot.canvas);if(!id){id=++this.spriteSerial||1;this.spriteSerial=id;this.spriteSources.set(slot.canvas,id);}
+    const key=[id,slot.x,slot.y,slot.w,slot.h,slot.ox,slot.oy,slot.res,flat].join('|');
+    let mask=this.spriteMasks.get(key);
+    if(mask){this.spriteMasks.delete(key);this.spriteMasks.set(key,mask);}
+    else{
+      const source=document.createElement('canvas');source.width=source.height=256;
+      const s=source.getContext('2d');drawSpriteSlot(s,{...slot,size:128},{x:128,y:192});
+      s.globalCompositeOperation='source-in';s.fillStyle='#000';s.fillRect(0,0,256,256);
+      mask=document.createElement('canvas');mask.width=mask.height=256;const c=mask.getContext('2d');
+      c.filter='blur(0.6px)';c.translate(128,128);
+      if(flat)c.transform(1,0,-.16,.55,1.5,1.5);else c.transform(1,-.12,-.75,-.18,0,0);
+      c.drawImage(source,-128,-192);this.spriteMasks.set(key,mask);
+      while(this.spriteMasks.size>512)this.spriteMasks.delete(this.spriteMasks.keys().next().value);
+    }
+    return {canvas:mask,x:0,y:0,res:256,size:slot.size*2,silhouette:true,sequence:slot.sequence,index:slot.index,opacity:slot.opacity??1};
   }
   beginFrame(){this.slots.clear();this.drawCalls=0;}
   beginPage(){for(const b of this.batches.values()){b.mesh.count=0;b.mesh.visible=false;}}
@@ -40,6 +62,7 @@ export class GroundShadows {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.scene.add(mesh);
       b={mesh,height,collapseFrame,capacity};this.batches.set(src.uuid,b);
     }
+    if(src.skinSnapshot){b.mesh.geometry.attributes.position.array.set(src.geometry.attributes.position.array);b.mesh.geometry.attributes.position.needsUpdate=true;}
     const n=b.mesh.count++,m=src.matrixWorld.elements;
     b.height.setXYZW(n,m[1],m[5],m[9],m[13]);
     if(b.collapseFrame)b.collapseFrame.setX(n,frame);
@@ -64,6 +87,9 @@ export class GroundShadows {
       const slot=this.slots.get(u.id);if(!slot)continue;
       const p=project(u.x,u.y),{canvas,x,y,res,size}=slot;
       c.globalAlpha=u._collapseAt!=null?(window.OUTank3D?.destructionOpacity?.(u,time)??1):u._industrialDeath!=null?Math.max(0,1-(time-u._industrialDeath)/.8):u._factoryDeath!=null||u._sentryDeath!=null?Math.max(0,1-(time-(u._factoryDeath??u._sentryDeath))/(u.kind==='factory'?window.OUFactory:window.OUSentry).deathSeconds):1;
+      c.globalAlpha*=slot.opacity??1;
+      if(u.kind==='sniper'&&u.cloaked)c.globalAlpha*=.45;
+      if(u._engineerDeath!=null)c.globalAlpha*=Math.min(1,Math.max(0,(4.5-(time-u._engineerDeath))/.8));
       drawSpriteSlot(c,slot,p);count++;
     }
     c.globalAlpha=1;ctx.save();ctx.globalAlpha*=.32;ctx.drawImage(layer,0,0);ctx.restore();return count;
