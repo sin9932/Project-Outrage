@@ -2,11 +2,11 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const widgets={}, saved={}, calls=[], banks=[];
+const widgets={}, saved={}, calls=[], banks=[], listeners={};
 let ctx;
 const fake = {
-  localStorage:{setItem(k,v){saved[k]=String(v);},getItem:k=>saved[k]},
-  async fetch(url){
+  localStorage:{setItem(k,v){saved[k]=String(v);}, getItem:k=>saved[k]},
+  async fetch(url) {
     const path=__dirname+'/../'+url.split('?')[0];
     assert(fs.statSync(path).size > 80000);
     banks.push(url);
@@ -15,68 +15,106 @@ const fake = {
   AudioContext:class {
     constructor(){ctx=this;this.currentTime=0;}
     createDynamicsCompressor(){return {connect(){},threshold:{},ratio:{}};}
-    createGain(){return {connect(){},gain:{}};}
+    createGain(){return {connect(){},gain:{setTargetAtTime(){}}};}
     createBufferSource(){
-      return {connect(){}, start(t,offset,duration){calls.push({offset,duration,node:this});}, stop(){this.onended();}};
+      return {connect(){},start(t,offset,duration){calls.push({offset,duration,node:this});},
+        stop(){this.stopped=true;this.onended();}};
     }
     async decodeAudioData(data){return data;}
-    async suspend(){this.state='suspended';}
     async resume(){this.state='running';}
   }
 };
-const document={getElementById(id){
-  return widgets[id]??={addEventListener(type,fn){this[type]=fn;}};
-}};
-vm.runInNewContext(fs.readFileSync(__dirname+'/../js/field_audio.js','utf8'), {window:fake,document,console});
-const audio=fake.OUFieldAudio;
-const observe=(f,e=[],vis=true,screen=true)=>audio.observe(f,e,(x,y)=>({x,y}),()=>vis,()=>screen);
+const document={getElementById(id){return widgets[id]??={addEventListener(type,fn){this[type]=fn;}};},
+  addEventListener(t,fn){listeners[t]=fn;}};
+for (const script of ['field_cues','field_audio'])
+  vm.runInNewContext(fs.readFileSync(__dirname+'/../js/'+script+'.js','utf8'),{window:fake,document,console});
+const audio=fake.OUFieldAudio, {effects,lines,voices}=fake.OUFieldCues;
+const observe=(f=[],e=[],vis=true,screen=true,units=[])=>audio.observe(f,e,(x,y)=>({x,y}),()=>vis,()=>screen,units,0);
 const change=(widget,v)=>{widget.value=v;widget.input();};
+const last=()=>calls.at(-1);
+const finish=()=>last().node.onended();
+const count=cue=>calls.filter(c=>c.offset===cue[0]&&c.duration===cue[1]).length;
 audio.say('online');
 assert.equal(banks.length,0);
-audio.start();
-audio.start();
-audio.say('online');
+audio.start();audio.start();audio.say('online');
 setImmediate(()=>{
-  assert.equal(banks.length,2);
+  assert.equal(banks.length,3);
   assert.equal(calls.length,1);
-  audio.say('lost');
-  audio.say('base');
-  audio.say('base');
+  audio.say('lost');audio.say('base');audio.say('base');
   assert.equal(calls.length,1,'control channel is monophonic');
-  calls.at(-1).node.onended();
-  assert.equal(calls.at(-1).offset,5.9214,'base alert precedes lower priority');
-  calls.at(-1).node.onended();
-  assert.equal(calls.at(-1).offset,9.6568);
-  calls.at(-1).node.onended();
+  finish();assert.equal(last().offset,lines.base[0],'base alert comes first');
+  finish();assert.equal(last().offset,lines.lost[0]);
+  finish();assert.equal(calls.length,3);
+  const hidden={fx:'tank'},outside={fx:'ifv'},fx={fx:'sniper',delay:.12};
+  observe([hidden],[],false);observe([outside],[],true,false);observe([hidden,outside,fx]);
   assert.equal(calls.length,3);
-  const hidden={fx:'tank'}, outside={fx:'ifv'}, fx={fx:'sniper',delay:.12};
-  observe([hidden],[],false);
-  observe([outside],[],true,false);
-  observe([hidden,outside,fx]);
-  assert.equal(calls.length,3);
-  fx.delay=0; observe([fx]); observe([fx]);
-  assert.equal(calls.length,4);
+  fx.delay=0;observe([fx]);observe([fx]);assert.equal(calls.length,4);
   for(let i=0;i<120;i++)observe([{fx:'tank'}],[{structure:true},{structure:false}]);
   assert.equal(calls.length,7,'one of each simultaneous combat cue');
-  ctx.currentTime=20;
-  observe([hidden,outside,fx]);
-  assert.equal(calls.length,7);
-  audio.pause(true);audio.say('ready');audio.play('click');
-  assert.equal(ctx.state,'suspended');
-  assert.equal(calls.length,7);
-  audio.pause(false);
-  audio.power(true);
-  ctx.currentTime=35;
-  audio.power(true);
-  assert.equal(calls.length,8);
-  calls.at(-1).node.onended();
-  change(widgets.pmControl,0);change(widgets.pmEffects,0);
-  audio.say('base');audio.play('click');
-  assert.equal(calls.length,8);
-  assert.equal(saved['ou.audio.control'],'0');
-  change(widgets.pmControl,.8);audio.say('win');
-  assert.equal(calls.length,9);
-  audio.say('lost');audio.play('confirm');
-  assert.equal(calls.length,9);
-  console.log('audio gesture, priority, limits, fog, pause, power, volume and victory passed');
+  ctx.currentTime=20;observe([hidden,outside,fx]);assert.equal(calls.length,7);
+  for(const silent of [false,true,true]){
+    ctx.currentTime+=.1;
+    observe([{fx:'infantry',silent}]);
+  }
+  assert.equal(count(effects.infantry),1,'one recording, including reduced FX');
+  for(const kind of ['infantry','engineer','sniper','tank','harvester','ifv','mcv']){
+    const sets=voices[kind];
+    assert(sets.select.length>=3 && sets.move.length>=4);
+    assert.equal(sets.death?.length||0,['infantry','engineer','sniper'].includes(kind)?3:0);
+    for (const intent of Object.keys(sets)){
+      const variants=new Set();
+      for(let i=0;i<sets[intent].length;i++){
+        const prior=calls.length;
+        ctx.currentTime+=1;
+        audio.radio(kind,intent);audio.radio(kind,intent);
+        assert.equal(calls.length,prior+1,'one acknowledgement for the whole selection');
+        variants.add(last().offset);
+        finish();
+      }
+      assert.equal(variants.size,sets[intent].length);
+    }
+  }
+  const bay={alive:true,kind:'repair',bay:{uid:2,phase:'work',active:true}};
+  const target={id:2,alive:true,x:1,y:2};
+  audio.weld(bay,target);observe();
+  const buzz=last();assert.equal(buzz.offset,effects.weldBay[0]);
+  ctx.currentTime+=.3;audio.weld(bay,target);observe();
+  assert.equal(last(),buzz);
+  bay.bay.active=false;observe();assert(buzz.node.stopped);
+  const ifv={alive:true,kind:'ifv',passKind:'engineer',repairTarget:2,order:{type:'idle'},x:2,y:2};
+  audio.weld(ifv,target);observe();const crackle=last();assert.equal(crackle.offset,effects.weldIFV[0]);
+  target.alive=false;observe();assert(crackle.node.stopped);
+  ctx.currentTime+=1;
+  const pose={kind:'sniper',firePose:{},x:42,y:66};
+  audio.cycle(pose);observe();ctx.currentTime+=1;audio.cycle(pose);observe();
+  assert.equal(count(effects.cycle),1);
+  audio.at('crush',pose);observe([],[],false);observe();
+  assert.equal(count(effects.crush),0);
+  audio.at('crush',pose);observe();
+  assert.equal(count(effects.crush),1);
+  const before=calls.length;
+  audio.at('death',{kind:'engineer'});observe([],[],false);observe();
+  const moving={alive:true,kind:'tank',vx:36,vy:0,team:0,x:3,y:4};
+  for (const type of ['board','harvest','repairenter','idle']){
+    ctx.currentTime+=.3;
+    observe([],[],true,true,[{...moving,order:{type}}]);
+  }
+  assert.equal(calls.length,before);
+  ctx.currentTime+=.3;observe([],[],true,true,[{...moving,order:{type:'move',manual:true}}]);
+  const engine=last();assert(engine.node.loop);ctx.currentTime+=.3;observe();assert(engine.node.stopped);
+  audio.pause(true);
+  const atPause=calls.length;
+  audio.say('ready');audio.play('infantry');audio.radio('ifv','select');
+  assert.equal(calls.length,atPause);
+  ctx.currentTime+=1;audio.play('click');assert.equal(calls.length,atPause+1);
+  audio.pause(false);audio.power(true);ctx.currentTime+=18;audio.power(true);
+  assert.equal(count(lines.power),1);finish();
+  change(widgets.pmControl,0);change(widgets.pmEffects,0);change(widgets.pmUnits,0);
+  const muted=calls.length;
+  audio.say('base');audio.play('click');audio.radio('tank','move');
+  assert.equal(calls.length,muted);
+  assert.equal(saved['ou.audio.units'],'0');
+  change(widgets.pmControl,.8);audio.say('win');assert.equal(last().offset,lines.win[0]);
+  audio.say('lost');audio.play('confirm');assert.equal(calls.length,muted+1);
+  console.log('Three audio banks, seven casts, gesture, fog, pause, volume, welding and end state passed');
 });

@@ -212,12 +212,12 @@
       }
     }
 
-    function applyAreaDamageAt(x,y, radius, dmg, srcId=null, srcTeam=null, isExplosive=false){
+    function applyAreaDamageAt(x,y, radius, dmg, srcId=null, srcTeam=null, isExplosive=false, quietHit=false){
       const r2 = radius*radius;
       const iterUnitsInRadius = (list)=>{
         for (const u of list){
           if (!u.alive || u.inTransport || u.hidden) continue;
-          if (dist2(x,y,u.x,u.y) <= r2) applyDamage(u, dmg, srcId, srcTeam);
+          if (dist2(x,y,u.x,u.y) <= r2) applyDamage(u, dmg, srcId, srcTeam, quietHit);
         }
       };
       if (_unitGridW>0 && _unitGridH>0){
@@ -325,6 +325,7 @@
 
         // strong muzzle flash (radial gradient in draw)
         flashes.push({
+          sound:"turret", silent:i!==0,
           x: muzzle.x,
           y: muzzle.y,
           z:muzzle.z,
@@ -558,7 +559,7 @@
         const t = (bl.tid!=null) ? getEntityById(bl.tid) : null;
         if (t && t.alive && t.attackable!==false && t.team!==bl.team){
           // If we have an explicit hit target, always apply direct damage.
-          if (applyDamage) applyDamage(t, (bl.dmg||0), bl.ownerId, bl.team);
+          if (applyDamage) applyDamage(t, (bl.dmg||0), bl.ownerId, bl.team, false);
         } else {
           // Fallback: if no explicit target id, still allow edge/side hits on buildings
           const enemyTeam = bl.team===TEAM.PLAYER ? TEAM.ENEMY : TEAM.PLAYER;
@@ -568,7 +569,7 @@
             const x0=b.x-b.w/2-2, y0=b.y-b.h/2-2;
             const x1=x0+b.w+4, y1=y0+b.h+4;
             if (ix>=x0 && ix<=x1 && iy>=y0 && iy<=y1){
-              if (applyDamage) applyDamage(b, (bl.dmg||0), bl.ownerId, bl.team);
+              if (applyDamage) applyDamage(b, (bl.dmg||0), bl.ownerId, bl.team, false);
               break;
             }
           }
@@ -636,7 +637,7 @@
               if (hit && (BUILD[hit.kind] || hit.kind==="tank")) dmg *= 1.15;
             }
 
-            if (hit) applyDamage(hit, dmg, bl.ownerId, bl.team);
+            if (hit) applyDamage(hit, dmg, bl.ownerId, bl.team, false);
             if (bl.groundSplashDmg) applyAreaDamageAt(bl.x,bl.y,22,bl.groundSplashDmg,bl.ownerId,bl.team,false);
 
             // impact FX (reduced when FX count high)
@@ -768,7 +769,7 @@
           if (owner && owner.kind==="tank"){
             if (BUILD[hit.kind] || hit.kind==="tank") dmg *= 1.25;
           }
-          if (applyDamage) applyDamage(hit, dmg, bl.ownerId, bl.team);
+          if (applyDamage) applyDamage(hit, dmg, bl.ownerId, bl.team, false);
           bullets.splice(i,1);
         }
       }
@@ -2444,8 +2445,8 @@
       const fxCount = traces.length + casings.length + impacts.length;
       const ultraLite = fxCount > 50;   // 대규모 교전 시 최소 이펙트만 (확대 시 렉 방지)
       const lite = fxCount > 28 || ultraLite;
-      const bursts = ultraLite ? 1 : (lite ? 2 : 4);
-      const gap = 0.07;
+      const bursts = ultraLite ? 1 : (lite ? 2 : 3);
+      const gap = shooter.kind === 'ifv' ? .102 : .073;
       const tracerLife = 0.055;
       const muzzleLife = 0.045;
       // Only the visual event waits for the second pose. Damage stays on this tick.
@@ -2467,7 +2468,9 @@
 
         if (flashes.length <= 90){
           const f0 = vehicleMuzzle || lift(shooter.x + nx*14, shooter.y + ny*14);
-          flashes.push({ fx:shooter.kind, team:shooter.team, maxLife:muzzleLife, x: f0.x, y: f0.y, z:vehicleMuzzle?.z||0, r: shooter.kind==='infantry'?5+Math.random()*3:22+Math.random()*8, life: muzzleLife, delay });
+          // The audio sample contains all three transients. The other flashes are visual only.
+          flashes.push({ fx:shooter.kind, sound:shooter.kind==='ifv'?'crew':shooter.kind, silent:i!==0,
+            team:shooter.team, maxLife:muzzleLife, x: f0.x, y: f0.y, z:vehicleMuzzle?.z||0, r: shooter.kind==='infantry'?5+Math.random()*3:22+Math.random()*8, life: muzzleLife, delay });
         }
 
         if (!lite && !ultraLite){
@@ -2533,6 +2536,7 @@
       flashes.push({ fx:'sniper', team:shooter.team, maxLife:.075, x: f0.x, y: f0.y, z:vehicleMuzzle?.z||0, r: 18 + Math.random()*6, life: .075, delay });
     }
 
+    const quietShot = u => u.kind==='sniper' || (u.kind==='ifv' && u.passKind==='sniper');
     function isHitscanUnit(u){
       return !!(u.hitscan || UNIT[u.kind]?.hitscan || (u.kind==="ifv" && u.passKind==="sniper"));
     }
@@ -2567,7 +2571,7 @@
         dmg = isInfTarget ? 125 : 1;
       }
       dmg *= getVeteranCombat(shooter);
-      applyDamage(target, dmg, shooter.id, shooter.team);
+      applyDamage(target, dmg, shooter.id, shooter.team, quietShot(shooter));
     }
 
     function fireTankShell(shooter,target,opt={}){
@@ -2728,6 +2732,7 @@
           // Keep the command system's latest order and route. Stop, changes of
           // destination and boarding replace that order normally during the hold.
           if (globalThis.OUInfantryMotion.cycling(u,state.t)){
+            global.OUFieldAudio?.cycle(u);
             u.vx=u.vy=0;
             continue;
           }
@@ -2906,6 +2911,7 @@
                   // Repair tick (only when standing still)
                   if ((!u.path || u.pathI>= (u.path?.length||0)) && u.repairCd<=0){
                     rt.hp = Math.min(rt.hpMax, rt.hp + REPAIR_AMOUNT);
+                    global.OUFieldAudio?.weld(u,rt);
                     rt.flash = Math.max(rt.flash||0, 0.16);
                     healMarks.push({x:rt.x, y:rt.y-18, life:0.25});
                     // weld sparks + red-cross marker
@@ -3672,7 +3678,7 @@
                   // Make ground-fire consistent with unit-fire visuals for all hitscan weapons (sniper/infantry/IFV passenger).
                   hitscanShot(u, { x: tx, y: ty, cls:"inf" });
                   const d = Math.max(1, u.dmg*0.35);
-                  applyAreaDamageAt(tx,ty, 18, d, u.id, u.team);
+                  applyAreaDamageAt(tx,ty, 18, d, u.id, u.team, false, quietShot(u));
                   applyOreDamageInRadius(tx, ty, 18, d);
                 } else if (u.kind==="tank") {
                   fireTankShell(u, {x:tx, y:ty}, {dmg:Math.max(1,u.dmg*0.6),groundSplashDmg:Math.max(1,u.dmg*.45)});
@@ -3683,12 +3689,12 @@
                     if (u.passKind==="sniper"){
                       spawnSniperTracer(u,{x:tx,y:ty});
                       const d = Math.max(1, u.dmg*0.20);
-                      applyAreaDamageAt(tx,ty, 14, d, u.id, u.team);
+                      applyAreaDamageAt(tx,ty, 14, d, u.id, u.team, false, quietShot(u));
                       applyOreDamageInRadius(tx, ty, 14, d);
                     } else {
                       spawnMGTracers(u, { x: tx, y: ty, cls:"inf" });
                       const d = Math.max(1, u.dmg*0.35);
-                      applyAreaDamageAt(tx,ty, 18, d, u.id, u.team);
+                      applyAreaDamageAt(tx,ty, 18, d, u.id, u.team, false, quietShot(u));
                       applyOreDamageInRadius(tx, ty, 18, d);
                     }
                   } else {

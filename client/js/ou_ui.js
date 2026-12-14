@@ -365,8 +365,7 @@ if (r.uiPowerBar && !r.__powerTipInstalled){
 function ensureBadge(btn){
         if (!btn) return null;
 
-        // ensure relative positioning so the badge doesn't flow into the label
-        btn.style.position = "relative";
+        // The socket positions the button and its overlays in CSS.
 
         let b = btn.querySelector(".badge");
         if (!b){
@@ -983,6 +982,7 @@ function ensureBadge(btn){
       set("pmLblMusic", "ui.music");
       set("pmLblEffects", "ui.effects");
       set("pmLblControl", "ui.control");
+      set("pmLblUnits", "ui.units");
       set("pmLblBrightness", "ui.brightness");
       set("pmResume", "ui.pmResume");
       set("pmExit", "ui.pmExit");

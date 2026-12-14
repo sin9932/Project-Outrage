@@ -37,6 +37,7 @@
           if(!u.alive||u.team!==enemyTeam||u.inTransport||u.hidden)continue;
           const sameTile=tileOfX(u.x)===mtx&&tileOfY(u.y)===mty;
           if(sameTile||dist2(mover.x,mover.y,u.x,u.y)<=(mover.r+u.r)*(mover.r+u.r)*1.45){
+            global.OUFieldAudio?.at('crush',u);
             u.alive=false;state.selection.delete(u.id);
           }
         }

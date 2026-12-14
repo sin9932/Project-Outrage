@@ -259,6 +259,7 @@
         setPathTo(e, wp.x, wp.y);
         showUnitPathFx(e, wp.x, wp.y, "rgba(255,255,255,0.85)");
         stampCmd(e,'move',wp.x,wp.y,null);
+        global.OUFieldAudio?.radio(e.kind,'move');
         k++;
       }
     }
@@ -288,6 +289,7 @@
         showUnitPathFx(e, gx, gy, "rgba(255,255,255,0.85)");
         e.repathCd=0.25;
         stampCmd(e,'move',gx,gy,null);
+        global.OUFieldAudio?.radio(e.kind,'move');
         k++;
       }
     }
@@ -320,6 +322,7 @@
         u.repathCd=0.25;
         k++;
         stampCmd(u,'attackmove',gx,gy,null);
+        global.OUFieldAudio?.radio(u.kind,'move');
       }
     }
 
@@ -331,6 +334,7 @@
         if (BUILD[u.kind]) continue;
         if ((u.range||0)<=0 || u.kind==="engineer" || u.kind==="harvester") continue;
 
+        global.OUFieldAudio?.play('confirm');
         u.guard = { on:true, x0:u.x, y0:u.y };
         u.order = { type:"guard", x:u.x, y:u.y, tx:null,ty:null };
         u.target = null;
@@ -403,6 +407,7 @@
           setPathTo(u,gx,gy);
           u.orderFx = {t:0.55, kind:"move", x:gx, y:gy, targetId};
           pushOrderFx(u.id,"move",gx,gy,targetId,"rgba(90,255,90,0.95)");
+          global.OUFieldAudio?.radio(u.kind,'move');
         } else {
           u.order={type:"attack", x:u.x, y:u.y, tx:null, ty:null, manual:true, allowAuto:false, lockTarget:true};
           u.target=targetId;
@@ -415,6 +420,7 @@
           const gx=t.x, gy=t.y;
           u.orderFx = {t:0.55, kind:"attack", x:gx, y:gy, targetId};
           pushOrderFx(u.id,"attack",gx,gy,targetId,"rgba(255,70,70,0.95)");
+          global.OUFieldAudio?.radio(u.kind,'attack');
         }
       }
     }
@@ -445,6 +451,7 @@
         pushOrderFx(e.id,"attack",p.x,p.y,targetId,"rgba(255,70,70,0.95)");
         e.repathCd=0.35;
         stampCmd(e,'attack',p.x,p.y,targetId);
+        global.OUFieldAudio?.radio(e.kind,'attack');
       }
     }
 
@@ -475,6 +482,7 @@
         showUnitPathFx(e, x, y, "rgba(255,80,80,0.95)");
         e.repathCd=0.35;
         stampCmd(e,'forcefire',x,y,null);
+        global.OUFieldAudio?.radio(e.kind,'attack');
       }
     }
 
@@ -493,6 +501,7 @@
         showUnitPathFx(e, t.x, t.y, "rgba(255,220,120,0.95)");
         e.repathCd=0.35;
         stampCmd(e,'capture',dock.x,dock.y,targetId);
+        global.OUFieldAudio?.radio(e.kind,'capture');
       }
     }
 
@@ -658,6 +667,7 @@
         setPathTo(e, wp.x, wp.y);
         showUnitPathFx(e, wp.x, wp.y, "rgba(255,255,255,0.85)");
         stampCmd(e,'move',wp.x,wp.y,null);
+        global.OUFieldAudio?.radio(e.kind,'move');
         k++;
       }
     }

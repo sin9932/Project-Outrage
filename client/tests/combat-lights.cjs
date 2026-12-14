@@ -79,6 +79,10 @@ for(const [j,kind]of ['infantry','sniper','tank','ifv'].entries()){
   const b=fx.bullets[0];assert.equal(b.kind,'shell');
   assert.equal(fx.flashes[0].z,b.z0);assert.equal(fx.flashes[0].x,b.x0);
  }else{
+  if(kind==='infantry'){
+   assert.equal(fx.flashes.length,3);
+   assert.equal(fx.flashes.filter(f=>!f.silent).length,1);
+  }
   assert.equal(fx.traces[0].fx,kind);
   assert.equal(fx.traces[0].maxLife,kind==='sniper' ? .1 : .055);
   assert.equal(paint(fx).length,0);
@@ -108,6 +112,10 @@ for(const passKind of ['infantry','sniper']){
  assert.equal(fx.bullets.length,0);
  assert.equal(fx.traces[0].kind,passKind==='sniper'?'snip':'mg');
  assert.equal(fx.traces[0].fx,'ifv');
+ if(passKind==='infantry'){
+  assert.equal(fx.flashes[0].sound,'crew');
+  assert.equal(fx.flashes.filter(f=>!f.silent).length,1);
+ }
  assert(fx.traces[0].z0>0);
  assert(!passenger.firePose);
  assert(paint(fx).length>0);

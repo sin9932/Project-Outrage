@@ -397,8 +397,8 @@ function getBaseBuildTime(kind){
 
       // MG tracer rendering (thicker & brighter than infantry)
       fx: {
-        blips: 4,          // number of on/off tracer blips per shot
-        blipGap: 0.06,     // seconds between blips
+        blips: 3,          // number of on/off tracer blips per shot
+        blipGap: 0.055,     // seconds between blips
         coreW: 2.0,
         glowW: 6.0,
         coreA: 0.98,
@@ -753,7 +753,14 @@ function addUnit(team, kind, x, y, opts){
     : null;
   const getVeteranArmor = __ou_veterancy ? __ou_veterancy.getVeteranArmor : (() => 1);
   const getVeteranSpeed = __ou_veterancy ? __ou_veterancy.getVeteranSpeed : (() => 1);
-  const grantVeteranExp = __ou_veterancy ? __ou_veterancy.grantVeteranExp : (() => {});
+  function grantVeteranExp(killer, cost, now, team){
+    if (!__ou_veterancy) return;
+    const before = __ou_veterancy.getVeteranRank(killer);
+    __ou_veterancy.grantVeteranExp(killer,cost,now,team);
+    if (killer?.team===TEAM.PLAYER && __ou_veterancy.getVeteranRank(killer)>before) {
+      window.OUFieldAudio?.say('promoted');
+    }
+  }
 
   function isBlockedFootprint(tx,ty,tw,th,kind){ return __ou_footprint && __ou_footprint.isBlockedFootprint ? __ou_footprint.isBlockedFootprint(tx,ty,tw,th,kind) : true; }
   function isTooCloseToOtherBuildings(tx,ty,tw,th, gapTiles=1){ return __ou_footprint && __ou_footprint.isTooCloseToOtherBuildings ? __ou_footprint.isTooCloseToOtherBuildings(tx,ty,tw,th, gapTiles) : false; }
@@ -959,7 +966,7 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
 // Infantry hitscan: make it feel like a machine-gun burst (visual only; damage is still single-tick).
 
 
-  function applyDamage(target, dmg, srcId=null, srcTeam=null){
+  function applyDamage(target, dmg, srcId=null, srcTeam=null, quietHit=null){
     if (!target || !target.alive) return;
     if (target.attackable === false) return;
 
@@ -997,17 +1004,21 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
     }
     finalDmg *= window.OUInfantryMotion?.damage(target,state.t) ?? 1;
     target.hp -= finalDmg;
-    if (finalDmg>0) window.OUInfantryMotion?.hit(target,state.t);
+    if (finalDmg>0) {
+      const lastDuck = target.duckAt;
+      window.OUInfantryMotion?.hit(target,state.t);
+      if (target.hp>0 && target.duckAt!==lastDuck) window.OUFieldAudio?.at('cover',target);
+    }
 
     if (target.hp > 0) return;
 
     // Centralized death handling: NEVER do partial cleanup in random call sites.
-    handleEntityDeath(target, srcId, srcTeam);
+    handleEntityDeath(target, srcId, srcTeam, quietHit);
   }
 
   // [recordKill, recordLoss, recordConstruction, recordCapture, recordProduction moved to sim.js]
 
-  function handleEntityDeath(ent, srcId=null, srcTeam=null){
+  function handleEntityDeath(ent, srcId=null, srcTeam=null, quietHit=null){
     if (!ent || !ent.alive) return;
 
     const isBuilding = !!BUILD[ent.kind];
@@ -1017,10 +1028,13 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
       return;
     }
 
-    if (ent.team===TEAM.PLAYER) window.OUFieldAudio?.say("lost");
     const killer = srcId ? getEntityById(srcId) : null;
-    const sniperKill = killer && (killer.kind==="sniper" || (killer.kind==="ifv" && killer.passKind==="sniper"));
+    // A missile can land after the IFV has changed passengers.
+    const sniperKill = quietHit ?? (killer?.kind==='sniper' || (killer?.kind==='ifv' && killer.passKind==='sniper'));
     const targetCls = UNIT[ent.kind]?.cls;
+    // A quiet finishing hit masks only the operator notification. Crew do not cry out.
+    if (ent.team===TEAM.PLAYER && !sniperKill) window.OUFieldAudio?.say("lost");
+    if (targetCls==='inf') window.OUFieldAudio?.at("death",ent);
     if (__ou_sim && __ou_sim.recordKill) __ou_sim.recordKill(srcTeam, { targetKind: ent.kind, targetCls, sniperKill });
     if (__ou_sim && __ou_sim.recordLoss) __ou_sim.recordLoss(ent.team);
     grantVeteranExp(killer, COST[ent.kind] || 0, state.t, ent.team);
@@ -1604,7 +1618,10 @@ function sellBuilding(b){
     // Prevent double-sell spam while animation is running
     const sellConfig=SELL_ANIMATION[b.kind];
     if(sellConfig&&b[sellConfig.selling])return;
-    if(b.team===TEAM.PLAYER) window.OUFieldAudio?.say("sold");
+    if(b.team===TEAM.PLAYER) {
+      window.OUFieldAudio?.play('sale');
+      window.OUFieldAudio?.say("sold");
+    }
 
     // If selling a producer with an active queue, refund paid progress and clear the queue.
     if (b.team===TEAM.PLAYER && b.buildQ && b.buildQ.length){
@@ -1657,6 +1674,10 @@ const refund = Math.floor((COST[b.kind]||0) * 0.5);
   function captureBuilding(engineer, b){
     if (b.civ) return;
     b.team = engineer.team;
+    if (b.team === TEAM.PLAYER) {
+      window.OUFieldAudio?.play('capture');
+      window.OUFieldAudio?.say('capture');
+    }
     // Capturing should not damage the building.
     b.hp = Math.max(1, b.hp);
     b.repairOn=false;
@@ -2029,6 +2050,7 @@ const __ou_mcv=window.OUMCV.create({state,units,buildings,TEAM,BUILD,UNIT,COST,T
       if (state.lastClick.id===picked.id && (now - state.lastClick.t) < 0.35){
         if (picked.kind==="barracks") state.primary.player.barracks = picked.id;
         if (picked.kind==="factory")  state.primary.player.factory  = picked.id;
+        window.OUFieldAudio?.play('rally');
         toast(L ? L("toast.hqSet") : "주요건물 지정");
       }
       state.lastClick.id = picked.id;
@@ -2124,6 +2146,8 @@ if (picked && picked.alive && picked.team===TEAM.PLAYER && !BUILD[picked.kind] &
     if (picked && picked.team===TEAM.PLAYER){
       if (!additive) state.selection.clear();
       state.selection.add(picked.id);
+      if (BUILD[picked.kind]) window.OUFieldAudio?.play('select');
+      else window.OUFieldAudio?.radio(picked.kind,'select');
 
       if (!BUILD[picked.kind]){
         state.lastSingleId = picked.id;
@@ -2162,6 +2186,7 @@ if (picked && picked.alive && picked.team===TEAM.PLAYER && !BUILD[picked.kind] &
           (b.kind==="barracks" || b.kind==="factory" || b.kind==="hq")){
         if(b.kind==="hq"){__ou_mcv.requestRepack(b,sp.x,sp.y);state.drag.on=false;return;}
         b.rally = { x:sp.x, y:sp.y };
+        window.OUFieldAudio?.play('rally');
         state.drag.on=false;
         return;
       }
@@ -2303,6 +2328,8 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
         state.build.kind = null;
         state.build.lane = null;
       }
+      window.OUFieldAudio?.play('cancel');
+      window.OUFieldAudio?.say('cancel');
       toast(L ? L("toast.cancelRefund") : "취소 + 환불");
       return;
     }
@@ -2313,6 +2340,8 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
         for (let i=lane.fifo.length-1; i>=0; i--){
           if (lane.fifo[i] === kind){
             lane.fifo.splice(i,1);
+            window.OUFieldAudio?.play('cancel');
+            window.OUFieldAudio?.say('cancel');
             toast(L ? L("toast.reserveCancel") : "예약 취소");
             return;
           }
@@ -2322,6 +2351,8 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
     }
     if (!lane.queue.paused){
       lane.queue.paused = true;
+      window.OUFieldAudio?.play('hold');
+      window.OUFieldAudio?.say('hold');
       toast(L ? L("toast.wait") : "대기");
     } else {
       // cancel + refund paid so far
@@ -2332,6 +2363,8 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
       if (lane.fifo && lane.fifo.length){
         lane.fifo = lane.fifo.filter(k=>k!==kind);
       }
+      window.OUFieldAudio?.play('cancel');
+      window.OUFieldAudio?.say('cancel');
       toast(L ? L("toast.cancelRefund") : "취소 + 환불");
     }
   }
@@ -2357,6 +2390,8 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
       if (!q.paused){
         q.paused = true;
         q.autoPaused = false;
+        window.OUFieldAudio?.play('hold');
+        window.OUFieldAudio?.say('hold');
         toast(L ? L("toast.wait") : "대기");
         return;
       }
@@ -2366,6 +2401,8 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
       pb.buildQ.shift();
       prodTotal[kind] = Math.max(0, (prodTotal[kind]||0)-1);
       updateProdBadges();
+      window.OUFieldAudio?.play('cancel');
+      window.OUFieldAudio?.say('cancel');
       toast(L ? L("toast.cancelRefund") : "취소 + 환불");
       return;
     }
@@ -2382,6 +2419,8 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
           ql.splice(i,1);
           prodTotal[kind] = Math.max(0, (prodTotal[kind]||0)-1);
           updateProdBadges();
+          window.OUFieldAudio?.play('cancel');
+          window.OUFieldAudio?.say('cancel');
           toast(L ? L("toast.reserveCancel") : "예약 취소");
           return;
         }
@@ -2397,6 +2436,8 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
         fifo.splice(i,1);
         prodTotal[kind] = Math.max(0, (prodTotal[kind]||0)-1);
         updateProdBadges();
+        window.OUFieldAudio?.play('cancel');
+        window.OUFieldAudio?.say('cancel');
         toast(L ? L("toast.reserveCancel") : "예약 취소");
         return;
       }
@@ -2443,6 +2484,7 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
   // Production category tabs
   let prodCat = "main";
   function setProdCat(cat){
+    if(prodCat!==cat) window.OUFieldAudio?.play("click");
     prodCat = cat;
     if (isCallable(__ou_ui, "updateProdTabsUI")){
       __ou_ui.updateProdTabsUI({ prodCat });
@@ -2522,6 +2564,7 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
 
       // Units: clear orders/paths/targets.
       if (!BUILD[e.kind]){
+        window.OUFieldAudio?.play('confirm');
         e._mcvPending=null;
         e.order={type:"idle", x:e.x,y:e.y, tx:null,ty:null};
         clearReservation(e);

@@ -23,12 +23,15 @@
   function requestDeploy(u){
    if(!u?.alive||u.kind!=='mcv'||u._mcvPending||u._serviceDepot!=null)return false;
    const p=site(u);if(!valid(u,p)){tell(u,'건설소를 펼칠 평지와 빈 공간이 필요합니다.');return false;}
+   if(u.team===TEAM.PLAYER)g.OUFieldAudio?.radio("mcv","deploy");
    stop(u);const x=(p.tx+BUILD.hq.tw/2)*TILE,y=(p.ty+BUILD.hq.th/2)*TILE;
    u.order={type:'move',x,y};u._mcvPending={...p,x,y,order:u.order};setPathTo(u,x,y);return true;
   }
   function requestRepack(b,x,y){
    if(!b?.alive||b.kind!=='hq'||!operational(b)||b._mcvPhase)return false;
    if(!state.mcvRedeploy){tell(b,'게임 시작 옵션에서 MCV 재배치를 켜야 합니다.');return false;}
+   if(b.team===TEAM.PLAYER)g.OUFieldAudio?.radio('mcv','move');
+   g.OUFieldAudio?.at('deploy',b);
    b._mcvPhase='pack';b._mcvT0=state.t;b._mcvDestination={x,y};b.repairOn=false;recomputePower();return true;
   }
   function deploySelected(){for(const id of [...state.selection]){const u=getEntityById(id);if(u?.team===TEAM.PLAYER)requestDeploy(u);}}
@@ -47,6 +50,7 @@
     if(Math.abs(g.OUTankMotion.wrap(M.heading-u.bodyYaw))>.04)continue;
     // Atomic replacement: no death effects, refund, crew, or healing. Occupancy starts immediately.
     const selected=state.selection.has(u.id);u.alive=false;u._mcvPending=null;
+    g.OUFieldAudio?.at('deploy',u);
     const b=addBuilding(u.team,'hq',p.tx,p.ty,{skipMvp:true});b.hp=Math.min(b.hpMax,u.hp);b._mcvPhase='deploy';b._mcvT0=state.t;b._mcvOriginId=u.id;
     transferSelection(u,b);if(selected)state.selection.add(b.id);recomputePower();
    }

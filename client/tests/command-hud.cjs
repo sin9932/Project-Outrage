@@ -56,6 +56,18 @@ for (let i=0; i<playlist.length; i++) {
 assert.equal(m.trackName,playlist[0].split('/').pop());
 
 const html=fs.readFileSync('index.html','utf8');
+const css=fs.readFileSync('style.css','utf8');
+assert.match(css,/\.grid\s*\{[^}]*grid-template-columns:repeat\(2,/);
+const panels=[...html.matchAll(/class="grid" id="panel(\w+)"[^>]*>([\s\S]*?)\n<\/div>/g)];
+assert.equal(panels.length,4);
+for(const panel of panels){
+  const slots=[...panel[2].matchAll(/<div class="slot"([^>]*)>(.*?)<\/div>/g)];
+  assert.equal(slots.length,12);
+  for(const [,attrs,body] of slots){
+    if(body)assert.match(body,/^<button/);
+    else assert.match(attrs,/aria-hidden="true"/);
+  }
+}
 const labels = [...html.matchAll(/<span class="lbl" lang="en">([A-Za-z ]+)<\/span>/g)];
 assert.equal(labels.length,14);
 assert.equal(new Set(labels.map(m=>m[1])).size,14);

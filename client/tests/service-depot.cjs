@@ -22,7 +22,14 @@ function spawn(kind='tank',distance=0){
  assert(g.service.orderSelected(b));assert.equal(b.bay?.uid,u.id);
  return u;
 }
-let u=spawn('tank',3);waitFor('work');tick(30);
+let welding=0;
+const weld=OUFieldAudio.weld;
+OUFieldAudio.weld=(source,target)=>{
+  assert.equal(source,b);assert(OUService.welding(b));assert.equal(target.id,b.bay.uid);welding++;
+};
+let u=spawn('tank',3);waitFor('work');
+assert.equal(welding,0,'no welding on approach or while the arms unfold');
+tick(30);assert(welding>0);OUFieldAudio.weld=weld;
 console.log('Working',u.hp,g.state.player.money);
 assert.equal(u.hp,265);assert.equal(g.state.player.money,9995);
 for(const kind of ['tank','harvester','ifv','mcv']){

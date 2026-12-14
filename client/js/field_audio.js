@@ -1,39 +1,13 @@
-// Both banks are decoded once, after the match start gesture. All times in seconds.
-// Cue points include 32 ms of pre-roll to tolerate codec priming differences.
+// All sounds are samples. Audio events never advance the simulation or consume its RNG.
 (function (g) {
   'use strict';
-  // Offset, duration, minimum gap, gain. Keep room for the score and voice.
-  const effects = {
-    click:    [.068, .0796, .05, .31],
-    confirm:  [.2996, .607, .13, .29],
-    place:    [1.0586, .1824, .11, .48],
-    infantry: [1.393, 1.793, .065, .58],
-    sniper:   [3.338, 2.843, .18, .82],
-    tank:     [6.333, .968, .12, .69],
-    ifv:      [7.453, .7793, .12, .51],
-    vehicle:  [8.3844, 1.7187, .14, .75],
-    structure:[10.2551, 2.174, .28, .90]
-  };
-  // Offset, duration, repeat interval, priority.
-  const lines = {
-    online:   [.068, 1.1113, 10, 1],
-    building: [1.3313, .7445, 2, 0],
-    training: [2.2277, .7781, 3, 0],
-    complete: [3.1579, 1.6155, 1.7, 2],
-    ready:    [4.9253, .8441, 3, 1],
-    base:     [5.9214, 1.8755, 12, 3],
-    miner:    [7.9489, 1.556, 12, 3],
-    lost:     [9.6568, 1.1266, 7, 1],
-    power:    [10.9355, .9665, 9, 2],
-    funds:    [12.054, 1.5685, 9, 2],
-    sold:     [13.7745, 1.482, 2, 1],
-    win:      [15.4084, 1.3043, 30, 4],
-    lose:     [16.8647, 1.0145, 30, 4]
-  };
-  const levels = {effects:.60, control:.85};
+  const {effects, lines, voices, version} = g.OUFieldCues;
+  const levels = {effects:.60, control:.85, units:.80};
   const buses = {}, buffers = {}, allowedAt = new Map(), seen = new WeakSet();
-  const queue = [];
-  let context, speaker, paused = false, ended = false, low = false, simultaneous = 0;
+  const cycles = new WeakSet();
+  const queue = [], spatial = [], takes = new Map(), welds = new Map(), active = new Set();
+  let context, speaker, reply, engine, paused = false, ended = false, low = false;
+  let nextMotion = 0, nextStep = 0, right = false, nextReply = 0, nextDeath = 0, pendingClick;
 
   function configure(group, id) {
     const input = document.getElementById(id);
@@ -59,13 +33,15 @@
 
   async function load(group) {
     try {
-      const r = await g.fetch('./asset/audio/' + group + '.mp3?v=1');
+      const r = await g.fetch('./asset/audio/' + group + '.mp3?v=' + version);
       if (!r.ok) throw Error('HTTP ' + r.status);
       buffers[group] = await context.decodeAudioData(await r.arrayBuffer());
       if (group === 'control') speakNext();
-    } catch (error) {
-      console.warn('[audio]', group, error);
-    }
+      if (group === 'effects' && pendingClick) {
+        play(pendingClick);
+        pendingClick = null;
+      }
+    } catch (error) { console.warn('[audio]', group, error); }
   }
 
   function start() {
@@ -89,28 +65,39 @@
     } catch (err) { console.warn('[audio] unavailable', err); }
   }
 
-  function source(group, cue, gain, onend) {
-    const node = context.createBufferSource();
+  function source(group, cue, gain, onend, loop = false) {
+    const node = context.createBufferSource(), volume = context.createGain();
     node.buffer = buffers[group];
-    node.onended = onend;
-    if (gain === 1) node.connect(buses[group]);
-    else {
-      const volume = context.createGain();
-      volume.gain.value = gain;
-      volume.connect(buses[group]);
-      node.connect(volume);
-    }
-    node.start(0, cue[0], cue[1]);
+    volume.gain.value = gain;
+    volume.connect(buses[group]);
+    node.connect(volume);
+    active.add(node);
+    node.onended = () => {
+      active.delete(node);
+      if (onend) onend(node);
+    };
+    node.fadeOut = () => {
+      const t = context.currentTime;
+      volume.gain.setTargetAtTime(0, t, .008);
+      node.stop(t + .04);
+    };
+    if (loop) {
+      node.loop = true;
+      node.loopStart = cue[0] + .018;
+      node.loopEnd = cue[0] + cue[1] - .035;
+      node.start(0, node.loopStart);
+    } else node.start(0, cue[0], cue[1]);
     return node;
   }
 
   function play(key) {
-    if (paused || ended || !buffers.effects || !levels.effects || simultaneous >= 18) return;
+    const ui = key === 'click' || key === 'confirm' || key === 'cancel';
+    if (!context || (paused && !ui) || ended || !levels.effects) return;
+    if (!buffers.effects) { if (ui) pendingClick = key; return; }
     const cue = effects[key];
-    if (!cue || context.currentTime < allowedAt.get(key)) return;
+    if (!cue || (!ui && active.size >= 18) || context.currentTime < allowedAt.get(key)) return;
     allowedAt.set(key, context.currentTime + cue[2]);
-    simultaneous++;
-    source('effects', cue, cue[3], () => simultaneous--);
+    return source('effects', cue, cue[3]);
   }
 
   function speakNext() {
@@ -118,7 +105,8 @@
     while (queue.length) {
       const {key, expires} = queue.shift();
       if (expires < context.currentTime) continue;
-      speaker = source('control', lines[key], 1, () => {
+      speaker = source('control', lines[key], .88, node => {
+        if (speaker !== node) return;
         speaker = null;
         speakNext();
       });
@@ -128,27 +116,55 @@
 
   function say(key) {
     const line = lines[key];
-    if (!context || paused || ended || !line || !levels.control) return;
-    const t = context.currentTime;
-    if (t < allowedAt.get(key) || queue.some(q => q.key === key)) return;
-    const priority = line[3];
+    if (!context || paused || ended || !line) return;
+    const priority = line[3], t = context.currentTime;
     if (priority === 4) {
       ended = true;
-      queue.length = 0;
-      if (speaker) speaker.stop();
+      stopScene();
     }
-    allowedAt.set(key, t + line[2]);
-    queue.push({key, priority, expires: t + (priority > 1 ? 6 : 2.5)});
+    if (!levels.control || t < allowedAt.get('voice.' + key) || queue.some(q => q.key === key)) return;
+    allowedAt.set('voice.' + key, t + line[2]);
+    queue.push({key, priority, expires:t + (priority > 1 ? 6 : 2.5)});
     queue.sort((a,b) => b.priority - a.priority);
     if (queue.length > 3) queue.pop();
     speakNext();
   }
 
+  // Round-robin per unit class and intent. Do not let a group order become a chorus.
+  function radio(kind, intent) {
+    if (!context || paused || ended || !buffers.units || !levels.units) return;
+    const options = voices[kind]?.[intent];
+    if (!options) return;
+    const t = context.currentTime, dying = intent === 'death';
+    if (dying) {
+      if (t < nextDeath) return;
+      nextDeath = t + .27;
+    } else {
+      if (t < nextReply) return;
+      nextReply = t + .12;
+      if (reply) reply.fadeOut();
+    }
+    const id = kind + '.' + intent;
+    const index = takes.get(id) || 0;
+    takes.set(id, (index + 1) % options.length);
+    const node = source('units', options[index], dying ? .55 : speaker ? .58 : .86, n => {
+      if (reply === n) reply = null;
+    });
+    if (!dying) reply = node;
+  }
+
+  function stopScene() {
+    queue.length = spatial.length = 0;
+    welds.clear();
+    speaker = reply = engine = pendingClick = null;
+    for (const node of active) node.fadeOut();
+  }
+
   function pause(flag) {
     paused = !!flag;
-    if (!context) return;
-    (paused ? context.suspend() : context.resume()).catch(() => {});
-    if (!paused) speakNext();
+    // Keep the menu bus responsive. Discard battlefield audio while time is stopped.
+    if (paused && context) stopScene();
+    if (context) play('click');
   }
 
   function power(deficit) {
@@ -156,25 +172,104 @@
     low = deficit;
   }
 
-  function observe(flashes, explosions, project, visible, inView) {
+  function at(key, obj) {
+    if (!context || ended || paused || spatial.length >= 48 || obj.inTransport || obj.hidden) return;
+    spatial.push({key, x:obj.x, y:obj.y, kind:obj.kind});
+  }
+
+  // The same pose persists across many ticks. Consume its mechanical cue once.
+  function cycle(u) {
+    if (!u.firePose || cycles.has(u.firePose)) return;
+    cycles.add(u.firePose);
+    at('cycle',u);
+  }
+
+  // One entry per actual source. The depot refreshes on paid healing ticks only.
+  // An IFV emits one short, non-looping take per discrete transfer of HP.
+  function weld(owner, target) {
+    if (!context || paused || ended || !levels.effects || !buffers.effects) return;
+    const prev = welds.get(owner);
+    if (prev?.target === target) return;
+    if (prev?.node) prev.node.fadeOut();
+    welds.set(owner, {target, node:null, played:false, retry:0});
+  }
+
+  function observe(flashes, explosions, project, visible, inView, units, player) {
     if (!context || paused || ended) return;
+    const now = context.currentTime;
+    function onScreen(e) {
+      if (!visible(e.x, e.y)) return false;
+      const p = project(e.x, e.y);
+      return inView(p.x, p.y, 0);
+    }
     function emit(e, key) {
       if (e.delay > 0 || seen.has(e)) return;
-      // Consume events even if hidden. Moving the camera must not replay them.
       seen.add(e);
-      if (!effects[key] || !visible(e.x, e.y)) return;
-      const p = project(e.x, e.y);
-      if (inView(p.x, p.y, 0)) play(key);
+      if (!e.silent && effects[key] && onScreen(e)) play(key);
     }
-    for (const f of flashes) emit(f, f.fx);
+    for (const f of flashes) emit(f, f.sound || f.fx);
     for (const e of explosions) emit(e, e.structure ? 'structure' : 'vehicle');
+    for (const ev of spatial) {
+      if (!onScreen(ev)) continue;
+      if (ev.key === 'death') { radio(ev.kind,'death'); play('fall'); }
+      else play(ev.key);
+    }
+    spatial.length = 0;
+    for (const [owner, w] of welds) {
+      const u = w.target, bay = owner.kind === 'repair';
+      const working = bay
+        ? owner.bay?.uid === u.id && owner.bay.phase === 'work' && owner.bay.active
+        : owner.passKind === 'engineer' && owner.repairTarget === u.id && owner.order?.type === 'idle'
+          && (owner.x-u.x)**2 + (owner.y-u.y)**2 <= 260**2;
+      if (!working || !owner.alive || !u.alive || !levels.effects || !onScreen(u)) {
+        if (w.node) w.node.fadeOut();
+        welds.delete(owner);
+        continue;
+      }
+      if (now < w.retry) continue;
+      if (!bay && w.played) { welds.delete(owner); continue; }
+      const key = bay ? 'weldBay' : 'weldIFV';
+      w.node = play(key);
+      w.played = true;
+      w.retry = now + effects[key][1] + (bay ? .15 : 0);
+    }
+
+    // Sample only two collective movement sounds, at most 10 times per second.
+    if (!units || now < nextMotion || !buffers.effects) return;
+    nextMotion = now + .1;
+    let foot = false, motor = false;
+    if (levels.effects) for (const u of units) {
+      if (!u.alive || u.hidden || u.inTransport || u._serviceDepot != null ||
+          (u.cloaked && u.team !== player) || (u.vx||0)**2 + (u.vy||0)**2 < 25) continue;
+      const order = u.order?.type;
+      if (order === 'move' ? !u.order.manual : order !== 'attackmove' && order !== 'attack') continue;
+      if (u.repairTarget != null || !onScreen(u)) continue;
+      if (voices[u.kind]?.death) foot = true;
+      else if (voices[u.kind]) motor = true;
+      if (foot && motor) break;
+    }
+    if (foot && now >= nextStep) {
+      play(right ? 'stepB' : 'stepA');
+      right = !right;
+      nextStep = now + .24;
+    }
+    if (!motor && engine) { engine.fadeOut(); engine = null; }
+    if (motor && !engine) engine = source('effects', effects.engine, effects.engine[3], null, true);
   }
 
   configure('effects', 'pmEffects');
   configure('control', 'pmControl');
-  document.getElementById('uiMain')?.addEventListener('click', e => {
-    const b = e.target.closest('button,.tabbtn');
-    if (b && !b.disabled) play(b.classList.contains('tabbtn') ? 'click' : 'confirm');
+  configure('units', 'pmUnits');
+  document.addEventListener('click', e => {
+    const b = e.target.closest?.('button,.tabbtn,.chip');
+    if (!b || b.disabled) return;
+    start();
+    play(b.matches('.tabbtn,.chip') ? 'click' : 'confirm');
+  }, true);
+  document.addEventListener('change', e => {
+    if (!e.target.matches?.('input,select')) return;
+    start();
+    play('click');
   });
-  g.OUFieldAudio = {start, pause, say, play, power, observe};
+  g.OUFieldAudio = {start, pause, say, play, power, observe, radio, at, weld, cycle};
 })(window);

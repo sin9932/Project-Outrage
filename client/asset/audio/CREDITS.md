@@ -1,50 +1,36 @@
 # Project Outrage audio
 
-These two MP3 cue banks contain audio data only. Cue offsets are in `client/js/field_audio.js`.
+The banks use mono MP3 at 44.1 kHz. Timing, cooldowns and cue lengths are in
+`client/js/field_cues.js`. Separate excerpts have silent guard intervals.
+Keep the following attribution and license links with distributions of the audio.
 
-## Effects
+## Recordings under CC BY 3.0
 
-- Kenney, [Interface Sounds](https://kenney.nl/assets/interface-sounds) (`click_002`, `confirmation_002`), [Impact Sounds](https://kenney.nl/assets/impact-sounds) (`impactMetal_heavy_002`) and [Sci-fi Sounds](https://kenney.nl/assets/sci-fi-sounds) (`explosionCrunch_000`). [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Converted to mono, normalized, with timing adjusted for the IFV. Copies obtained from [Kenney audio packs](https://github.com/mge372585-png/kenney-audio-packs) and [Open Game SFX Index](https://github.com/Mcamento8/open-game-sfx-index).
-- [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Recorded excerpts from [Hard Lines](https://github.com/yegors/hard-lines/blob/main/public/audio/README.md), `mp5-report-0`, `mp5-tail-0`, `sg-report-0`, `sg-tail-0`. Paired, trimmed, level matched and mixed to mono for the two infantry cues.
-- Michel Baradari, [2 High Quality Explosions](https://opengameart.org/content/2-high-quality-explosions), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The [OpenSpades free pack](https://github.com/DeathByDenim/openspades-free-pak/blob/main/License/Credits-pak001-Free.md) versions of `explodemini` and `explode` (Explode1.opus, Explode2.opus) were resampled, pitch adjusted and normalized for tank fire, vehicle loss and building loss. The shorter cue was trimmed and faded. Keep this credit with distributions of these sounds.
+- Michel Baradari, [2 High Quality Explosions](https://opengameart.org/content/2-high-quality-explosions), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The [OpenSpades free pack](https://github.com/DeathByDenim/openspades-free-pak/blob/main/License/Credits-pak001-Free.md) versions of `explodemini` and `explode` (Explode1.opus, Explode2.opus) were downmixed, level matched, trimmed where needed, faded and transcoded for vehicle and building audio.
+- Nayckron with qubodup, [Engine-loop heavy vehicle/tank](https://opengameart.org/content/engine-loop-heavy-vehicletank), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Base engine loop, converted to mono, level matched, tail faded and re-encoded.
 
-## Control
+## Sound effects and performance recordings under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
 
-Original English lines rendered with the [CMU Flite](https://github.com/festvox/flite/blob/master/COPYING) US SLT voice, filtered, leveled and encoded for the game. No voice model or runtime code is distributed. The upstream Flite notice follows.
+- Kenney, [Interface Sounds](https://kenney.nl/assets/interface-sounds) (click 001, 002 and 004), [Impact Sounds](https://kenney.nl/assets/impact-sounds) (plate and soft impacts), [RPG Audio](https://kenney.nl/assets/rpg-audio) (two footsteps and cloth belt) and [Sci-Fi Sounds](https://kenney.nl/assets/sci-fi-sounds) (explosion crunch). Copies from [Open Game SFX Index](https://github.com/Mcamento8/open-game-sfx-index) and [Kenney audio packs](https://github.com/mge372585-png/kenney-audio-packs).
+- Ben Jaszczak, [Free Firearm SFX Library](https://github.com/buddingmonkey/FreeFirearmsSFXLibrary). The infantry and turret sounds are continuous three-shot excerpts of P_18P.wav at 1.213 and 3.645 seconds. The mounted variant is a G_27.wav excerpt at 4.741 seconds. W_24P.wav is the single sniper cue.
+- BMacZero, [Mechanical Sounds](https://opengameart.org/content/mechanical-sounds) (clank1, lightclunk1, lightclunk2, rattle1). mikeask, [Missile Sound](https://opengameart.org/content/missile-sound).
+- Alex_hears_things, [Aluminium Welder from 3 Positions](https://freesound.org/people/Alex_hears_things/sounds/379913/) for the service depot. tosha73, [Welding machine](https://freesound.org/people/tosha73/sounds/496210/) for engineer IFVs.
+- jc.sg, [Celery 1](https://freesound.org/people/jc.sg/sounds/565624/) for a single crush impact.
+- [Grunts of male death and pain](https://opengameart.org/content/grunts-male-death-and-pain), [Male grunt/yelling sounds](https://opengameart.org/content/male-gruntyelling-sounds) and [Death sounds](https://opengameart.org/content/death-sounds-0). Three different takes from each pack for infantry, engineers and snipers respectively.
 
-```
-Authors: Language Technologies Institute
-			Alan W Black <awb@cs.cmu.edu>
-			David Huggins-Daines <dhd@cepstral.com>
-			and others (see ACKNOWLEDGEMENTS for details)
+Excerpts are trimmed, faded, level matched and converted for playback. Each cue plays its own recording.
 
-Copyright: Copyright (c) 1999-2001 by:
-			Language Technologies Institute
-			Carnegie Mellon University
-			All Rights Reserved.
+## Spoken lines
 
-License:
-	Permission is hereby granted, free of charge, to use and distribute
- this software and its documentation without restriction, including
- without limitation the rights to use, copy, modify, merge, publish,
- distribute, sublicense, and/or sell copies of this work, and to
- permit persons to whom this work is furnished to do so, subject to
- the following conditions:
-  1. The code must retain the above copyright notice, this list of
-     conditions and the following disclaimer.
-  2. Any modifications must be clearly marked as such.
-  3. Original authors' names are not deleted.
-  4. The authors' names are not used to endorse or promote products
-     derived from this software without specific prior written
-     permission.
+Original dialogue for Project Outrage, produced via Higgsfield Text to Speech V2 with the ElevenLabs engine. The control voice uses electronic doubling. Unit dialogue uses a light radio filter. The separate nonverbal casualties above are unfiltered. The banks contain rendered audio only.
 
- CARNEGIE MELLON UNIVERSITY AND THE CONTRIBUTORS TO THIS WORK
- DISCLAIM ALL WARRANTIES WITH REGARD TO THIS SOFTWARE, INCLUDING
- ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS, IN NO EVENT
- SHALL CARNEGIE MELLON UNIVERSITY NOR THE CONTRIBUTORS BE LIABLE
- FOR ANY SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
- WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN
- AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
- ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
- THIS SOFTWARE.
-```
+| Role | Preset | Cues |
+| --- | --- | --- |
+| Control | Helena | 17 announcements |
+| Infantry | Ian | 3 select, 4 move, 2 attack |
+| Engineer | Alden | 3 select, 4 move, 2 capture |
+| Sniper | Desmond | 3 select, 4 move, 2 attack |
+| Light tank | Fraser | 3 select, 4 move, 2 attack |
+| IFV | Reid | 3 select, 4 move, 2 attack |
+| Harvester | Jasper | 3 select, 4 move |
+| MCV | Grady | 3 select, 4 move, 2 deploy |

@@ -210,8 +210,11 @@
       tx = clamp(tx, 0, MAP_W - spec.tw);
       ty = clamp(ty, 0, MAP_H - spec.th);
       const wpos = buildingWorldFromTileOrigin(tx, ty, spec.tw, spec.th);
-      if (typeof inBuildRadius !== "function" || !inBuildRadius(TEAM.PLAYER, wpos.cx, wpos.cy)) return;
-      if (isBlockedFootprint(tx, ty, spec.tw, spec.th,kind)) return;
+      if (typeof inBuildRadius !== "function" || !inBuildRadius(TEAM.PLAYER, wpos.cx, wpos.cy) ||
+          isBlockedFootprint(tx, ty, spec.tw, spec.th,kind)) {
+        ctx.audio?.play('cancel');
+        return;
+      }
       addBuilding(TEAM.PLAYER, kind, tx, ty);
       ctx.audio?.play("place");
       if (build.lane && state.buildLane) {
@@ -339,6 +342,7 @@
           state.player.money = creditsInt(state.player.money || 0);
           q.t = tNeed; q.paid = costTotal;
           lane.ready = q.kind;
+          ctx.audio?.play("ready");
           ctx.audio?.say("complete");
           lane.queue = null;
         }
@@ -599,7 +603,7 @@
               continue;
             }
             const u = addUnit(spawnB.team, q.kind, sp.x, sp.y);
-            if (u && spawnB.team===TEAM.PLAYER) ctx.audio?.say("ready");
+            if (u && spawnB.team===TEAM.PLAYER) { ctx.audio?.play("ready"); ctx.audio?.say("ready"); }
             if(spawnB.kind==='factory'){
               u.bodyYaw=u.turretYaw=global.OUFactory.heading;
               u.dir=u.faceDir=u.bodyDir=u.turretDir=ctx.worldVecToDir8(Math.cos(u.bodyYaw),Math.sin(u.bodyYaw));

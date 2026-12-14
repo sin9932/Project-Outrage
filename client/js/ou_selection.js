@@ -71,6 +71,7 @@
       for (const id of pickedIds) state.selection.add(id);
 
       const first = getEntityById(pickedIds[0]);
+      if (first) global.OUFieldAudio?.radio(first.kind,'select');
       if (first && !BUILD[first.kind]){
         state.lastSingleId = first.id;
         state.lastSingleKind = first.kind;
@@ -91,6 +92,7 @@
           if (ids && ids.length){
             state.selection.clear();
             for (const id2 of ids) state.selection.add(id2);
+            global.OUFieldAudio?.radio("ifv","select");
             state.lastSingleKind = "ifv";
             state.lastSingleId = ids[0];
             updateSelectionUI();
@@ -134,6 +136,7 @@
 
       state.lastSingleKind = refKind;
       state.lastSingleId = ids[0];
+      global.OUFieldAudio?.radio(refKind,"select");
 
       updateSelectionUI();
     }
@@ -160,6 +163,10 @@
       for (const id of ids){
         const e=getEntityById(id);
         if (e && e.alive) state.selection.add(id);
+      }
+      for (const id of state.selection) {
+        const u = getEntityById(id);
+        if (u?.team===TEAM.PLAYER && UNIT[u.kind]) { global.OUFieldAudio?.radio(u.kind,'select'); break; }
       }
       updateSelectionUI();
     }

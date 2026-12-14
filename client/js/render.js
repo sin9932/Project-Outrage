@@ -3007,7 +3007,7 @@
 
     if (typeof drawWrenchFx === "function") drawWrenchFx();
 
-    window.OUFieldAudio?.observe(flashes,explosions,worldToScreen,isVisibleAt,isInViewport);
+    window.OUFieldAudio?.observe(flashes,explosions,worldToScreen,isVisibleAt,isInViewport,units,TEAM.PLAYER);
     const combatLights=window.OUCombatLights;
     combatLights.draw(ctx,{project:worldToScreen,visible:isVisibleAt,inView:isInViewport,zoom,
       heightToScreen:window.OUTankConfig.heightToScreen,player:TEAM.PLAYER,

@@ -215,6 +215,7 @@
       // Retire the unit before crediting. Repeated commands see no live target.
       unlock(u,b);u.alive=false;state.selection.delete(u.id);
       fold(b.bay);state.player.money+=refund;
+      g.OUFieldAudio?.play('sale');
       toast('매각  +'+refund);checkElimination();return true;
     }
     function exitRoute(b,u,s){
@@ -329,6 +330,7 @@
           u.hp+=heal;s.paid-=heal;left-=heal;s.scan+=heal/D.hpPerSecond;
           s.phase='work';s.active=true;
         }
+        if(s.active)g.OUFieldAudio?.weld(b,u);
         if(u.hpMax-u.hp<1e-7)u.hp=u.hpMax;
         if(u.hp>=u.hpMax)depart(b,u,s);
       }
