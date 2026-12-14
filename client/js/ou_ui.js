@@ -27,7 +27,14 @@
         canvas.height = h;
       }
     }
+    // Reading layout after the frame's panel updates forces a full relayout.
+    // The minimap only needs it when its box or the pixel ratio has changed.
+    const watchMini = typeof ResizeObserver === "function";
+    let miniStale = true, miniDpr = 0;
+    if (watchMini) new ResizeObserver(() => { miniStale = true; }).observe(mmCanvas);
     function fitMini() {
+      if (watchMini && !miniStale && miniDpr === dprRef.value) return;
+      miniStale = false; miniDpr = dprRef.value;
       const rect = mmCanvas.getBoundingClientRect();
       const w = Math.max(1, Math.floor(rect.width * dprRef.value));
       const h = Math.max(1, Math.floor(rect.height * dprRef.value));

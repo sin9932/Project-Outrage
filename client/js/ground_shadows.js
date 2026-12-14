@@ -1,5 +1,6 @@
 import {uploadInstances} from './instance_upload.js?v=1';
-import {drawSpriteSlot} from './prerendered_sprites.js?v=perf10';
+import {castsShadow} from './vehicle_batches.js?v=1';
+import {drawSpriteSlot} from './prerendered_sprites.js?v=perf11';
 import * as THREE from 'three';
 import {installBakedCollapseShader} from './baked_destruction.js?v=11';
 
@@ -38,7 +39,7 @@ export class GroundShadows {
   beginFrame(){this.slots.clear();this.drawCalls=0;}
   beginPage(){for(const b of this.batches.values()){b.mesh.count=0;b.mesh.visible=false;}}
   append(src,offset,capacity,frame=0){
-    if(src.material?.userData?.noShadow||(src.material?.transparent&&src.material.opacity<.5))return;
+    if(!castsShadow(src.material))return null;
     let b=this.batches.get(src.uuid);
     if(!b||b.capacity<capacity){
       if(b){this.scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.material.dispose();b.mesh.dispose();}
@@ -67,7 +68,7 @@ export class GroundShadows {
     b.height.setXYZW(n,m[1],m[5],m[9],m[13]);
     if(b.collapseFrame)b.collapseFrame.setX(n,frame);
     this.projected.multiplyMatrices(this.projection,src.matrixWorld);
-    this.matrix.multiplyMatrices(offset,this.projected);b.mesh.setMatrixAt(n,this.matrix);b.mesh.visible=true;
+    this.matrix.multiplyMatrices(offset,this.projected);b.mesh.setMatrixAt(n,this.matrix);b.mesh.visible=true;return this.projected;
   }
   capture(renderer,camera,page,width,height){
     for(const b of this.batches.values())if(b.mesh.count)uploadInstances(b.mesh.count,b.mesh.instanceMatrix,b.height,b.collapseFrame);

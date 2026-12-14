@@ -52,6 +52,8 @@
   // tessellation or thousands of save/rotate/fill/restore commands.
   const mergedTracks=new Map();
   const trackPaths=new Map();let lastPathMark=null;
+  // One fade step changes the ground by less than one colour level.
+  const fadeSteps=48,trackAlpha=(b,time)=>Math.round(fade(time-b.t,limits.trackLife)*fadeSteps)/fadeSteps;
   const markTileSize=512,markDensity=.5,markTileLimit=256;
   function drawTracks(ctx,time){
     if(!tracks.length){trackPaths.clear();mergedTracks.clear();lastPathMark=null;return;}
@@ -86,17 +88,26 @@
       if(!group){group=[];groups.set(key,group);}group.push(b);
     }
     for(const key of mergedTracks.keys())if(!groups.has(key))mergedTracks.delete(key);
+    // Only the current second still receives stamps. It is laid over the merged
+    // older marks, so a moving column does not restack twenty seconds each frame.
+    const open=Math.floor(time);
+    ctx.globalAlpha=1;
     for(const [key,group]of groups){
-      let tile=mergedTracks.get(key);
-      if(!tile){const canvas=document.createElement('canvas');canvas.width=canvas.height=markTileSize*markDensity;tile={canvas,c:canvas.getContext('2d'),signature:''};mergedTracks.set(key,tile);}
-      const signature=group.map(b=>b.t+':'+b.version+':'+Math.round(fade(time-b.t,limits.trackLife)*255)).join('|');
-      if(tile.signature!==signature){
-        tile.c.clearRect(0,0,tile.canvas.width,tile.canvas.height);
-        for(const b of group){tile.c.globalAlpha=Math.round(fade(time-b.t,limits.trackLife)*255)/255;tile.c.drawImage(b.canvas,0,0);}
-        tile.signature=signature;
-      }
-      ctx.globalAlpha=1;ctx.drawImage(tile.canvas,group[0].x,group[0].y,markTileSize,markTileSize);
+      const settled=group.filter(b=>b.t<open),{x,y}=group[0];
+      if(settled.length)ctx.drawImage(mergedTile(key,settled,time),x,y,markTileSize,markTileSize);
+      for(const b of group)if(b.t>=open)ctx.drawImage(b.canvas,x,y,markTileSize,markTileSize);
     }
+  }
+  function mergedTile(key,group,time){
+    let tile=mergedTracks.get(key);
+    if(!tile){const canvas=document.createElement('canvas');canvas.width=canvas.height=markTileSize*markDensity;tile={canvas,c:canvas.getContext('2d'),signature:''};mergedTracks.set(key,tile);}
+    const signature=group.map(b=>b.t+':'+b.version+':'+trackAlpha(b,time)).join('|');
+    if(tile.signature!==signature){
+      tile.c.clearRect(0,0,tile.canvas.width,tile.canvas.height);
+      for(const b of group){tile.c.globalAlpha=trackAlpha(b,time);tile.c.drawImage(b.canvas,0,0);}
+      tile.signature=signature;
+    }
+    return tile.canvas;
   }
 
   function draw(ctx,project,time,worldW,worldH){

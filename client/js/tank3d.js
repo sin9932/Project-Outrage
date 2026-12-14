@@ -2,11 +2,13 @@ import {infantryHit} from './infantry_atlas.js?v=4';
 import {growInstanceCapacity} from './instanced_capacity.js?v=construction1';
 import {uploadInstances} from './instance_upload.js?v=1';
 import {drawFilteredSprite} from './sprite_resample_cache.js?v=perf10';
-import {VehicleSpriteCache} from './vehicle_sprite_cache.js?v=perf4';
+import {VehicleSpriteCache} from './vehicle_sprite_cache.js?v=perf11';
+import {CellBounds} from './cell_bounds.js?v=1';
+import {shareWheelMeshes,shadowParts,partVisible} from './vehicle_batches.js?v=1';
 import {updateSkinnedGeometry} from './skinned_geometry.js?v=27';
 import {RIFLE_GRIPS} from './rifleman_motion.js?v=22';
 import {poseInfantry,INFANTRY_ART} from './infantry_art.js?v=22';
-import {chooseSprite,infantryEffect,pruneSpritePoses,drawSpriteSlot,spriteStats,spriteReady,prepareSprites} from './prerendered_sprites.js?v=perf10';
+import {chooseSprite,infantryEffect,pruneSpritePoses,drawSpriteSlot,spriteStats,spriteReady,prepareSprites} from './prerendered_sprites.js?v=perf11';
 import {installBattleWear} from './battle_wear.js?v=13';
 import {prepareBuildingMechanics,poseBuildingMechanics,hasMovingMechanics,mechanicsDiagnostics,generationLightPower} from './building_mechanics.js?v=13';
 import {prepareBuildingDamage,resetBuildingDamage,applyBuildingDamage,isRedDamage,damagedLightPower,damageDiagnostics} from './building_damage.js?v=13';
@@ -18,7 +20,7 @@ import {createArchitectureShadowLight,prepareArchitectureShadows,configureArchit
 import {initializeArchitecturalOcclusion,applyArchitecturalOcclusion,architecturalOcclusionDiagnostics} from './architectural_occlusion.js?v=11';
 import {BakedDestruction,DESTRUCTION_KINDS,installBakedCollapseShader,collapseFrame,collapseSettled,collapseOpacity} from './baked_destruction.js?v=11';
 import {captureDestructionSource,exportDestructionSource} from './destruction_source.js?v=11';
-import { GroundShadows } from './ground_shadows.js?v=perf10';
+import { GroundShadows } from './ground_shadows.js?v=perf11';
 import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js?v=22';
 import { createIFV, IFV_ART } from './ifv_art.js?v=10';
 import { applyIndustrialFinish,initializeIndustrialMaterials,restoreIndustrialEnvironment,prepareIndustrialGeometry,industrialMaterialStats,stampIndustrialCoordinates } from './industrial_finish.js?v=13';
@@ -253,7 +255,11 @@ function buildCrowdDetail() {
   }
 }
 
-function remember(kind){if(kind!=='infantry')model.traverse(o=>{if(o.isMesh)o.geometry=prepareIndustrialGeometry(o.geometry);});assets.set(kind,{config,model,hull,turret,barrel,barrelRest,wheels,materials,detailMeshes,crowdMeshes,extraParts});}
+function remember(kind){if(kind!=='infantry')model.traverse(o=>{if(o.isMesh)o.geometry=prepareIndustrialGeometry(o.geometry);});
+ const asset={config,model,hull,turret,barrel,barrelRest,wheels,materials,detailMeshes,crowdMeshes,extraParts};
+ // Vehicles only: their parts move as rigid bodies and keep their materials.
+ if(['tank','ifv','harvester'].includes(kind)){shareWheelMeshes(wheels);asset.shadowParts=shadowParts(model,[hull,turret,barrel,...wheels,...extraParts].filter(Boolean));}
+ assets.set(kind,asset);}
 function selectAsset(kind){
  const a=assets.get(kind);if(!a)return false;
  if(model===a.model)return true;
@@ -480,17 +486,24 @@ function prepareBatchPage(cols,rows){
   for(const b of batches.values()){b.mesh.count=0;b.mesh.visible=false;}
   groundShadows.beginPage();
 }
-function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=null){
+const colorBounds=new CellBounds(),shadowBounds=new CellBounds();
+function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=null,measure=false){
+  if(measure){colorBounds.reset();shadowBounds.reset();}
   selectAsset(u.kind);pose(u,time);
   offsetMatrix.makeTranslation(cameraRight.x*cellX+cameraUp.x*cellY,cameraRight.y*cellX+cameraUp.y*cellY,cameraRight.z*cellX+cameraUp.z*cellY);
   offsetMatrix.scale(new THREE.Vector3(span/viewSpan,span/viewSpan,span/viewSpan));
   if(localOffset)offsetMatrix.multiply(new THREE.Matrix4().makeTranslation(...localOffset));
-  const posedSkeletons=new Set();
+  const posedSkeletons=new Set(),parts=assets.get(u.kind).shadowParts;
+  const castShadow=(source,count)=>{
+    const cast=groundShadows.append(source,offsetMatrix,count,collapseFrame(u,time));
+    if(measure&&cast)shadowBounds.add(source.geometry,cast,cameraRight,cameraUp);
+  };
   model.traverseVisible(src=>{
     if(!src.isMesh||Array.isArray(src.material))return;
-    const slot=src.isSkinnedMesh?(skinSlots.get(src.uuid)||0):0;if(src.isSkinnedMesh)skinSlots.set(src.uuid,slot+1);const batchKey=src.isSkinnedMesh?src.uuid+':skin:'+slot:src.uuid;
+    const slot=src.isSkinnedMesh?(skinSlots.get(src.uuid)||0):0;if(src.isSkinnedMesh)skinSlots.set(src.uuid,slot+1);const shared=src.userData.batch,batchKey=src.isSkinnedMesh?src.uuid+':skin:'+slot:shared?.key||src.uuid;
+    const room=capacity*(shared?.uses||1);
     let b=batches.get(batchKey);
-    if(b)growInstanceCapacity(b,capacity,{ground:'assemblyGroundOffset',fractureFrame:'collapseFrame',damage:'battleDamage'});
+    if(b)growInstanceCapacity(b,room,{ground:'assemblyGroundOffset',fractureFrame:'collapseFrame',damage:'battleDamage'});
     if(!b){
       const team=/TeamColor/.test(src.material.name),mat=src.material.clone();
       // Material.clone does not copy shader callbacks. Reinstall on atlas copies.
@@ -507,7 +520,7 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
       if(u._collapseAt!=null||['turret','factory','hq','mcv',...INDUSTRIAL_KINDS].includes(u.kind)){
         // Each atlas cell has a different camera-plane offset. Remove that offset
         // before clipping the underground assembly against the real ground plane.
-        geometry=src.geometry.clone();ground=new THREE.InstancedBufferAttribute(new Float32Array(capacity),1);
+        geometry=src.geometry.clone();ground=new THREE.InstancedBufferAttribute(new Float32Array(room),1);
         geometry.setAttribute('assemblyGroundOffset',ground);
         const surfaceCompile=mat.onBeforeCompile,surfaceProgram=mat.customProgramCacheKey();
         mat.onBeforeCompile=(shader,renderer)=>{
@@ -519,14 +532,15 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
         };
         mat.customProgramCacheKey=()=> surfaceProgram+'|assembly-ground-v2';
       }
-      if(mat.userData.collapseKind){if(geometry===src.geometry)geometry=src.geometry.clone();fractureFrame=new THREE.InstancedBufferAttribute(new Float32Array(capacity),1);geometry.setAttribute('collapseFrame',fractureFrame);}
-      if(installBattleWear(mat,u.kind)){if(geometry===src.geometry)geometry=src.geometry.clone();damage=new THREE.InstancedBufferAttribute(new Float32Array(capacity),1);geometry.setAttribute('battleDamage',damage);}
-      const mesh=new THREE.InstancedMesh(geometry,mat,capacity);mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      if(mat.userData.collapseKind){if(geometry===src.geometry)geometry=src.geometry.clone();fractureFrame=new THREE.InstancedBufferAttribute(new Float32Array(room),1);geometry.setAttribute('collapseFrame',fractureFrame);}
+      if(installBattleWear(mat,u.kind)){if(geometry===src.geometry)geometry=src.geometry.clone();damage=new THREE.InstancedBufferAttribute(new Float32Array(room),1);geometry.setAttribute('battleDamage',damage);}
+      const mesh=new THREE.InstancedMesh(geometry,mat,room);mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       configureArchitectureShadowMesh(mesh,u._collapseAt!=null||DESTRUCTION_KINDS.includes(u.kind));
-      b={mesh,skin:!!src.isSkinnedMesh,ground,fractureFrame,damage,core:src.material.userData.powerCore,team,luminaire,capacity,dark:src.material.name.includes('recessed')};batches.set(batchKey,b);batchScene.add(mesh);
+      b={mesh,skin:!!src.isSkinnedMesh,ground,fractureFrame,damage,core:src.material.userData.powerCore,team,luminaire,capacity:room,dark:src.material.name.includes('recessed')};batches.set(batchKey,b);batchScene.add(mesh);
     }
     let shadowSource=src;if(src.isSkinnedMesh){if(!posedSkeletons.has(src.skeleton)){src.skeleton.update();posedSkeletons.add(src.skeleton);}updateSkinnedGeometry(src,b.mesh.geometry);shadowSource={uuid:batchKey,geometry:b.mesh.geometry,matrixWorld:src.matrixWorld,material:src.material,skinSnapshot:true};}
-    groundShadows.append(shadowSource,offsetMatrix,capacity,collapseFrame(u,time));
+    if(!parts)castShadow(shadowSource,capacity);
+    if(measure)colorBounds.add(src.geometry,src.matrixWorld,cameraRight,cameraUp);
     const n=b.mesh.count++;b.mesh.visible=true;
     if(b.damage)b.damage.setX(n,isRedDamage(u)?1:0);
     if(b.ground)b.ground.setX(n,offsetMatrix.elements[13]);
@@ -534,6 +548,7 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
     instanceMatrix.multiplyMatrices(offsetMatrix,src.matrixWorld);b.mesh.setMatrixAt(n,instanceMatrix);
     b.mesh.setColorAt(n,b.team?(b.dark?tint.clone().multiplyScalar(.45):tint):b.luminaire?white.clone().multiplyScalar(lightPower(u)*(b.core!=null?generationLightPower(u,time,b.core):damagedLightPower(u,time))):white);
   });
+  if(parts)for(const {node,shape} of parts)if(partVisible(node,model))castShadow({uuid:shape.uuid,geometry:shape.geometry,matrixWorld:node.matrixWorld},capacity*shape.uses);
 }
 
 // Render fresh poses into frame-local pages before painter-order composition.
@@ -627,7 +642,7 @@ api.beginFrame = function(units,time,view) {
     const vehicleKey=vehicleVisualKey(u,time,zoom,color(u),lightPower(u),visible.length>=48);
     if(vehicleKey){
       const cached=vehicleSprites.get(vehicleKey);vehicleKeys.set(u.id,vehicleKey);
-      if(cached){frameSlots.set(u.id,{canvas:cached.canvas,x:cached.x,y:cached.y,res:cached.res,size:cached.size,displayReady:true});groundShadows.slots.set(u.id,{canvas:cached.shadow,x:cached.x,y:cached.y,res:cached.res,size:cached.size,displayReady:true});continue;}
+      if(cached){frameSlots.set(u.id,cached.color);groundShadows.slots.set(u.id,cached.shade);continue;}
       const leader=vehicleLeaders.get(vehicleKey);
       if(leader!=null){vehicleAliases.set(u.id,leader);continue;}
       vehicleLeaders.set(vehicleKey,u.id);
@@ -678,11 +693,14 @@ api.beginFrame = function(units,time,view) {
     let canvas=framePages[pageCount];
     if(!canvas)canvas=framePages[pageCount]=document.createElement('canvas');
     if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+    const pageItems=[];
     for(let i=0;i<chunk.length;i++){
       const u=chunk[i],x=(i%cols)*res,y=Math.floor(i/cols)*res;
       const cx=((i%cols)+.5-cols/2)*span,cy=(rows/2-Math.floor(i/cols)-.5)*span,tint=new THREE.Color(color(u));
       const unitSpan=assets.get(u.kind).config.renderSpan,unitSize=unitSpan*20/Math.sqrt(2)*zoom;
-      appendPose(u,time,cx,cy,capacity,tint,unitSpan);
+      const vehicleKey=vehicleKeys.get(u.id);
+      appendPose(u,time,cx,cy,capacity,tint,unitSpan,null,!!vehicleKey);
+      if(vehicleKey)pageItems.push({key:vehicleKey,x,y,res,size:unitSize,bounds:colorBounds.fraction(unitSpan),shadowBounds:shadowBounds.fraction(unitSpan)});
       if(u.kind===TOOLS&&u.customer){
         const v=u.customer,D=window.OUService;
         appendPose(v,time,cx,cy,capacity,tint,unitSpan,[(v.x-u.x)/D.scale,D.height(u.depot.bay),(v.y-u.y)/D.scale]);
@@ -701,11 +719,10 @@ api.beginFrame = function(units,time,view) {
     api.gpuDrawCalls+=renderer.info.render.calls;
     const copy=canvas.getContext('2d');copy.clearRect(0,0,width,height);
     copy.drawImage(renderer.domElement,0,renderer.domElement.height-height,width,height,0,0,width,height);
-    const pageItems=chunk.flatMap((u,i)=>{const key=vehicleKeys.get(u.id),size=assets.get(u.kind).config.renderSpan*20/Math.sqrt(2)*zoom;return key?[{key,x:(i%cols)*res,y:Math.floor(i/cols)*res,res,size}]:[];});
-    const savedPage=vehicleSprites.capturePage(pageItems,canvas,shadowCanvas,width,height);
+    const savedPage=vehicleSprites.capturePage(pageItems,canvas,shadowCanvas);
     for(let i=0;i<chunk.length;i++){
       const u=chunk[i],key=animationKeys.get(u.id),vehicleKey=vehicleKeys.get(u.id);
-      if(vehicleKey){const saved=savedPage.get(vehicleKey)||vehicleSprites.capture(vehicleKey,canvas,shadowCanvas,(i%cols)*res,Math.floor(i/cols)*res,res,assets.get(u.kind).config.renderSpan*20/Math.sqrt(2)*zoom);frameSlots.set(u.id,{canvas:saved.canvas,x:saved.x,y:saved.y,res:saved.res,size:saved.size,displayReady:true});groundShadows.slots.set(u.id,{canvas:saved.shadow,x:saved.x,y:saved.y,res:saved.res,size:saved.size,displayReady:true});}
+      if(vehicleKey){const saved=savedPage.get(vehicleKey);frameSlots.set(u.id,saved.color);groundShadows.slots.set(u.id,saved.shade);}
       if(key!=null)retainCell(animatedSnapshots,u.id,u,key,canvas,shadowCanvas,(i%cols)*res,Math.floor(i/cols)*res,res,assets.get(u.kind).config.renderSpan*20/Math.sqrt(2)*zoom);
       const entry=settled.get(u.id);if(!entry)continue;
       const still=document.createElement('canvas');still.width=still.height=res;

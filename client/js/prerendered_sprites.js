@@ -83,6 +83,7 @@ export function drawSpriteSlot(ctx,slot,p){
   if(slot.base)drawSparseSprite(ctx,slot,p.x,p.y,k);
   else draw(slot);
  }
+ else if(slot.displayReady&&slot.w){const k=size/res;drawFilteredSprite(ctx,canvas,x,y,slot.w,slot.h,p.x+(slot.ox-res/2)*k,p.y+(slot.oy-res/2)*k,slot.w*k,slot.h*k);}
  else if(slot.silhouette||slot.displayReady)drawFilteredSprite(ctx,canvas,x,y,res,res,p.x-size/2,p.y-size/2,size,size);
  else ctx.drawImage(canvas,x,y,res,res,p.x-size/2,p.y-size/2,size,size);
  ctx.imageSmoothingEnabled=smoothing;ctx.imageSmoothingQuality=quality;
