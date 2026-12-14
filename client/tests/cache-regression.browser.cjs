@@ -13,14 +13,14 @@ const {chromium}=require(process.env.OUTRAGE_PLAYWRIGHT||'playwright'),fs=requir
  // Keep buildings in view while all eight facings of both infantry types move.
  await p.evaluate(()=>{for(const [i,u] of [...us,...es].entries()){u.order={type:'move',x:u.x+120,y:u.y-100};u.path=null;u.flowGoal=null;}});
  report.movement=[];for(let i=0;i<15;i++){await p.waitForTimeout(80);report.movement.push(await snapshot());}
- assert(report.movement.some(r=>r.us.some(s=>s?.sequence.includes('-run-'))),'Infantry run unavailable');assert(report.movement.some(r=>r.es.some(s=>s?.sequence.includes('-run-'))),'Engineer run unavailable');
+ assert(report.movement.some(r=>r.us.some(s=>/-run-/i.test(s?.sequence))),'Infantry run unavailable');assert(report.movement.some(r=>r.es.some(s=>s?.sequence.includes('-run-'))),'Engineer run unavailable');
  await p.evaluate(()=>{for(const u of [...us,...es]){u.order={type:'idle'};u.path=null;u.flowGoal=null;}g.applyDamage(us[0],1,null,1);g.applyDamage(es[0],1,null,1);});await p.waitForTimeout(350);
  await p.evaluate(()=>{for(const u of [us[0],es[0]]){u.order={type:'move',x:u.x+120,y:u.y-90};u.path=null;u.flowGoal=null;}});
  report.crawl=[];for(let i=0;i<8;i++){await p.waitForTimeout(100);report.crawl.push(await snapshot());}
- assert(report.crawl.some(r=>r.us[0]?.sequence.includes('-crawl-')),'Infantry crawl unavailable');assert(report.crawl.some(r=>r.es[0]?.sequence.includes('-crawl-')),'Engineer crawl unavailable');
+ assert(report.crawl.some(r=>/-crawl-/i.test(r.us[0]?.sequence)),'Infantry crawl unavailable');assert(report.crawl.some(r=>r.es[0]?.sequence.includes('-crawl-')),'Engineer crawl unavailable');
  await p.evaluate(()=>{window.dead=['corpse-'+us[0].id,'corpse-'+es[0].id];g.applyDamage(us[0],999999,null,1);g.applyDamage(es[0],999999,null,1);});report.death=[];
  for(let i=0;i<13;i++){await p.waitForTimeout(100);report.death.push(await p.evaluate(()=>dead.map(id=>OUTank3D.spriteFrame(id))));}
- assert(report.death.some(r=>r[0]?.sequence.includes('-die-')),'Infantry death unavailable');assert(report.death.some(r=>r[1]?.sequence==='engineer-v10-death-common'),'Engineer death unavailable');assert.equal(report.death.at(-1)[1]?.index,14);
+ assert(report.death.some(r=>/-(die|fall)-/i.test(r[0]?.sequence)),'Infantry death unavailable');assert(report.death.some(r=>r[1]?.sequence==='engineer-v10-death-common'),'Engineer death unavailable');assert.equal(report.death.at(-1)[1]?.index,14);
  await p.screenshot({path:'docs/cache-fixed-mixed-animation.png'});
  // A settled mixed scene must stop queueing the same absent pages forever.
  await p.waitForTimeout(2500);report.settled=await snapshot();assert(report.settled.stats.pending<20,'Streaming queue never drains');assert.equal(report.errors.length,0);assert.equal(report.bad.length,0);

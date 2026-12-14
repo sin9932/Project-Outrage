@@ -15,6 +15,9 @@ The owner requires refactoring alongside feature development. This policy applie
   Record what passed and the remaining limitations.
 - Keep implementation, fixtures and developer-only scenarios separate.
 - Work on an isolated branch/worktree; preserve the owner's uncommitted work.
+- `project_outrage/Project-Outrage` (branch `main`) is the game that gets played and launched.
+  Folders under `project_outrage/branch` are temporary worktrees: merge finished work into `main`
+  instead of letting a worktree become the newest copy.
 - Explain GitHub publication before pushing when no publication authorization exists.
 
 - Use Red Alert 2 as the default reference for this project’s fixed isometric presentation, controls and unit/building behavior.
