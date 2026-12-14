@@ -131,24 +131,43 @@
    if(!litTrace(tr)||tr.delay>0||tr.life<=0)continue;
    const scout=tr.kind==='snip',ifv=tr.fx==='ifv';
    const type=scout?tint(tr.team,SCOUT):ifv?tint(tr.team,VEHICLE):RIFLE;
-   const span=tr.maxLife??(scout ? .8 : .11),age=span-tr.life;
-   const duration=scout ? .126 : span*.86,t=clamp(age/duration);
-   const x=mix(tr.x0,tr.x1,t),y=mix(tr.y0,tr.y1,t);
-   if(!visible(x,y))continue;
-   const p=project(x,y),h=(tr.z0||0)*scale*(1-t);
-   const alpha=scout?Math.pow(clamp(tr.life/span),2):clamp(tr.life/(span*.22));
-   const tail=scout?0:Math.max(0,t-.27);
-   const tx=mix(tr.x0,tr.x1,tail),ty=mix(tr.y0,tr.y1,tail);
-   const f=clearFraction(x,y,tx,ty);
-   const a=project(mix(x,tx,f),mix(y,ty,f));
-   const lift=(tr.z0||0)*scale*(1-mix(t,tail,f));
-   const headVisible=inView(p.x,p.y,margin);
-   if(!headVisible&&!inView(a.x,a.y,margin))continue;
-   streak(type,a.x,a.y-lift,p.x,p.y-h,(scout?1.7:ifv?2.45:1.95)*z,alpha);
-   if(!headVisible)continue;
-   const power=scout?clamp((duration+.105-age)/.105):alpha;
-   if(power>0)shine(type,p.x,p.y,h,scout?36:ifv?26:19,power);
-   if(t===1&&power>0&&!busy)tile(type,BURST,p.x,p.y,16*z,9*z,power);
+   // Hitscan paints complete visible intervals on the first frame. Only the
+   // intensity changes with age, never the position of a projectile head.
+   const alpha=clamp(tr.life/(tr.maxLife||tr.life))**.72;
+   const a=project(tr.x0,tr.y0),b=project(tr.x1,tr.y1);
+   const lift=(tr.z0||0)*scale,ay=a.y-lift;
+   const reach=Math.hypot(a.x-b.x,ay-b.y);
+   if(!inView((a.x+b.x)*.5,(ay+b.y)*.5,margin+reach*.5))continue;
+   const n=Math.max(1,Math.ceil(Math.hypot(tr.x1-tr.x0,tr.y1-tr.y0)/12));
+   if(!Number.isFinite(n))continue;
+   ctx.beginPath();
+   let start=-1,paint=false,last=false;
+   for(let i=0;i<=n;i++){
+    const t=i/n;
+    last=visible(mix(tr.x0,tr.x1,t),mix(tr.y0,tr.y1,t));
+    if(last&&start<0)start=i;
+    if(start>=0&&(!last||i===n)){
+     const end=last?i:i-1;
+     if(end>start){
+      ctx.moveTo(mix(a.x,b.x,start/n),mix(ay,b.y,start/n));
+      ctx.lineTo(mix(a.x,b.x,end/n),mix(ay,b.y,end/n));
+      paint=true;
+     }
+     start=-1;
+    }
+   }
+   if(paint){
+    const w=(scout?1.32:1.05)*z;
+    ctx.strokeStyle=colors[type][2];
+    if(!busy){ctx.globalAlpha=sceneAlpha*alpha*.17;ctx.lineWidth=w*6;ctx.stroke();}
+    ctx.globalAlpha=sceneAlpha*alpha*.55;ctx.lineWidth=w*2.3;ctx.stroke();
+    ctx.strokeStyle=scout?'#ecfcff':colors[type][1];
+    ctx.globalAlpha=sceneAlpha*alpha;ctx.lineWidth=Math.max(.8,w);ctx.stroke();
+   }
+   if(last&&inView(b.x,b.y,margin)){
+    shine(type,b.x,b.y,0,scout?29:14,alpha);
+    if(!busy)tile(type,BURST,b.x,b.y,14*z,8*z,alpha);
+   }
   }
   for(const flash of flashes){
    if(flash.delay>0||flash.life<=0||!visible(flash.x,flash.y))continue;

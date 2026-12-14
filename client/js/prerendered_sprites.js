@@ -1,4 +1,4 @@
-import {infantrySequences,specialistSequences,infantryPick} from './infantry_atlas.js?v=sp2';
+import {infantrySequences,specialistSequences,infantryPick} from './infantry_atlas.js?v=sp3';
 import {drawFilteredSprite} from './sprite_resample_cache.js?v=ff1';
 import {drawSparseSprite,sparseBounds,sparseArt} from './sparse_sprite.js?v=ff1';
 import {infantryClip,infantryFacing,INFANTRY_GAIT} from './rifleman_motion.js?v=22';
@@ -45,7 +45,10 @@ export const spriteReady=Promise.all([loadManifest(new URL('manifest.json',root)
  // firstIdle: the idle frame that continues the last assembly frame.
  const radar=buildings?{...buildings['radar-idle'],firstIdle:0}:{...m.sequences['radar-idle'],duration:3.84,firstIdle:5};
  manifest={...m.sequences,...buildings,...e.sequences,...infantry,...specialists,'radar-idle':radar};
- spriteStats.radar={cycleSeconds:radar.duration,frames:radar.count,rotation:'full circle'};spriteStats.engineer=crew?{version:2,run_seconds:.6,crawl_seconds:.6}:{...e.contract,run_seconds:.24,crawl_seconds:.24};spriteStats.ready=true;}).catch(e=>{spriteStats.error=String(e);});
+ spriteStats.radar={cycleSeconds:radar.duration,frames:radar.count,rotation:'full circle'};const playback=globalThis.OUInfantryMotion?.C?.movementPlayback||1;
+ spriteStats.engineer=crew?{version:2,run_seconds:.6/playback,crawl_seconds:.2/playback}:
+  {...e.contract,run_seconds:.24,crawl_seconds:.24};
+ spriteStats.ready=true;}).catch(e=>{spriteStats.error=String(e);});
 function pump(){
  if(!worker){worker=new Worker(new URL('./prerender_palette_worker.js?v=28',import.meta.url));worker.onmessage=({data})=>{
   const job=[...pending.values()].find(j=>j.id===data.id);if(!job)return;active--;pending.delete(job.key);

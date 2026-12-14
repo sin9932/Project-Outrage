@@ -2409,7 +2409,7 @@
       const lite = fxCount > 28 || ultraLite;
       const bursts = ultraLite ? 1 : (lite ? 2 : 4);
       const gap = 0.07;
-      const tracerLife = 0.11;
+      const tracerLife = 0.055;
       const muzzleLife = 0.045;
       // Only the visual event waits for the second pose. Damage stays on this tick.
       const lead=shooter.kind==='infantry' ? Math.max(0,shooter.firePose.effectAt-state.t) : 0;
@@ -2488,7 +2488,7 @@
       const my = shooter.y + ny*12;
       const m0 = vehicleMuzzle || lift(mx, my);
 
-      spawnTrace(m0.x, m0.y, target.x, target.y, shooter.team, { kind:"snip", fx:shooter.kind, life: 0.80, maxLife: 0.80, delay, z0:vehicleMuzzle?.z||0 });
+      spawnTrace(m0.x, m0.y, target.x, target.y, shooter.team, { kind:"snip", fx:shooter.kind, life: 0.10, delay, z0:vehicleMuzzle?.z||0 });
 
       const f0 = vehicleMuzzle || lift(shooter.x + nx*14, shooter.y + ny*14);
       flashes.push({ fx:'sniper', team:shooter.team, maxLife:.075, x: f0.x, y: f0.y, z:vehicleMuzzle?.z||0, r: 18 + Math.random()*6, life: .075, delay });

@@ -45,10 +45,11 @@ for(const kind of ['engineer','sniper'])for(let d=0;d<8;d++){
  at(u,0,'Idle',0);
  motion.travel(u,1);
  const tech=kind==='engineer';
- for(let i=0;i<30;i++)at(u,1+i*(tech?2:3)/30,tech?'Run':'Stalk',i%(tech?9:14));
+ for(let i=0;i<30;i++)at(u,1+i*(tech?2:3)/36,tech?'Run':'Stalk',i%(tech?9:14));
  motion.hit(u,5);
- at(u,5,'Lower',0);at(u,5.3,'Crawl',1);
- u.vx=0;motion.travel(u,5.4);at(u,5.4,'Prone',0);
+ at(u,5,'Lower',0);at(u,5.3,'Prone',0);
+ for(let i=0;i<12;i++)at(u,5.44+i/36,'Crawl',i%6);
+ u.vx=0;motion.travel(u,5.9);at(u,5.9,'Prone',0);
  if(!tech)for(const [t,low]of [[6,'Prone'],[10,'']]){
   motion.shot(u,t);
   const name=low+'Attack';
@@ -65,6 +66,18 @@ for(const kind of ['engineer','sniper'])for(let d=0;d<8;d++){
  for(let i=0;i<35;i++)at(u,14+i/30,'Fall',Math.min(29,i),7);
 }
 console.log('692 frame pairs, page bounds, picking, movement, both two-pose attacks, recovery and distinct SE falls passed');
+// Synchronously suppress moving units. A second hit must not restart the cycle.
+const group=['infantry','engineer','sniper'].map(kind=>({kind,faceDir:0,order:{type:'move'},vx:110}));
+for(const a of group){motion.travel(a,1);motion.hit(a,2);}
+for(let frame=0;frame<150;frame++){
+ const t=2+frame/60;
+ if(frame===46)for(const a of group)motion.hit(a,t);
+ const poses=group.map(a=>motion.spriteAt(a,t));
+ if(frame>=27){
+  assert(poses.every(p=>p.name==='Crawl'&&p.tick===poses[0].tick));
+  assert.equal(poses[0].tick,Math.floor((t-2.44)*36+1e-6));
+ }
+}
 const T=g.TILE,dt=1/60;
 g.state.t=10;
 function step(n=1){while(n--){g.state.t+=dt;g.sim.tickSim(dt);}}
@@ -80,7 +93,7 @@ g.commands.issueMoveAll(x+5*T,y);step(12);
 g.commands.issueMoveAll(x-5*T,y);step(35);
 assert.equal(u.x,x);assert.equal(u.y,y);
 step(3);assert(u.x<x);assert.match(pick(u).key,/Stalk/);
-g.applyDamage(u,1);step(20);assert.match(pick(u).key,/Crawl/);
+g.applyDamage(u,1);step(30);assert.match(pick(u).key,/Crawl/);
 const deaths=[];
 globalThis.OUTank3D={status:'disabled',hasSpecialist:k=>k==='sniper'||k==='engineer',
  onInfantryDeath:(unit,t)=>deaths.push({...unit,_engineerDeath:t})};

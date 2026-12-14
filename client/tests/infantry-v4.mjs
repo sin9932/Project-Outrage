@@ -25,7 +25,7 @@ for(const frame of data.frames)for(const r of [frame.color,frame.shadow]){
 }
 assert.equal(data.hz,motion.hz);
 assert.equal(data.frames.length,326);
-const strideTime=1/11; // 100 ms / 1.10, before rounding to the simulation clock
+const strideTime=1/(11*1.20); // 1.10 unit speed, 1.20 animation multiplier
 assert.equal(motion.speed({kind:'infantry'},0),1.10);
 for(const kind of ['engineer','sniper','tank'])assert.equal(motion.speed({kind},0),1);
 for(const dir of [0,4]){
@@ -70,7 +70,7 @@ for(let d=0;d<8;d++){
  at(u,5,'Duck',0,d);at(u,5+1/30,'Duck',1,d);
  at(u,5.10,'Crouch',0,d);at(u,5.18,'Down',0,d);at(u,5.22,'Down',1,d);
  at(u,5.25,'Prone',0,d);
- for(let i=0;i<12;i++)at(u,5.44+i/30,'Crawl',i%6,d);
+ for(let i=0;i<12;i++)at(u,5.44+i/36,'Crawl',i%6,d);
  assert.equal(motion.damage(u,6),.70);assert.equal(motion.speed(u,6),.38);
  u.vx=0;motion.travel(u,6);u.fireDir=d;u.shootCd=.55;
  for(const [t,clip,base] of [[6,'ProneAttack','Prone'],[11,'Attack','Idle']]){

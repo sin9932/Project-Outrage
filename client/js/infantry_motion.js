@@ -1,7 +1,7 @@
-/* Simulation owns suppression and action times in seconds. The upright infantry
- * stride scales travel and animation together so distance per cycle stays fixed. */
+/* Simulation owns travel and suppression. Movement playback changes the
+ * pose cadence without changing map speed, cooldowns or action timestamps. */
 (function(g){
- const C=Object.freeze({down:.24,hold:3.5,up:.42,runRate:1.10,crawlSpeed:.38,proneDamage:.70,corpseLife:4.5});
+ const C=Object.freeze({down:.24,hold:3.5,up:.42,runRate:1.10,movementPlayback:1.20,crawlSpeed:.38,proneDamage:.70,corpseLife:4.5});
  const hz=30, attackLead=3/hz, ticks=seconds=>Math.max(0,Math.floor(seconds*hz+1e-6));
  // Separate the two held poses from the one-shot follow-through.
  const sniper=Object.freeze({flash:7,cycle:15,end:39});
@@ -16,7 +16,7 @@
  function hit(u,t){
   if(!supports(u))return;
   const p=poseAt(u,t);
-  if(u.kind==='infantry'&&p.state==='ready')u.duckAt=t;
+  if(p.state==='ready')u.duckAt=t;
   u.proneAt=p.blend>.98?t-C.down:t-p.blend*C.down;u.proneUntil=t+C.hold;
  }
  function speed(u,t){
@@ -56,8 +56,17 @@
  }
  function spriteAt(u,t){
   const dir=u.faceDir??u.dir??6;
-  const at=(name,start,direction=dir)=>({name,dir:direction,
-   tick:ticks((t-start)*(name==='Run'&&u.kind==='infantry'?C.runRate:1))});
+  const at=(name,start,direction=dir,rate=1)=>({name,dir:direction,tick:ticks((t-start)*rate)});
+  // Playback is separate from movement balance. Use the same contact time,
+  // prone hold and six-frame cadence on all three rigs, even after a repeat hit.
+  function locomotion(low){
+   const start=low?(u.duckAt??u.proneAt)+C.down+6/hz:0;
+   if(!u.stride||u.stride.order!==u.order||(low&&t+1e-7<start))
+    return at(low?'Prone':'Idle',0);
+   const name=low?'Crawl':u.kind==='sniper'?'Stalk':'Run';
+   const rate=C.movementPlayback*(!low&&u.kind==='infantry'?C.runRate:1);
+   return at(name,Math.max(u.stride.at,start),dir,rate);
+  }
   if(u._engineerDeath!=null)return at('Fall',u._engineerDeath,7);
   const pose=poseAt(u,t);
   if(u.kind==='sniper'||u.kind==='engineer'){
@@ -68,10 +77,7 @@
    }
    if(pose.state==='down'||pose.state==='up')
     return {name:'Lower',dir,tick:Math.min(2,Math.floor(pose.blend*3))};
-   const low=pose.state==='prone';
-   if(u.stride&&u.stride.order===u.order)
-    return at(low?'Crawl':u.kind==='engineer'?'Run':'Stalk',u.stride.at);
-   return at(low?'Prone':'Idle',0);
+   return locomotion(pose.state==='prone');
   }
   // Fit the short flinch and descent inside the existing suppression window.
   if(pose.state==='down'){
@@ -88,12 +94,7 @@
    if(finishing||(shot.order===u.order&&shot.target===u.target))
     return at(low?'ProneAttack':'Attack',shot.at,shot.dir??dir);
   }
-  if(low&&ticks(t-(u.duckAt??u.proneAt)-C.down)<6)return at('Prone',t);
-  if(u.stride&&u.stride.order===u.order){
-   const start=low?Math.max(u.stride.at,(u.duckAt??u.proneAt)+C.down+6/hz):u.stride.at;
-   return at(low?'Crawl':'Run',start);
-  }
-  return at(low?'Prone':'Idle',0);
+  return locomotion(low);
  }
  g.OUInfantryMotion={C,supports,poseAt,hit,speed,damage,cycling,shot,travel,spriteAt,hz};
 })(globalThis);

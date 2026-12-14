@@ -30,7 +30,9 @@ function sheets(data,folder,resolution,version){
    views.forEach((ids,dir)=>{
     if(ids.length!==count||ids.some(i=>!pairs[i]))throw Error('Incomplete '+name);
     const key=prefix+name+'-'+(name==='Fall'?7:dir);
-    sequences[key]={res,span,count,loop,ticks,effect:effects?.[dir],frames:ids.map(i=>pairs[i])};
+    // V2 source holds each crawl drawing for three ticks. In play all six-key
+    // crawl sheets follow the single-tick V4 clock before playback scaling.
+    sequences[key]={res,span,count,loop,ticks:name==='Crawl'?1:ticks,effect:effects?.[dir],frames:ids.map(i=>pairs[i])};
    });
   }
  }

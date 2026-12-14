@@ -2,11 +2,11 @@
 const assert=require('node:assert/strict');
 const g=require('./game-fixture.cjs');
 const lights=globalThis.OUCombatLights;
-const calls=[],stack=[],noop=()=>{};
+const calls=[],lines=[],stack=[],noop=()=>{};
 let sheets=0;
 const ctx={
  globalAlpha:.78,globalCompositeOperation:'source-over',shadowBlur:7,
- beginPath:noop,moveTo:noop,lineTo:noop,fill:noop,ellipse:noop,stroke:noop,
+ beginPath:noop,moveTo(x,y){this.pen=[x,y];},lineTo(x,y){lines.push([...this.pen,x,y]);},fill:noop,ellipse:noop,stroke:noop,
  translate:noop,rotate:noop,transform:noop,fillRect:noop,
  createRadialGradient:()=>({addColorStop:noop}),createLinearGradient:()=>({addColorStop:noop}),
  save(){stack.push([this.globalAlpha,this.globalCompositeOperation,this.shadowBlur]);},
@@ -21,7 +21,7 @@ const ctx={
 const element=document.createElement;
 document.createElement=k=>{assert.equal(k,'canvas');sheets++;return {getContext:()=>ctx};};
 function paint(effects,opt={}){
- calls.length=0;
+ calls.length=lines.length=0;
  const record=JSON.stringify(effects);
  lights.draw(ctx,{bullets:[],traces:[],flashes:[],project:(x,y)=>({x,y}),
   visible:()=>true,inView:()=>true,zoom:1,heightToScreen:.6,player:0,...effects,...opt});
@@ -32,14 +32,21 @@ function paint(effects,opt={}){
 }
 const trace={kind:'mg',fx:'infantry',x0:10,x1:310,y0:80,y1:80,z0:25,team:0,maxLife:.11,life:.09};
 assert.equal(paint({traces:[{...trace,delay:.02}]}).length,0);
-const [first]=paint({traces:[trace]});
-assert(first.x>10&&first.x<150&&first.y===80&&first.tint===1);
-assert(paint({traces:[{...trace,life:.05}]})[0].x>first.x);
-paint({traces:[trace]},{visible:x=>x<=15||x>=299});
-assert.equal(calls.length,0,'no moving lights over unexplored ground');
-paint({traces:[trace]},{inView:()=>false});assert.equal(calls.length,0);
-paint({traces:[{...trace,kind:'snip',life:.55,maxLife:.8}]},{visible:x=>x>290||x<30});
-assert(!calls.some(c=>c.col===2&&c.w>20),'tail continued through fog');
+for(const kind of ['mg','snip']){
+ const t={...trace,kind};
+ for(const life of [.11,.07,.001]){
+  const [pool]=paint({traces:[{...t,life}]});
+  assert.deepEqual(lines,[[10,65,310,80]],'the whole beam flashes in place');
+  if(life>.01)assert(pool.x===310&&pool.y===80);
+ }
+ paint({traces:[t]},{visible:()=>false});
+ assert(!calls.length&&!lines.length);
+ paint({traces:[t]},{inView:()=>false});
+ assert(!calls.length&&!lines.length);
+ paint({traces:[t]},{visible:x=>x<60||x>260});
+ assert.equal(lines.length,2);
+ assert(lines[0][2]<60&&lines[1][0]>260,'beam crossed fog');
+}
 const shell={kind:'shell',x:70,y:150,x0:20,y0:150,x1:120,y1:150,z0:30,h:18,t:.5};
 for(const z of [.75,1,2.5]){
  const [pool]=paint({bullets:[shell]},{zoom:z});
@@ -70,6 +77,7 @@ for(const [j,kind]of ['infantry','sniper','tank','ifv'].entries()){
   assert.equal(fx.flashes[0].z,b.z0);assert.equal(fx.flashes[0].x,b.x0);
  }else{
   assert.equal(fx.traces[0].fx,kind);
+  assert.equal(fx.traces[0].maxLife,kind==='sniper' ? .1 : .055);
   assert.equal(paint(fx).length,0);
   while(fx.traces[0].delay>0)step();
  }
