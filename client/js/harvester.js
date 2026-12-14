@@ -38,6 +38,16 @@
      return b.tx+b.ty+b.tw+b.th-2+.01+(u.x+u.y)/T*.00001;
    return null;
  };
+ // Refinery ramp in metres from the footprint centre (asset/model/buildings): the
+ // deck falls from the hopper to the ground. Returns how far a unit on it is
+ // raised on screen, averaged over its wheels. Presentation only.
+ H.ramp=Object.freeze({top:1.215,from:6.54,slope:.254,halfWidth:3.1,wheelbase:2,hopper:1.5,throw:1.7});
+ H.deckLift=(u,b)=>{
+   const R=H.ramp,x=(u.x-b.x)/H.scale,z=(u.y-b.y)/H.scale;
+   if(b.kind!=='refinery'||x<0||Math.abs(z)>R.halfWidth)return 0;
+   const height=q=>Math.max(0,R.top-Math.max(0,q-R.from)*R.slope);
+   return (height(x-R.wheelbase)+height(x)+height(x+R.wheelbase))/3*H.scale*g.OUTankConfig.heightToScreen;
+ };
  H.approach=(b,T)=>{const p=H.port(b);return{x:(p.tx+1.5)*T,y:(p.ty+.5)*T};};
  H.dock=(b,T)=>{const p=H.port(b);return{x:(p.tx+.5)*T,y:(p.ty+.5)*T};};
  H.drive=(u,dx,dy,dt,dir8)=>{const m=g.OUTankMotion,target=Math.atan2(dy,dx);

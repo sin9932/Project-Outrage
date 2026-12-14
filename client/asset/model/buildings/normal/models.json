@@ -1,0 +1,208 @@
+{
+ "refinery": {
+  "kind": "refinery",
+  "footprint": [
+   4,
+   3
+  ],
+  "glb": "refinery.glb",
+  "triangles": 40552,
+  "vertices": 64813,
+  "batches": 88,
+  "materials": 21,
+  "min": [
+   -10.89,
+   0,
+   -6.56
+  ],
+  "max": [
+   10.95,
+   11.6794,
+   8.0785
+  ],
+  "clips": {
+   "Build": 1.6,
+   "Idle": 4
+  },
+  "anchors": {
+   "HarvesterDock": [
+    8.25,
+    0,
+    0
+   ],
+   "Exhaust_0": [
+    -7.74,
+    11.25,
+    2.68
+   ],
+   "Exhaust_1": [
+    -7.74,
+    11.65,
+    -2.68
+   ]
+  },
+  "ortho": 23.689590454101562
+ },
+ "power": {
+  "kind": "power",
+  "footprint": [
+   2,
+   2
+  ],
+  "glb": "power.glb",
+  "triangles": 41992,
+  "vertices": 63331,
+  "batches": 79,
+  "materials": 15,
+  "min": [
+   -5.45,
+   0,
+   -5.455
+  ],
+  "max": [
+   5.4915,
+   10.874,
+   5.4875
+  ],
+  "clips": {
+   "Build": 1.6,
+   "Idle": 4
+  },
+  "anchors": {
+   "Exhaust_0": [
+    -3.04,
+    10.26,
+    0.003
+   ],
+   "Exhaust_1": [
+    2.85,
+    10.03,
+    -2.63
+   ],
+   "Exhaust_2": [
+    -3.04,
+    10.83,
+    -3.34
+   ]
+  },
+  "ortho": 17.663753509521484
+ },
+ "factory": {
+  "kind": "factory",
+  "footprint": [
+   4,
+   3
+  ],
+  "glb": "factory.glb",
+  "triangles": 58704,
+  "vertices": 115710,
+  "batches": 94,
+  "materials": 18,
+  "min": [
+   -10.9475,
+   0,
+   -8.0516
+  ],
+  "max": [
+   10.945,
+   8.306,
+   8.0516
+  ],
+  "clips": {
+   "Build": 1.6,
+   "Idle": 4,
+   "Dispatch": 2.1,
+   "Roof": 2.6
+  },
+  "anchors": {
+   "Exit": [
+    9.62,
+    0,
+    0
+   ],
+   "Portal": [
+    8.169,
+    2.69,
+    0
+   ]
+  },
+  "ortho": 27.599172592163086
+ },
+ "barracks": {
+  "kind": "barracks",
+  "footprint": [
+   2,
+   2
+  ],
+  "glb": "barracks.glb",
+  "triangles": 33030,
+  "vertices": 57422,
+  "batches": 66,
+  "materials": 18,
+  "min": [
+   -5.4612,
+   0,
+   -5.4221
+  ],
+  "max": [
+   5.4694,
+   6.222,
+   5.465
+  ],
+  "clips": {
+   "Build": 1.6,
+   "Idle": 4
+  },
+  "anchors": {
+   "CrewExit": [
+    0,
+    0,
+    5.418
+   ]
+  },
+  "ortho": 15.492875099182129
+ },
+ "radar": {
+  "fx": [],
+  "view": [
+   0,
+   4.33
+  ],
+  "kind": "radar",
+  "footprint": [
+   2,
+   2
+  ],
+  "glb": "radar.glb",
+  "triangles": 46159,
+  "vertices": 74486,
+  "batches": 58,
+  "materials": 15,
+  "min": [
+   -4.909,
+   0,
+   -4.909
+  ],
+  "max": [
+   4.909,
+   13.3855,
+   5.4975
+  ],
+  "clips": {
+   "Idle": 8
+  },
+  "anchors": {
+   "DishPivot": [
+    0,
+    9.083,
+    0
+   ],
+   "RelayPivot": [
+    2.28,
+    5.674,
+    -2.085
+   ]
+  },
+  "ortho": 17.200000762939453
+ }
+}

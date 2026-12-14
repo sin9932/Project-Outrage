@@ -1664,7 +1664,7 @@
   // One reusable mineral sprite, analytically placed along suction/discharge arcs.
   // No per-frame allocations to persistent particle arrays, and no economy writes.
   let oreParticle;
-  function drawHarvesterOre(ctx,u){
+  function drawHarvesterOre(ctx,u,deckLift=0){
     const H=window.OUHarvester,time=state.t,d=u.harvesterDock;
     const mining=(u.harvestUntil||0)>time && window.OUHarvester.canHarvest(u);
     const unloading=d?.phase==='unload' && time-d.started>.4 && u.carry>0;
@@ -1684,9 +1684,10 @@
         const sx=socket.x+Math.cos(yaw)*reach-Math.sin(yaw)*side,sy=socket.y+Math.sin(yaw)*reach+Math.cos(yaw)*side;
         const ease=f*f;x=sx+(socket.x-sx)*ease;y=sy+(socket.y-sy)*ease;height=socket.z*ease+Math.sin(f*Math.PI)*6;
       }else{
-        const reach=f*22,side=Math.sin(i*8.3)*13*f;
+        // The load falls from the raised tailgate into the refinery hopper.
+        const reach=f*H.ramp.throw*H.scale,side=Math.sin(i*8.3)*13*f,hopper=H.ramp.hopper*H.scale;
         x=socket.x-Math.cos(yaw)*reach-Math.sin(yaw)*side;y=socket.y-Math.sin(yaw)*reach+Math.cos(yaw)*side;
-        height=Math.max(0,socket.z*(1-f*f));
+        height=hopper+Math.max(0,socket.z+deckLift/window.OUTankMotion.HEIGHT_TO_SCREEN-hopper)*(1-f*f);
       }
       const p=worldToScreen(x,y),size=(3+seed*4)*z;
       ctx.globalAlpha=Math.min(1,f*7,(1-f)*8);ctx.drawImage(oreParticle,p.x-size/2,p.y-height*window.OUTankMotion.HEIGHT_TO_SCREEN*z-size/2,size,size);
@@ -2981,15 +2982,16 @@
       return !(ent.team===TEAM.ENEMY&&inMap(tx,ty)&&!explored[TEAM.PLAYER][idx(tx,ty)]);
     }),worldToScreen,state.t);
 
-    const depthKeys=new Map();
+    const depthKeys=new Map(),deckLift=new Map();
     const refineries=buildings.filter(b=>b.alive&&b.kind==='refinery');
     for(const ent of drawables){
       let depth=isBuildingDrawable(ent)?ent.tx+ent.ty+ent.tw+ent.th-2:(ent.x+ent.y)/TILE;
       if(!isBuildingDrawable(ent)&&ent.kind!=='_tree')for(const ref of refineries){
-        const front=window.OUHarvester.frontDepth(ent,ref,TILE);if(front!=null)depth=Math.max(depth,front);
+        const front=window.OUHarvester.frontDepth(ent,ref,TILE);if(front!=null){depth=Math.max(depth,front);const lift=window.OUHarvester.deckLift(ent,ref);if(lift>0)deckLift.set(ent.id,lift);}
       }
       depthKeys.set(ent,depth);
     }
+    if(window.OUTank3D)window.OUTank3D.deckLift=deckLift;
     drawables.sort((a,b)=>{
       const aIsB=isBuildingDrawable(a), bIsB=isBuildingDrawable(b);
       const aKey = depthKeys.get(a);
@@ -3085,7 +3087,7 @@
         if (ent.kind==="_fx_snip_die"){ drawSnipDeathFxOne(ent.fxRef); ctx.restore(); continue; }
         if (ent.hidden || ent.inTransport){ ctx.restore(); continue; }
         if (ent.kind==="sniper" && ent.cloaked && ent.team===TEAM.ENEMY){ ctx.restore(); continue; }
-        const p=worldToScreen(rX,rY);
+        const p=worldToScreen(rX,rY);p.y-=(deckLift.get(ent.id)||0)*(cam.zoom||1);
         let c = (ent.team===TEAM.PLAYER) ? state.colors.player : state.colors.enemy;
 
         if (state.selection && state.selection.has(ent.id)) drawSelectionEllipseAt(ent);
@@ -3123,7 +3125,7 @@
             drewSprite=window.OUTank3D?.draw(ctx,ent,p,cam.zoom||1,c,state.t)||false;
           } else if (ent.kind==="harvester"){
             drewSprite = window.OUTank3D?.draw(ctx,ent,p,cam.zoom||1,c,state.t)||drawHarvesterSprite(ent,p);
-            drawHarvesterOre(ctx,ent);
+            drawHarvesterOre(ctx,ent,deckLift.get(ent.id));
           }
           if (!drewSprite){
             ctx.fillStyle=c;

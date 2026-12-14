@@ -8,7 +8,7 @@ import {shareWheelMeshes,shadowParts,partVisible} from './vehicle_batches.js?v=1
 import {updateSkinnedGeometry} from './skinned_geometry.js?v=27';
 import {RIFLE_GRIPS} from './rifleman_motion.js?v=22';
 import {poseInfantry,INFANTRY_ART} from './infantry_art.js?v=22';
-import {chooseSprite,infantryEffect,pruneSpritePoses,drawSpriteSlot,spriteStats,spriteReady,prepareSprites} from './prerendered_sprites.js?v=perf11';
+import {chooseSprite,infantryEffect,pruneSpritePoses,drawSpriteSlot,spriteStats,spriteReady,prepareSprites,burningArt} from './prerendered_sprites.js?v=b28';
 import {installBattleWear} from './battle_wear.js?v=13';
 import {prepareBuildingMechanics,poseBuildingMechanics,hasMovingMechanics,mechanicsDiagnostics,generationLightPower} from './building_mechanics.js?v=13';
 import {prepareBuildingDamage,resetBuildingDamage,applyBuildingDamage,isRedDamage,damagedLightPower,damageDiagnostics} from './building_damage.js?v=13';
@@ -20,7 +20,7 @@ import {createArchitectureShadowLight,prepareArchitectureShadows,configureArchit
 import {initializeArchitecturalOcclusion,applyArchitecturalOcclusion,architecturalOcclusionDiagnostics} from './architectural_occlusion.js?v=11';
 import {BakedDestruction,DESTRUCTION_KINDS,installBakedCollapseShader,collapseFrame,collapseSettled,collapseOpacity} from './baked_destruction.js?v=11';
 import {captureDestructionSource,exportDestructionSource} from './destruction_source.js?v=11';
-import { GroundShadows } from './ground_shadows.js?v=perf11';
+import { GroundShadows } from './ground_shadows.js?v=b28';
 import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js?v=22';
 import { createIFV, IFV_ART } from './ifv_art.js?v=10';
 import { applyIndustrialFinish,initializeIndustrialMaterials,restoreIndustrialEnvironment,prepareIndustrialGeometry,industrialMaterialStats,stampIndustrialCoordinates } from './industrial_finish.js?v=13';
@@ -755,6 +755,7 @@ api.beginFrame = function(units,time,view) {
 };
 
 api.spriteFrame=id=>{const s=frameSlots.get(id);return s?.sprite?{sequence:s.sequence,index:s.index}:null;};
+api.showsFire=b=>isRedDamage(b)&&burningArt(b.kind);
 api.hasBuilding=kind=>DESTRUCTION_KINDS.includes(kind)&&assets.has(kind);
 api.onBuildingDestroyed=()=>true;
 api.buildingGhosts=()=>[];
@@ -803,7 +804,7 @@ api.hitTest = function(u,screen,origin,zoom,time) {
   if(isLegacySoldier(u)){const s=frameSlots.get(u.id);if(!s)return false;const k=s.size/s.res,px=(screen.x-origin.x)/k+s.res/2-s.ox,py=(screen.y-origin.y)/k+s.res/2-s.oy;return px>=0&&py>=0&&px<s.w&&py<s.h&&s.canvas.getContext('2d').getImageData(Math.floor(s.x+px),Math.floor(s.y+py),1,1).data[3]>12;}
   const pickSpan=assets.get(u.kind).config.renderSpan;
   const size=pickSpan*window.OUTankMotion.SCALE/Math.sqrt(2)*zoom;
-  pointer.set((screen.x-origin.x)*2/size,-(screen.y-origin.y+depots.lift(u)*zoom)*2/size);
+  pointer.set((screen.x-origin.x)*2/size,-(screen.y-origin.y+(depots.lift(u)+(api.deckLift?.get(u.id)||0))*zoom)*2/size);
   if(Math.abs(pointer.x)>1 || Math.abs(pointer.y)>1) return false;
   camera.left=-pickSpan/2;camera.right=pickSpan/2;camera.top=pickSpan/2;camera.bottom=-pickSpan/2;camera.updateProjectionMatrix();
   selectAsset(u.kind);pose(u,time); ray.setFromCamera(pointer,camera);

@@ -13,12 +13,27 @@ export const spriteStats={ready:false,hits:0,misses:0,held:0,pages:0,bytes:0,pin
 const engineerRoot=new URL('../asset/prerendered/engineer-v10/',import.meta.url);
 const loadManifest=url=>fetch(url).then(r=>{if(!r.ok)throw Error('Sprite manifest '+r.status);return r.json();});
 let infantry=null;
+// Sheets listed here store faction paint as a share of each pixel, so fire and
+// glow in front of the paint keep their own colour. See tests/buildings-v28.
+const sharedPaint=new Set();
+async function loadBuildings(){
+ const m=await loadManifest(new URL('../buildings-v28/manifest.json',root));
+ if(m.version!==28||m.paint!=='share')throw Error('Building sheet contract mismatch');
+ for(const seq of Object.values(m.sequences))for(const f of seq.frames)for(const part of ['color','shadow'])for(const piece of pieces(f[part]))sharedPaint.add(piece.page);
+ return m.sequences;
+}
 export const spriteReady=Promise.all([loadManifest(new URL('manifest.json',root)),loadManifest(new URL('manifest.json',engineerRoot)),
  // Without the V4 sheets, infantry keeps its previous artwork.
- loadManifest(new URL('../infantry-v4/manifest.json',root)).then(infantrySequences).catch(error=>{spriteStats.infantryError=String(error);return null;})
-]).then(([m,e,upgrade])=>{infantry=upgrade;spriteStats.infantryVersion=infantry?4:null;manifest={...m.sequences,...e.sequences,...infantry};manifest['radar-idle']={...manifest['radar-idle'],duration:3.84};spriteStats.radar={cycleSeconds:3.84,frames:manifest['radar-idle'].count,rotation:'full circle'};spriteStats.engineer={...e.contract,run_seconds:.24,crawl_seconds:.24};spriteStats.ready=true;}).catch(e=>{spriteStats.error=String(e);});
+ loadManifest(new URL('../infantry-v4/manifest.json',root)).then(infantrySequences).catch(error=>{spriteStats.infantryError=String(error);return null;}),
+ // Likewise the base buildings: the set is replaced as a whole or not at all.
+ loadBuildings().catch(error=>{spriteStats.buildingError=String(error);return null;})
+]).then(([m,e,upgrade,buildings])=>{infantry=upgrade;spriteStats.infantryVersion=infantry?4:null;spriteStats.buildingVersion=buildings?28:null;
+ // firstIdle: the idle frame that continues the last assembly frame.
+ const radar=buildings?{...buildings['radar-idle'],firstIdle:0}:{...m.sequences['radar-idle'],duration:3.84,firstIdle:5};
+ manifest={...m.sequences,...buildings,...e.sequences,...infantry,'radar-idle':radar};
+ spriteStats.radar={cycleSeconds:radar.duration,frames:radar.count,rotation:'full circle'};spriteStats.engineer={...e.contract,run_seconds:.24,crawl_seconds:.24};spriteStats.ready=true;}).catch(e=>{spriteStats.error=String(e);});
 function pump(){
- if(!worker){worker=new Worker(new URL('./prerender_palette_worker.js?v=20',import.meta.url));worker.onmessage=({data})=>{
+ if(!worker){worker=new Worker(new URL('./prerender_palette_worker.js?v=28',import.meta.url));worker.onmessage=({data})=>{
   const job=[...pending.values()].find(j=>j.id===data.id);if(!job)return;active--;pending.delete(job.key);
   if(data.error){
    if(job.page.startsWith('../infantry-v4/')){
@@ -35,7 +50,7 @@ function pump(){
   }
   spriteStats.pages=pages.size;spriteStats.bytes=bytes;spriteStats.pending=pending.size;pump();
  };}
- while(active<2){const job=[...pending.values()].filter(j=>!j.sent).sort((a,b)=>a.priority-b.priority||b.touched-a.touched)[0];if(!job)break;job.sent=true;active++;worker.postMessage({id:job.id,url:new URL(job.page,root).href,color:job.color});}
+ while(active<2){const job=[...pending.values()].filter(j=>!j.sent).sort((a,b)=>a.priority-b.priority||b.touched-a.touched)[0];if(!job)break;job.sent=true;active++;worker.postMessage({id:job.id,url:new URL(job.page,root).href,color:job.color,share:sharedPaint.has(job.page)});}
 }
 function ensure(page,color,priority=0,pin=false){
  const key=page+'|'+(color||'');if(pin)pins.add(key);
@@ -125,12 +140,13 @@ function building(u,time,power,progress){
  if(kind==='radar'&&seq==='idle'){
   const age=Math.max(0,time-(u._placedAt??0)-window.OUTech.assemblySeconds(kind));
   // Ease up from the build endpoint, independent of when the camera first sees it.
-  const ramp=.22,elapsed=age<ramp?age*age/(2*ramp):age-ramp/2;
-  return {key:'radar-idle',index:(5+Math.floor(elapsed/.04+1e-9))%96,f:0,loop:true};
+  const ramp=.22,elapsed=age<ramp?age*age/(2*ramp):age-ramp/2,turn=manifest['radar-idle'];
+  return {key:'radar-idle',index:(turn.firstIdle+Math.floor(elapsed/turn.duration*turn.count+1e-9))%turn.count,f:0,loop:true};
  }
  return {key:kind+'-'+seq,f,loop,seconds:loop};
 }
 const spriteSize=seq=>seq.span*20/Math.SQRT2;
+export const burningArt=kind=>!!manifest?.[kind+'-damaged']?.burns;
 export function infantryEffect(u,time){
  if(!infantry||!globalThis.OUInfantryMotion?.spriteAt)return null;
  const name=globalThis.OUInfantryMotion.poseAt(u,time).blend>.5?'ProneAttack':'Attack';

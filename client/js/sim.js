@@ -788,7 +788,8 @@
       for (const b of buildings){
         if (b.attackable===false) continue;
         const r = (b.hpMax>0) ? (b.hp/b.hpMax) : 1;
-        if (r < 0.30){
+        // The wrecked artwork already burns: no loose embers on top of it.
+        if (r < 0.30 && !window.OUTank3D?.showsFire?.(b)){
           b._fireAcc = (b._fireAcc||0) + dt;
           if (b._fireAcc >= 0.08){
             b._fireAcc = 0;
