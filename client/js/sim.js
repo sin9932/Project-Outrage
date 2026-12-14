@@ -784,12 +784,11 @@
         p.vy *= (1 - Math.min(1, dt*7.5));
         if (p.life<=0) impacts.splice(i,1);
       }
-      // Building fire particles when HP is critically low (<30%)
+      // Use the same damage threshold as the artwork.
       for (const b of buildings){
         if (b.attackable===false) continue;
-        const r = (b.hpMax>0) ? (b.hp/b.hpMax) : 1;
         // The wrecked artwork already burns: no loose embers on top of it.
-        if (r < 0.30 && !window.OUTank3D?.showsFire?.(b)){
+        if (window.OUBuildingCondition.damaged(b) && !window.OUTank3D?.showsFire?.(b)){
           b._fireAcc = (b._fireAcc||0) + dt;
           if (b._fireAcc >= 0.08){
             b._fireAcc = 0;
@@ -860,6 +859,7 @@
       for (let i=traces.length-1;i>=0;i--){
         traces[i].delay = (traces[i].delay||0) - dt;
         if (traces[i].delay > 0) continue;
+        if(traces[i].contactId!=null)settleContact(traces[i]);
         traces[i].life -= dt;
         if (traces[i].life<=0) traces.splice(i,1);
       }
@@ -2382,11 +2382,48 @@
       bullets.push(bl);
     }
 
+    // The ground pivot is still used for range, damage and fog. Store a
+    // separate visual elevation for the beam and its contact flash. Values
+    // are measured on the V4 / V2 poses at 1x, before camera zoom.
+    function contactHeight(target){
+      if(!target?.kind)return 0;
+      let lift=0;
+      if(global.OUInfantryMotion.supports(target)){
+        const low=global.OUInfantryMotion.poseAt(target,state.t).blend;
+        const upright=target.kind==='infantry'?28:27;
+        lift=upright+(7.5-upright)*low;
+      }else if(UNIT[target.kind]?.cls==='veh'){
+        lift=(target.r||24)*.58;
+      }else if(BUILD[target.kind]){
+        lift=BUILD[target.kind].hLevel*17;
+      }
+      return lift/global.OUTankConfig.heightToScreen;
+    }
+
+    // A delayed pose or a burst can start after the target has moved or
+    // crouched. Sample once per flash, then leave the whole segment fixed.
+    function settleContact(tr){
+      const target=getEntityById(tr.contactId);
+      if(target?.alive&&!target.hidden&&!target.inTransport){
+        tr.x1=target.x+tr.offsetX;
+        tr.y1=target.y+tr.offsetY;
+        tr.z1=contactHeight(target);
+      }
+      tr.contactId=null;
+    }
+
     function spawnTrace(x0,y0,x1,y1,team, opt={}){
       if (traces.length > 70) return;  // 대규모 교전 시 렌더 부하 방지
       const life = (opt.life ?? 0.09);
       window.__combatUntil = Math.max(window.__combatUntil||0, performance.now()+12000);
-      traces.push({x0,y0,x1,y1,z0:opt.z0||0,team,life, maxLife: (opt.maxLife ?? life), kind: opt.kind || "line", delay: opt.delay ?? 0, fx: opt.fx || null});
+      const tr={x0,y0,x1,y1,z0:opt.z0||0,z1:contactHeight(opt.target),team,life,
+        maxLife:opt.maxLife??life,kind:opt.kind||"line",delay:opt.delay??0,fx:opt.fx||null};
+      if(opt.target?.id!=null&&tr.delay>0){
+        tr.contactId=opt.target.id;
+        tr.offsetX=x1-opt.target.x;
+        tr.offsetY=y1-opt.target.y;
+      }
+      traces.push(tr);
     }
 
     function spawnMGTracers(shooter, target){
@@ -2416,7 +2453,7 @@
 
       for (let i=0;i<bursts;i++){
         const delay = lead+i*gap;
-        const spread = (Math.random()*2-1) * 6;
+        const spread = (Math.random()*2-1) * (target.kind ? 2 : 6);
         const endX = target.x + px*spread;
         const endY = target.y + py*spread;
 
@@ -2426,7 +2463,7 @@
         const m0 = vehicleMuzzle || lift(mx, my);
         const mx2 = m0.x, my2 = m0.y;
 
-        spawnTrace(mx2, my2, endX, endY, shooter.team, { kind:"mg", fx:shooter.kind, life:tracerLife, delay, z0:vehicleMuzzle?.z||0 });
+        spawnTrace(mx2, my2, endX, endY, shooter.team, { kind:"mg", fx:shooter.kind, life:tracerLife, delay, target, z0:vehicleMuzzle?.z||0 });
 
         if (flashes.length <= 90){
           const f0 = vehicleMuzzle || lift(shooter.x + nx*14, shooter.y + ny*14);
@@ -2453,7 +2490,9 @@
           });
         }
 
-        const sparks = ultraLite ? 0 : (lite ? 1 : 4);
+        // Entity hits already flash at the raised endpoint in combat_lights.
+        // Reserve ground sparks for actual terrain hits.
+        const sparks = target.kind || ultraLite ? 0 : (lite ? 1 : 4);
         for (let k=0;k<sparks;k++){
           const ang = Math.random()*Math.PI*2;
           const spd = 40 + Math.random()*90;
@@ -2462,7 +2501,7 @@
             y: target.y + py*((Math.random()*2-1)*8) + ny*((Math.random()*2-1)*8),
             vx: Math.cos(ang)*spd,
             vy: Math.sin(ang)*spd,
-            life: 0.16 + Math.random()*0.08
+            delay, life: 0.16 + Math.random()*0.08
           });
         }
       }
@@ -2488,7 +2527,7 @@
       const my = shooter.y + ny*12;
       const m0 = vehicleMuzzle || lift(mx, my);
 
-      spawnTrace(m0.x, m0.y, target.x, target.y, shooter.team, { kind:"snip", fx:shooter.kind, life: 0.10, delay, z0:vehicleMuzzle?.z||0 });
+      spawnTrace(m0.x, m0.y, target.x, target.y, shooter.team, { kind:"snip", fx:shooter.kind, life: 0.10, delay, target, z0:vehicleMuzzle?.z||0 });
 
       const f0 = vehicleMuzzle || lift(shooter.x + nx*14, shooter.y + ny*14);
       flashes.push({ fx:'sniper', team:shooter.team, maxLife:.075, x: f0.x, y: f0.y, z:vehicleMuzzle?.z||0, r: 18 + Math.random()*6, life: .075, delay });

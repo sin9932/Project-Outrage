@@ -21,7 +21,6 @@
       teamColorMode: "frame",
       forcePivot: { x: 0.5000, y: 0.4850 },
       fps: { idle: 20, build: 24, death: 20 },
-      lowHpRatio: 0.20,
       // Asset locations (same convention as your barracks)
       atlas: {
         idle:  { json: "asset/sprite/const/normal/barrack/barrack_idle.json",        base: "asset/sprite/const/normal/barrack/" },
@@ -39,7 +38,6 @@
       teamColorMode: "frame",
       forcePivot: { x: 0.4889, y: 0.5048 },
       fps: { idle: 20, build: 24, death: 20 },
-      lowHpRatio: 0.30,
       atlas: {
         idle:  { json: "asset/sprite/const/normal/power/power_idle.json",        base: "asset/sprite/const/normal/power/" },
         build: { json: "asset/sprite/const/const_anim/power/power_const.json",   base: "asset/sprite/const/const_anim/power/" },
@@ -55,7 +53,6 @@
       baseScale: 0.4,
       forcePivot: { x: 0.4899, y: 0.6354 },
       fps: { idle: 20, build: 24, death: 20, active: 24 },
-      lowHpRatio: 0.30,
       teamColorMode: "frame",
       // Idle-only exclusions (coords in SOURCE size px)
       teamExcludeIdle: [
@@ -594,9 +591,7 @@
     const idleTime=hasBuild ? Math.max(0,now-buildEnd) : now;
 
     // Idle/Active: choose normal vs damaged variant based on HP ratio
-    const maxHp = (ent.hpMax ?? ent.hp ?? 1);
-    const hpNow = (ent.hp ?? maxHp);
-    const hpRatio = (maxHp>0) ? (hpNow / maxHp) : 1;
+    const damaged = window.OUBuildingCondition.damaged(ent);
 
     // Refinery: play active animation only on deposit (harvester attached).
     if (ent.kind === "refinery" && ent._activeT0 != null){
@@ -611,7 +606,7 @@
         if (dt <= dur){
           const idx = Math.floor(dt * fpsA) % len;
           const num = activeNums.length ? activeNums[idx] : null;
-          const useDamaged = (hpRatio < cfg.lowHpRatio) && activeD.length;
+          const useDamaged = damaged && activeD.length;
           const map = useDamaged ? stKind.frames.activeMapD : stKind.frames.activeMapN;
           let fname = (num!=null && map && map.get(num)) ? map.get(num) : null;
           if (!fname){
@@ -625,7 +620,7 @@
       }
     }
 
-    const useDamaged = (hpRatio < cfg.lowHpRatio) && (stKind.frames.idleBad && stKind.frames.idleBad.length);
+    const useDamaged = damaged && (stKind.frames.idleBad && stKind.frames.idleBad.length);
     const frames = useDamaged
       ? stKind.frames.idleBad
       : ((stKind.frames.idleOk && stKind.frames.idleOk.length) ? stKind.frames.idleOk : stKind.frames.idle);

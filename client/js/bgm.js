@@ -65,7 +65,7 @@
       state.order = state.shuffle ? shuffle(base) : base;
       state.idx = 0;
       if (keepCurrent && audio.src){
-        const curIdx = state.order.findIndex(t => audio.src.endsWith(t));
+        const curIdx = state.order.findIndex(t => new URL(t, document.baseURI).href === audio.src);
         if (curIdx >= 0) state.idx = curIdx + 1;
       }
     }
@@ -300,7 +300,7 @@
       set(v){ global.__bgmUserVol = Math.max(0, Math.min(1, Number(v)||0)); api.setVol(global.__bgmUserVol); }
     });
     Object.defineProperty(api, "trackName", {
-      get(){ return api.audio.src ? api.audio.src.split("/").pop() : ""; }
+      get(){ return api.audio.src ? decodeURIComponent(api.audio.src.split("/").pop()) : ""; }
     });
     api.userStart = () => { if (api._started) return; api._started = true; api.start(); };
     api.togglePlay = () => { api.toggle(); };

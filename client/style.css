@@ -4,144 +4,152 @@
     #game { flex:1; display:flex; min-width:0; min-height:0; position:relative; }
     canvas { flex:1; display:block; background:#06080d; cursor: inherit; min-width:0; max-width:100%; }
 
-    /* RA2-ish UI panel */
-    #ui {
-      width: 420px;
-      flex: 0 0 420px;
-      min-width: 420px;
-      background: radial-gradient(130% 140% at 20% 0%, #5a430f 0%, #221a0a 48%, #0b0a08 100%);
-      border-left: 3px solid rgba(255,215,120,0.45);
-      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.65);
-      box-sizing:border-box;
-      display:flex;
-      flex-direction:row;
-      overflow:hidden;
-    }
-    #powerBarWrap{
-      width: 22px;
-      padding: 10px 0 10px 10px;
-      box-sizing:border-box;
-      display:flex;
-      align-items:stretch;
-      justify-content:center;
-    }
-    #powerBar{
-      flex:1;
-      border-radius: 999px;
-      border: 1px solid rgba(255,210,110,0.35);
-      background: rgba(0,0,0,0.45);
-      position:relative;
-      overflow:hidden;
-      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.6);
-    }
-    #powerFill{
-      position:absolute; left:0; right:0; bottom:0;
-      z-index:1;
-      height: 50%;
-      background: linear-gradient(180deg, rgba(90,220,140,0.75), rgba(40,120,80,0.75));
-    }
-#powerNeed{
-      position:absolute; left:0; bottom:0;
-      width:100%;
-      height:0%;
-      background: rgba(235,60,60,0.90);
-      border-top: 1px solid rgba(255,120,120,0.9);
-      box-shadow: 0 0 10px rgba(255,0,0,0.35) inset;
-      z-index: 5;
-      pointer-events:none;
-    }
-    #uiMain{
-      flex:1;
-      padding:10px;
-      box-sizing:border-box;
-      display:flex;
-      flex-direction:column;
-      gap:10px;
-      overflow:auto;
-    }
-    .tabrow{ display:flex; gap:6px; }
-    .tabbtn{
-      flex:1;
-      padding:8px 6px;
-      border-radius: 10px;
-      border:1px solid rgba(255,210,110,0.30);
-      background: rgba(0,0,0,0.35);
-      color:#ffe9a6;
-      font-weight:900;
-      cursor:pointer;
-      user-select:none;
-      text-align:center;
-      font-size:12px;
-    }
-    .tabbtn.on{
-      outline: 2px solid rgba(90,220,140,0.75);
-      background: rgba(12,35,20,0.70);
-    }
+/* Command console. Bevels and the brushed finish stay on static surfaces. */
+:root {
+  --steel: linear-gradient(165deg,#89969a 0%,#505e65 24%,#364249 56%,#263138 100%);
+  --mill: repeating-linear-gradient(0deg,#fff0 0 2px,#fff1 2px 3px,#0001 3px 4px);
+  --lip: inset 1px 1px #e6f0ed88,inset -1px -1px #101a1f,0 1px 1px #10191e99;
+  --well: inset 0 2px 5px #0009,0 1px #efffff55;
+  --stripes: repeating-linear-gradient(125deg,#f4b847 0 6px,#22282a 6px 12px);
+  --signal: linear-gradient(#ed6739,#ba3923 49%,#9f291b 51%,#681c16);
+}
+#ui {
+  width:420px;flex:0 0 420px;min-width:420px;box-sizing:border-box;
+  display:flex;overflow:hidden;
+  color:#f3f5e9;background:var(--mill),linear-gradient(90deg,#869699,#47545a 5%,#232e33 52%,#505d63 98%,#92a1a4);
+  border-left:3px solid #121a20;box-shadow:inset 2px 0 #dee6e1aa, -3px 0 8px #0005;
+}
+#powerBarWrap {padding:12px 0 12px 8px;width:26px;box-sizing:border-box;display:flex}
+#powerBar {
+  flex:1;position:relative;overflow:hidden;border:2px solid #141a1a;
+  background:#171e1e;box-shadow:var(--well);
+}
+#powerFill,#powerNeed {position:absolute;left:0;right:0;bottom:0;height:0;pointer-events:none}
+#powerFill {background:linear-gradient(90deg,#26864a,#91ff78 42%,#39db68 72%,#27854b)}
+#powerFill.overload {background:linear-gradient(90deg,#b47319,#ffca48,#ce8b23)}
+#powerNeed {background:linear-gradient(90deg,#941c16,#ff6345 42%,#eb4829 70%,#9e2a1f);border-top:1px solid #ffc07d}
+#powerBar::after {
+  content:"";position:absolute;top:0;bottom:0;left:0;right:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,#070c10 0 2px,#fff0 2px 7px,#ffffff50 7px 8px);
+}
+#uiMain {
+  flex:1;min-width:0;padding:9px;box-sizing:border-box;
+  display:flex;flex-direction:column;gap:8px;overflow:auto;
+  scrollbar-width:thin;scrollbar-color:#97a4a8 #182229;
+}
+.frame {
+  flex:none;border-radius:3px;padding:11px 12px;
+  border:1px solid #0a1217;background:var(--mill),var(--steel);box-shadow:var(--lip);
+  text-shadow:0 1px 2px #000;
+}
+.row {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.small {font-size:12px;opacity:.94;line-height:1.4;white-space:pre-wrap}
+.frame strong {font-size:14px;letter-spacing:.04em}
+.frame strong::before {content:"";display:inline-block;width:19px;height:11px;background:var(--stripes);margin-right:8px;box-shadow:0 1px #131d21}
+.pill {
+  padding:3px 8px;border-radius:2px;font-size:12px;font-weight:800;
+  border:1px solid #152127;background:#172127;color:#e2ebe7;box-shadow:var(--well);
+}
+.ok {color:#adff9f;background:#11231c}
+.warn {color:#ffe077;background:#392907}
+.danger {color:#ffb393;background:#3c1512}
+#uiMain .funds {
+  background:var(--mill),linear-gradient(#aab6b6,#6a797f 51%,#4b575e 53%,#778387);
+  padding:8px 12px;
+}
+.callsign {
+  display:flex;align-items:center;gap:9px;font:italic 1000 18px/1 Arial,sans-serif;
+  letter-spacing:1.5px;color:#141e23;text-shadow:0 1px #d9e8e477;
+}
+.callsign::before {
+  content:"";width:26px;height:25px;background:linear-gradient(135deg,#ff663a 10%,#921c11 78%);
+  clip-path:polygon(0 0,86% 0,70% 19%,27% 19%,49% 66%,72% 29%,100% 29%,50% 100%);
+}
+#money {
+  font:bold 21px/1.18 Consolas,monospace;letter-spacing:.05em;min-width:134px;
+  padding:4px 12px;text-align:right;border:2px solid #20292a;color:#c5ff8d;
+  background:repeating-linear-gradient(0deg,#081b15 0 2px,#11271d 2px 3px);
+  text-shadow:0 0 8px #76fc6659;
+}
+#minimap {
+  height:clamp(136px,19vh,216px);position:relative;overflow:hidden;
+  border:3px solid #161f20;outline:1px solid #9cabaa;
+  box-shadow:0 2px 2px #121b21;background:#081915;
+}
+#minimap canvas {width:100%;height:100%;display:block}
+#minimap::after {
+  content:"";position:absolute;top:0;bottom:0;left:0;right:0;pointer-events:none;
+  box-shadow:inset 0 0 12px #030a0b99;
+  background:repeating-linear-gradient(0deg,#0002 0 1px,#0000 1px 4px);
+}
+button,.tabbtn,.chip {
+  font-family:inherit;cursor:pointer;user-select:none;font-weight:800;
+  border:1px solid #101b1f;border-radius:2px;box-shadow:var(--lip);
+  background:linear-gradient(#7d8b91,#445159 47%,#354249 50%,#273139);
+  color:#fffef4;text-shadow:0 1px 2px #0e1519;letter-spacing:.02em;
+}
+button {min-height:42px;padding:9px 8px}
+button:hover:not(:disabled),.tabbtn:hover,.chip:hover {filter:brightness(1.17)}
+button:focus-visible,.tabbtn:focus-visible,.chip:focus-visible {outline:2px solid #ffcd64;outline-offset:1px}
+button:disabled {opacity:.56;cursor:not-allowed;filter:grayscale(.75)}
+.tabrow {display:flex;gap:4px}
+.tabbtn,.chip {font-size:13px;padding:8px 6px;text-align:center}
+.tabbtn {flex:1}
+.tabbtn.on,.chip.on,#rsFrame button.on,#startBtn {
+  background:var(--signal);color:#fff6cb;
+  box-shadow:inset 1px 1px #ffb590,inset -1px -2px #59130e,0 1px #0c161a;
+}
+#rsFrame {padding:7px 11px}
+#rsFrame button {flex:1;min-height:38px;font-size:14px}
+#rsFrame button::before {display:inline-block;margin-right:9px;font:900 17px/1 monospace;color:#aafa9a}
+#btnRepairMode::before {content:"✚"}
+#rsFrame #btnSellMode::before {content:"$";color:#ffd477}
+.grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.grid button {
+  position:relative;overflow:hidden;height:75px;min-height:0;padding:0;
+  background:#17232b url("./asset/ui/production.webp?v=1") no-repeat;
+  background-size:700% 200%;background-position:var(--column,0%) var(--row,0%);
+  box-shadow:inset 1px 1px 0 #f4f9ff88,inset -1px -1px 0 #000a,0 1px 0 #adb8bd;
+}
+.grid button:hover:enabled {border-color:#ffc56b}
+.grid button:active:enabled {box-shadow:inset 0 3px 7px #030b11cc}
+.grid .lbl {
+  display:block;position:absolute;bottom:0;left:0;right:0;z-index:1;pointer-events:none;
+  color:#fff;background:rgba(0,0,0,.5);font:800 11px/16px 'Arial Narrow',Arial,sans-serif;
+  text-align:center;text-transform:uppercase;white-space:nowrap;letter-spacing:.1px;
+  text-shadow:0 1px 2px #000,0 0 4px #000;
+}
+#panelInf button,#panelVeh button {--row:100%}
+#bRef,#pEng {--column:16.6667%}
+#bBar,#pSnp {--column:33.3333%}
+#bRepair,#pTnk {--column:50%}
+#bFac,#pMCV {--column:66.6667%}
+#bRad,#pHar {--column:83.3333%}
+#bTur,#pIFV {--column:100%}
+#panelDef button[id^="noop"] {display:none}
+#uiMain .grid .badge {border-radius:2px;background:#0d1115;border-color:#fa9171;color:#ff916a}
+@supports (aspect-ratio:3/2) {
+  .grid button {height:auto;aspect-ratio:3/2;width:100%}
+}
+#selInfo {background:#142024;border:1px solid #11191c;box-shadow:var(--well);padding:8px 10px;color:#e8eee8}
+@media (max-height:850px) {
+  #uiMain {gap:6px;padding:7px}
+  .frame {padding:8px 10px}
+  #minimap {height:135px}
+}
+
     .qline{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:6px; }
     .qname{ font-weight:900; opacity:.95; }
     .qbar{
       flex:1;
       height: 8px;
-      border-radius:999px;
+      border-radius:1px;
       background: rgba(0,0,0,0.35);
       border:1px solid rgba(255,210,110,0.20);
       overflow:hidden;
     }
     .qfill{ height:100%; width:0%; background: rgba(90,220,140,0.55); }
     .qtxt{ font-size:11px; opacity:.92; min-width: 74px; text-align:right; }
-    .frame {
-      border-radius: 12px;
-      border:1px solid rgba(255,210,110,0.32);
-      background: linear-gradient(180deg, rgba(45,34,14,0.92), rgba(12,10,8,0.96));
-      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.65);
-      padding: 10px;
-    }
-    .row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
-    .small { font-size:12px; opacity:.92; line-height:1.35; white-space:pre-wrap; }
-    .pill {
-      padding:3px 8px;
-      border-radius:999px;
-      border:1px solid rgba(255,210,110,0.34);
-      background: rgba(0,0,0,0.45);
-      font-size:12px;
-      font-weight:800;
-    }
-    .ok { border-color: rgba(90,220,140,0.7); background: rgba(12,35,20,0.72); }
-    .danger { border-color: rgba(255,120,120,0.7); background: rgba(45,12,12,0.72); }
-
-    /* RA2-ish command grid */
-    .grid {
-      display:grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap:8px;
-    }
-
-    button{
-      min-height: 74px;
-      border-radius: 12px;
-      border:1px solid rgba(255,210,110,0.38);
-      background: linear-gradient(180deg, rgba(60,45,18,0.92), rgba(18,14,8,0.96));
-      color:#f4e7c2;
-      padding: 9px 8px;
-      font-weight: 900;
-      cursor:pointer;
-      text-shadow: 0 1px 0 rgba(0,0,0,0.85);
-      letter-spacing: .2px;
-      user-select:none;
-    }
-    button:hover{ filter:brightness(1.08); }
-    button:disabled{ opacity:.45; cursor:not-allowed; }
-
-    #minimap {
-      height: 155px;
-      border-radius: 10px;
-      border:1px solid rgba(255,210,110,0.28);
-      background: rgba(0,0,0,0.35);
-      position: relative;
-      overflow:hidden;
-    }
-    #minimap canvas { width:100%; height:100%; display:block; }
-
     #pregame {
       position:absolute; inset:0;
       background: rgba(0,0,0,0.74);
@@ -183,21 +191,8 @@
     .card label{ display:block; font-size:12px; opacity:.95; margin:8px 0 6px; }
     .card .startRow{ display:flex; gap:10px; justify-content:flex-end; margin-top:12px; }
     .choiceRow{ display:flex; gap:8px; flex-wrap:wrap; }
-    .chip{
-      padding:6px 10px;
-      border-radius: 999px;
-      border:1px solid rgba(255,210,110,0.38);
-      background: rgba(0,0,0,0.40);
-      cursor:pointer;
-      user-select:none;
-      font-size:12px;
-      font-weight:900;
-    }
-    .chip.on{
-      outline: 2px solid rgba(90,220,140,0.75);
-      background: rgba(12,35,20,0.7);
-    }
-  
+    .chip {padding:7px 11px}
+
     .toast{
       position:absolute; left:50%; top:18px; transform:translateX(-50%);
       padding:10px 14px; border-radius:10px;
@@ -269,6 +264,7 @@
 }
 #pauseOverlay.show{ display:flex; }
 #pauseOverlay .pm{
+  max-height:calc(100vh - 56px);overflow-y:auto;
   width:min(520px, calc(100vw - 28px));
   border:1px solid rgba(255,255,255,.14);
   border-radius:14px;
@@ -277,6 +273,10 @@
   padding:14px 14px 12px;
   color:#eaf2ff;
 }
+#pauseOverlay .pmRow {display:flex;align-items:center;gap:10px;margin:7px 0}
+#pauseOverlay .pmRow .lbl {width:92px}
+#pauseOverlay .pmRow input[type="range"] {flex:1;min-width:0}
+#pauseOverlay .pmRow .val {width:45px;text-align:right;font-variant-numeric:tabular-nums}
 #pauseOverlay .pm h2{
   margin:0 0 10px 0;
   font-size:18px;
@@ -528,3 +528,30 @@
 .pmTimeInline{margin-top:6px;font-size:13px;opacity:0.85}
 .pctrl.big{height:64px;justify-content:flex-end}
 .pctrl.big button{width:44px;height:64px;border-radius:14px}
+
+/* Carry the in-match panel finish into skirmish setup and audio controls. */
+#pregame {left:0;right:0;top:0;bottom:0;background:radial-gradient(ellipse at 45% 35%,#303e44e8,#080e12f5);overflow:auto}
+#pregame .card,#pauseOverlay .pm {
+  background:var(--mill),linear-gradient(145deg,#65737a,#364249 42%,#243037);
+  border:2px solid #131b20;border-radius:4px;color:#f5f5ec;
+  box-shadow:inset 1px 1px #bbc6c8,inset -2px -2px #101b20,0 15px 65px #000a;
+  padding:20px;text-shadow:0 1px 2px #13191d;max-width:calc(100vw - 56px);
+}
+#pregame .skirmish-card {width:740px;margin:auto}
+#pregame h2,#pauseOverlay .pm h2 {font-size:22px;letter-spacing:.04em}
+#pregame h2::before,#pauseOverlay h2::before {
+  content:"";display:inline-block;width:35px;height:15px;margin-right:12px;background:var(--stripes);
+}
+#pregame .map-thumbnail-wrap,#pauseOverlay .pm .pmSection {
+  background:#131f24;border-radius:2px;border:1px solid #0b1216;box-shadow:var(--well);
+}
+#pregame .map-thumb-info,#pmTrackName {color:#ffdc8c}
+#startBtn {min-width:160px;font-size:16px;min-height:45px;letter-spacing:.12em}
+#pauseOverlay .pm button {border-radius:2px;min-height:36px;background:var(--steel);border-color:#121e23}
+#pauseOverlay .pm button:hover {background:var(--steel);filter:brightness(1.18)}
+#pauseOverlay .pm button.danger {background:var(--signal)}
+#pauseOverlay .pm input {accent-color:#faaf55}
+#pTip,#ou_priceTip,.toast {
+  color:#ff8c72;background:#110f0df7;border-radius:1px;
+  border:1px solid #f67f63;box-shadow:inset 0 -1px #823426,0 2px 4px #0008;
+}

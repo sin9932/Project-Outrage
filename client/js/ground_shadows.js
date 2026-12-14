@@ -1,7 +1,7 @@
 import {uploadInstances} from './instance_upload.js?v=1';
 import {growCanvas,memoryCanvas} from './canvas_surface.js?v=1';
 import {castsShadow} from './vehicle_batches.js?v=1';
-import {drawSpriteSlot} from './prerendered_sprites.js?v=run1-ff1-sp3';
+import {drawSpriteSlot} from './prerendered_sprites.js?v=run1-ff1-sp3-hud1';
 import * as THREE from 'three';
 import {installBakedCollapseShader} from './baked_destruction.js?v=11';
 

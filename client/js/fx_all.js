@@ -662,68 +662,14 @@ function drawBlood(ctx, w2s, cam){
 
   
 
-// ===== Vehicle explosions and shared effect lifetime =====
-  // Sustained warm fireball followed by smoke, with bounded particle cost.
-  function addVehicleFireball(b,radius){
-    const w=radius*2,h=w;
-    const size=clamp(Math.sqrt(w*w+h*h)/(TILE*1.25),.55,1.15);
-    const ex = {
-      x: b.x, y: b.y,
-      t: 0,
-      ttl: 1.15,
-      coverWidth:Math.max(TILE,(w+h)*.72),
-      coverHeight:Math.max(TILE*1.2,(w+h)*.58),
-      size,
-      parts: []
-    };
-
-    // Flame plumes (slow, rising)
-    const flameN = 6;
-    for (let i=0;i<flameN;i++){
-      const ang = Math.random()*Math.PI*2;
-      const spd = 70 + Math.random()*120;
-      ex.parts.push({
-        kind:"flame",
-        x: ex.x + (Math.random()*2-1)*TILE*0.18,
-        y: ex.y + (Math.random()*2-1)*TILE*0.18,
-        vx: Math.cos(ang)*spd,
-        vy: Math.sin(ang)*spd,
-        rise: 95 + Math.random()*90,
-        life: 1.05,
-        ttl: 1.05,
-        r: (38 + Math.random()*42)*Math.sqrt(size)
-      });
-    }
-
-    // A few embers (mid speed)
-    const emberN = 4;
-    for (let i=0;i<emberN;i++){
-      const ang = (-Math.PI/2) + (Math.random()*Math.PI);
-      const spd = 170 + Math.random()*220;
-      ex.parts.push({
-        kind:"ember",
-        x: ex.x + (Math.random()*2-1)*TILE*0.14,
-        y: ex.y + (Math.random()*2-1)*TILE*0.14,
-        vx: Math.cos(ang)*spd,
-        vy: Math.sin(ang)*spd,
-        life: 0.55,
-        ttl: 0.55,
-        r: 6 + Math.random()*8
-      });
-    }
-
-    explosions.push(ex);
-  }
-
+  // Destruction uses dedicated flipbooks. Both share the simulation clock.
   function addBuildingExplosion(b){
     if(b)explosions.push(window.OUStructureFX.create(b,TILE));
   }
   function addVehicleExplosion(u){
-    const radius=u.r||24;
-    addVehicleFireball(u,radius);
-    addDebris(u.x,u.y,{minN:3,maxN:6,size:.65});
-    for(let i=0;i<3;i++)spawnSmokePuff(u.x,u.y,.7);
+    if(u)explosions.push(window.OUStructureFX.createVehicle(u));
   }
+
   function addDebris(cx, cy, opts={}){
     const T = opts.tile ?? TILE;
     const minN = opts.minN ?? 4;
@@ -796,90 +742,28 @@ function drawBlood(ctx, w2s, cam){
   }
 
   function updateExplosions(dt){
-    for (let i=explosions.length-1;i>=0;i--){
-      const e = explosions[i];
-      e.t += dt;
-      if(e.structure){
-        if(e.t>=e.ttl)explosions.splice(i,1);
-        continue;
-      }
-      for (let j=e.parts.length-1;j>=0;j--){
-        const p = e.parts[j];
-        p.life -= dt;
-        if (p.life<=0){ e.parts.splice(j,1); continue; }
-        p.x += p.vx*dt;
-        p.y += p.vy*dt;
-        // Gravity-ish pull down a bit for sparks/embers
-        if (p.kind==="ember"){
-          p.vy += 820*dt;
-          p.vx *= (1 - Math.min(1, dt*1.8));
-          p.vy *= (1 - Math.min(1, dt*1.2));
-        } else if (p.kind==="flame"){
-          // Flames drift + rise
-          p.vx *= (1 - Math.min(1, dt*1.2));
-          p.vy *= (1 - Math.min(1, dt*1.2));
-        }
-      }
-      if (e.t >= e.ttl && e.parts.length===0){
-        explosions.splice(i,1);
-      }
+    for(let i=explosions.length-1;i>=0;i--){
+      const e=explosions[i];
+      e.t+=dt;
+      if(e.t+1e-8>=e.ttl)explosions.splice(i,1);
     }
   }
 
-  // Renderer-owned fire textures: build once, reuse through the entire burst.
-  // 32 color stages preserve the warm-to-smoke transition without per-frame gradients.
-  function explosionSprite(stops,inner=0){
+  const explosionGlow=(()=>{
     const c=document.createElement('canvas');c.width=c.height=128;
-    // Read-only textures stay in memory: browsers accelerate few canvases.
-    const x=c.getContext('2d',{willReadFrequently:true}),g=x.createRadialGradient(64,64,inner*64,64,64,64);
-    for(const [at,color] of stops)g.addColorStop(at,color);
-    x.fillStyle=g;x.fillRect(0,0,128,128);return c;
-  }
-  const explosionGlow=explosionSprite([[0,'rgba(242,130,34,.35)'],[.45,'rgba(182,64,14,.20)'],[1,'rgba(110,43,15,0)']]);
-  const explosionFrames=Array.from({length:32},(_,i)=>{
-    const t=(i+.5)/32,smoke=Math.max(0,(t-.42)/.58);
-    const color=smoke>.05?[Math.round(218-164*smoke),Math.round(95-45*smoke),Math.round(23+24*smoke)]:[245,137,40];
-    return explosionSprite([[0,'rgba('+color.join(',')+',.82)'],[.44,'rgba('+color.map(v=>Math.round(v*.78)).join(',')+',.70)'],[1,'rgba(50,44,37,0)']],.06);
-  });
+    const x=c.getContext('2d',{willReadFrequently:true});
+    const g=x.createRadialGradient(64,64,0,64,64,64);
+    g.addColorStop(0,'rgba(242,130,34,.35)');
+    g.addColorStop(.45,'rgba(182,64,14,.20)');
+    g.addColorStop(1,'rgba(110,43,15,0)');
+    x.fillStyle=g;x.fillRect(0,0,128,128);
+    return c;
+  })();
+
   function drawExplosions(ctx, worldToScreen, cam, visible=()=>true){
-    const z=cam?.zoom||1;
     for(const e of explosions){
       if(!visible(e.x,e.y))continue;
-      const p=worldToScreen(e.x,e.y),age=e.t/e.ttl;
-      if(e.structure){
-        window.OUStructureFX.draw(ctx,e,p,z,explosionGlow);
-        continue;
-      }
-      ctx.save();
-      // Warm, bounded ground illumination; no full-screen white additive flash.
-      ctx.globalCompositeOperation='source-over';
-      // The first visible death frame already covers the removed silhouette.
-      // Fixed lobes span the footprint and upper structure, then fade into smoke.
-      if(e.coverWidth&&e.t<.48){
-        const fade=Math.min(1,(.48-e.t)/.22),w=e.coverWidth*z,h=e.coverHeight*z;
-        ctx.globalAlpha=fade;
-        for(let i=0;i<7;i++){
-          const x=p.x+((i%3)-1)*w*.22,y=p.y-h*(.14+Math.floor(i/3)*.24);
-          ctx.drawImage(explosionFrames[Math.min(25,Math.floor(e.t*44)+i)],x-w*.34,y-h*.36,w*.68,h*.72);
-        }
-      }
-      const glow=Math.max(0,1-age)*Math.min(1,e.t/.055);
-      const R=TILE*.78*e.size*z;
-      ctx.imageSmoothingEnabled=true;
-      ctx.globalAlpha=glow*.65;ctx.drawImage(explosionGlow,p.x-R,p.y-R,R*2,R*2);
-      for(const prt of e.parts){
-        if(prt.life>prt.ttl)continue;
-        const a=clamp(prt.life/prt.ttl,0,1),t=1-a,pp=worldToScreen(prt.x,prt.y);
-        if(prt.kind==='ember'){
-          ctx.globalAlpha=a*.65;ctx.fillStyle='#ef8d39';ctx.beginPath();ctx.arc(pp.x,pp.y,prt.r*z*.42,0,Math.PI*2);ctx.fill();continue;
-        }
-        const rr=prt.r*z*(.62+t*.9),lift=prt.rise*t*z;
-        const alpha=Math.min(1,t/.1)*Math.pow(a,.65);
-        ctx.globalAlpha=alpha*.85;
-        const texture=explosionFrames[Math.min(31,Math.floor(t*32))];
-        ctx.drawImage(texture,pp.x-rr,pp.y-lift-rr,rr*2,rr*2);
-      }
-      ctx.restore();
+      window.OUStructureFX.draw(ctx,e,worldToScreen(e.x,e.y),cam?.zoom||1,explosionGlow);
     }
   }
 
@@ -896,12 +780,11 @@ function drawBlood(ctx, w2s, cam){
       p.vy *= (1 - Math.min(1, dt*7.5));
       if (p.life<=0) impacts.splice(i,1);
     }
-    // Building fire particles when HP is critically low (<30%)
+    // Use the same damage threshold as the artwork.
     for (const b of buildings){
       if (b.attackable===false) continue;
-      const r = (b.hpMax>0) ? (b.hp/b.hpMax) : 1;
       // The wrecked artwork already burns: no loose embers on top of it.
-      if (r < 0.30 && !window.OUTank3D?.showsFire?.(b)){
+      if (window.OUBuildingCondition.damaged(b) && !window.OUTank3D?.showsFire?.(b)){
         b._fireAcc = (b._fireAcc||0) + dt;
         if (b._fireAcc >= 0.08){
           b._fireAcc = 0;
@@ -989,6 +872,9 @@ function drawBlood(ctx, w2s, cam){
       if ((tr.delay||0) > 0) continue;
       const a=worldToScreen(tr.x0,tr.y0);
       const b=worldToScreen(tr.x1,tr.y1);
+      const scale=window.OUTankConfig.heightToScreen*cam.zoom;
+      a.y-=(tr.z0||0)*scale;
+      b.y-=(tr.z1||0)*scale;
       let alpha;
       if (tr.kind === "snip"){
         alpha = Math.min(1, tr.life / (tr.maxLife ?? 0.80));
@@ -1177,6 +1063,7 @@ ctx.fill();
   function drawImpacts(ctx, w2s, cam){
     const worldToScreen = w2s;
     for (const p0 of impacts){
+      if(p0.delay>0)continue;
       const p=worldToScreen(p0.x,p0.y);
       ctx.globalAlpha = Math.min(1, p0.life/0.22);
       ctx.fillStyle = "rgba(255, 210, 90, 0.95)";

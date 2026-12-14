@@ -32,6 +32,9 @@ function paint(effects,opt={}){
 }
 const trace={kind:'mg',fx:'infantry',x0:10,x1:310,y0:80,y1:80,z0:25,team:0,maxLife:.11,life:.09};
 assert.equal(paint({traces:[{...trace,delay:.02}]}).length,0);
+const [impactGlow]=paint({traces:[{...trace,z1:40}]});
+assert.deepEqual(lines,[[10,65,310,56]],'entity height also lifts the tracer');
+assert.equal(impactGlow.y,56,'glow tracks the endpoint');
 for(const kind of ['mg','snip']){
  const t={...trace,kind};
  for(const life of [.11,.07,.001]){

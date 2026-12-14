@@ -213,6 +213,7 @@
       if (typeof inBuildRadius !== "function" || !inBuildRadius(TEAM.PLAYER, wpos.cx, wpos.cy)) return;
       if (isBlockedFootprint(tx, ty, spec.tw, spec.th,kind)) return;
       addBuilding(TEAM.PLAYER, kind, tx, ty);
+      ctx.audio?.play("place");
       if (build.lane && state.buildLane) {
         const lane = state.buildLane[build.lane];
         if (lane && lane.ready === kind) lane.ready = null;
@@ -317,7 +318,7 @@
           if (payRate>0 && (state.player.money / payRate) <= 0){
             q.paused = true;
             q.autoPaused = true;
-            if (!q._autoToast){ q._autoToast=true; toast(L ? L("toast.wait") : "대기"); }
+            if (!q._autoToast){ ctx.audio?.say("funds"); q._autoToast=true; toast(L ? L("toast.wait") : "대기"); }
           }
           return;
         }
@@ -338,6 +339,7 @@
           state.player.money = creditsInt(state.player.money || 0);
           q.t = tNeed; q.paid = costTotal;
           lane.ready = q.kind;
+          ctx.audio?.say("complete");
           lane.queue = null;
         }
       }
@@ -377,6 +379,7 @@
 
       prodFeedStopped[kind] = false;
       prodFIFO[need].push({ kind });
+      ctx.audio?.say(need === "barracks" ? "training" : "building");
       if (prodTotal[kind]==null || Number.isNaN(prodTotal[kind])) prodTotal[kind]=0;
       prodTotal[kind] += 1;
       updateProdBadges();
@@ -561,7 +564,7 @@
             if (payRate>0 && (teamWallet.money / payRate) <= 0){
               q.paused = true;
               q.autoPaused = true;
-              if (!q._autoToast && b.team===TEAM.PLAYER){ q._autoToast=true; toast(L ? L("toast.wait") : "대기"); }
+              if (!q._autoToast && b.team===TEAM.PLAYER){ ctx.audio?.say("funds"); q._autoToast=true; toast(L ? L("toast.wait") : "대기"); }
             }
             continue;
           }
@@ -596,6 +599,7 @@
               continue;
             }
             const u = addUnit(spawnB.team, q.kind, sp.x, sp.y);
+            if (u && spawnB.team===TEAM.PLAYER) ctx.audio?.say("ready");
             if(spawnB.kind==='factory'){
               u.bodyYaw=u.turretYaw=global.OUFactory.heading;
               u.dir=u.faceDir=u.bodyDir=u.turretDir=ctx.worldVecToDir8(Math.cos(u.bodyYaw),Math.sin(u.bodyYaw));

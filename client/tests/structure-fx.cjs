@@ -9,14 +9,20 @@ assert.equal(sheet.readUIntLE(24,3)+1,8*320);
 assert.equal(sheet.readUIntLE(27,3)+1,8*320);
 assert(sheet[20]&16,'atlas needs transparent edges');
 
-// Stand in for the browser decoder. All events must share this one image.
+// The two bakes must have alpha and one shared decoder each.
+const cars=fs.readFileSync('asset/fx/vehicle-plume.webp');
+assert.equal(cars.toString('ascii',8,16),'WEBPVP8X');
+assert.equal(cars.readUIntLE(24,3)+1,6*256);
+assert.equal(cars.readUIntLE(27,3)+1,6*256);
+assert(cars[20]&16);
 let loads=0;
-const atlas={complete:true,naturalWidth:2560};
+const atlas={complete:true,naturalWidth:2560},vehicle={complete:true,naturalWidth:1536};
 const ImageStub=globalThis.Image;
-globalThis.Image=class {constructor(){loads++;return atlas;}};
+globalThis.Image=class {constructor(){return [atlas,vehicle][loads++];}};
 vm.runInThisContext(fs.readFileSync('js/structure_fx.js','utf8'));
 globalThis.Image=ImageStub;
 assert(atlas.src.startsWith('./asset/fx/structure-plume.webp?'));
+assert(vehicle.src.startsWith('./asset/fx/vehicle-plume.webp?'));
 g.state.t=10;
 g.setFog(false);
 g.addBuilding(0,'hq',1,1);
@@ -25,7 +31,7 @@ OUGroundMarks.reset();
 const kinds=['power','refinery','barracks','factory','repair','radar','turret','hq'];
 const pt=()=>({x:400,y:360});
 let depth=0,images=[],captures=0;
-const ctx={canvas:{width:820,height:720},save(){depth++;},restore(){assert(depth>0);depth--;},
+const ctx={canvas:{width:820,height:720},translate(){},scale(){},save(){depth++;},restore(){assert(depth>0);depth--;},
   drawImage(src,...v){assert(src);assert(v.every(Number.isFinite));images.push([src,...v]);}};
 globalThis.OUTank3D={captureBuildingFrame(){captures++;}};
 function draw(visible,zoom=1,project=pt){
@@ -66,7 +72,7 @@ for(const [i,kind] of kinds.entries()){
   FX.updateExplosions(1/30);
   assert.equal(FX.explosions.length,0);
 }
-assert.equal(loads,1);
+assert.equal(loads,2);
 assert.equal(captures,0,'Destruction must never sample the building sprite');
 
 g.setFog(true);
@@ -84,11 +90,34 @@ assert(FX.explosions[0].t>0);
 assert.equal(draw(()=>true).length,1);
 for(let i=0;i<15;i++)FX.addBuildingExplosion({x:125,y:150,tw:3,th:3});
 assert.equal(draw(()=>true).length,16);
-assert.equal(loads,1);
+assert.equal(loads,2);
 FX.updateExplosions(4);
-FX.addVehicleExplosion({x:125,y:150,r:24});
-assert.equal(FX.explosions[0].structure,undefined);
-assert.equal(FX.explosions[0].parts.length,10);
-FX.updateExplosions(2);
+const count=OUGroundMarks.stats().scorches;
+const units=['tank','ifv','harvester','mcv'].map((kind,i)=>g.addUnit(0,kind,g.TILE*(9+i),g.TILE*14));
+for(const u of units){
+  g.applyDamage(u,1e5,null,1);
+  g.applyDamage(u,1e5,null,1);
+  assert(!u.alive);
+}
+assert.equal(OUGroundMarks.stats().scorches,count+4);
+assert.equal(FX.explosions.length,4);
+assert(FX.explosions.every(e=>e.structure===false&&!e.parts&&e.ttl===1.2));
+assert.equal(FX.debris.length+FX.exp1Fxs.length,0);
+draw(()=>false);
+assert.equal(images.length,0);
+for(let i=0;i<36;i++){
+  assert.equal(draw(()=>true).length,0,'vehicle used building sheet');
+  const calls=images.filter(v=>v[0]===vehicle);
+  assert.equal(calls.length,4);
+  assert.deepEqual(calls[0].slice(1,5),[i%6*256,Math.floor(i/6)*256,256,256]);
+  assert(calls[2][7]>calls[1][7]);
+  FX.updateExplosions(1/30);
+}
 assert.equal(FX.explosions.length,0);
-console.log('STRUCTURE_FX_PASS',kinds.length,'kinds, one shared 64-frame atlas, fog, time, vehicle effects');
+assert.equal(loads,2);
+g.setFog(true);
+g.visible[0].fill(0);
+g.applyDamage(g.addUnit(1,'tank',15*g.TILE,16*g.TILE),1e5,null,0);
+assert.equal(FX.explosions.length,0);
+assert.equal(OUGroundMarks.stats().scorches,count+4);
+console.log('STRUCTURE_FX_PASS',kinds.length,'buildings, four vehicles, two flipbooks, fog, timing, scorch marks');

@@ -134,7 +134,8 @@
    // Hitscan paints complete visible intervals on the first frame. Only the
    // intensity changes with age, never the position of a projectile head.
    const alpha=clamp(tr.life/(tr.maxLife||tr.life))**.72;
-   const a=project(tr.x0,tr.y0),b=project(tr.x1,tr.y1);
+   const a=project(tr.x0,tr.y0),foot=project(tr.x1,tr.y1);
+   const b={x:foot.x,y:foot.y-(tr.z1||0)*scale};
    const lift=(tr.z0||0)*scale,ay=a.y-lift;
    const reach=Math.hypot(a.x-b.x,ay-b.y);
    if(!inView((a.x+b.x)*.5,(ay+b.y)*.5,margin+reach*.5))continue;

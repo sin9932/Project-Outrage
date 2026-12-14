@@ -113,9 +113,6 @@ if (r.uiPowerBar && !r.__powerTipInstalled){
     t.style.zIndex = "9999";
     t.style.pointerEvents = "none"; // avoid flicker
     t.style.padding = "6px 10px";
-    t.style.borderRadius = "10px";
-    t.style.background = "rgba(0,0,0,0.55)";
-    t.style.color = "#fff";
     t.style.fontSize = "12px";
     t.style.whiteSpace = "nowrap";
     t.style.display = "none";
@@ -350,14 +347,7 @@ if (r.uiPowerBar && !r.__powerTipInstalled){
     r.uiPowerNeed.style.height = `${Math.round(needPct*100)}%`;
   }
 
-  // Overload hint
-  if (r.uiPowerFill){
-    if (use >= prod){
-      r.uiPowerFill.style.background = "linear-gradient(180deg, rgba(255,190,90,0.58), rgba(140,70,20,0.58))";
-    } else {
-      r.uiPowerFill.style.background = "linear-gradient(180deg, rgba(90,220,140,0.55), rgba(40,120,80,0.55))";
-    }
-  }
+  if (r.uiPowerFill) r.uiPowerFill.classList.toggle("overload", use > 0 && use >= prod);
 }
 
     function updateProdBadges(env){
@@ -675,59 +665,9 @@ function ensureBadge(btn){
       // Progress overlays (build + unit). Purely visual, never blocks input.
       const clamp01 = (v)=> (v<0?0:(v>1?1:v));
 
-      function ensureBtnUI(btn, label){
+      function ensureBtnUI(btn){
   if (!btn) return null;
-
-  const cleanLabel = (s)=>{
-    s = (s == null) ? "" : String(s);
-    s = s.replace(/\s+/g, " ").trim();
-    // remove primary/legacy badge text
-    s = s.replace(/주요/g, "").replace(/二쇱슂/g, "").trim();
-    // remove runaway numeric suffix (badge count bleed, e.g. 111111...)
-    s = s.replace(/[0-9]+$/g, "").trim();
-    return s;
-  };
-
-  // Prefer stable base label stored on the element (prevents accumulating badge digits)
-  let inferred = label;
-
-  const existingLbl = btn.querySelector(":scope > .lbl");
-  if (inferred == null){
-    const base =
-      (btn.dataset && btn.dataset.baseLabel) ? btn.dataset.baseLabel :
-      (existingLbl ? (existingLbl.getAttribute("data-base") || existingLbl.textContent) : null);
-
-    if (base && String(base).trim().length){
-      inferred = cleanLabel(base);
-    } else {
-      // 1) direct text nodes only (avoids span.badge text)
-      let t = "";
-      for (const n of Array.from(btn.childNodes)){
-        if (n && n.nodeType === 3 && n.textContent) t += n.textContent;
-      }
-      if (t && t.trim().length){
-        inferred = cleanLabel(t);
-      } else {
-        // 2) last resort: clone and strip known UI spans, then read text
-        try{
-          const c = btn.cloneNode(true);
-          c.querySelectorAll(".badge,.prog,.lbl").forEach(x=>x.remove());
-          inferred = cleanLabel(c.textContent || "");
-        }catch(_e){
-          inferred = cleanLabel(btn.getAttribute("data-label") || btn.textContent || "");
-        }
-      }
-    }
-  } else {
-    inferred = cleanLabel(inferred);
-  }
-
-  // Persist base label for future calls
-  if (btn.dataset) btn.dataset.baseLabel = inferred;
-
-  btn.style.position = "relative";
-  btn.style.overflow = "hidden";
-
+  // The English captions live in the markup. Locale and queue updates leave them intact.
   // Progress overlay (scaleX)
   let prog = btn.querySelector(":scope > .prog");
   if (!prog){
@@ -762,27 +702,7 @@ function ensureBadge(btn){
     badge.style.pointerEvents = "none";
   }
 
-  // Label
-  let lbl = existingLbl;
-  if (!lbl){
-    // remove direct text nodes to prevent duplicate labels
-    for (const n of Array.from(btn.childNodes)){
-      if (n && n.nodeType === 3 && n.textContent && n.textContent.trim().length){
-        btn.removeChild(n);
-      }
-    }
-    lbl = document.createElement("span");
-    lbl.className = "lbl";
-    lbl.style.position = "relative";
-    lbl.style.zIndex = "1";
-    lbl.style.pointerEvents = "none";
-    btn.appendChild(lbl);
-  }
-
-  lbl.textContent = inferred;
-  lbl.setAttribute("data-base", inferred);
-
-  return { prog, lbl };
+  return { prog };
 }
 
       // Build progress (delegated to game.js)
@@ -796,12 +716,10 @@ function ensureBadge(btn){
         { kind: "turret",   laneKey: "def",  btn: r.btnTur },
       ];
 
-      const getName = (k)=> (e.NAME_KO && e.NAME_KO[k]) || (e.L && e.L.unit && e.L.unit(k)) || k;
-
       for (const it of buildBtns){
         const btn = it.btn;
         if (!btn || btn.style.display === "none") continue;
-        const ui = ensureBtnUI(btn, getName(it.kind));
+        const ui = ensureBtnUI(btn);
         if (!ui) continue;
 
         const prog = (state && typeof state.getBuildProgress === "function")
@@ -838,7 +756,7 @@ function ensureBadge(btn){
       for (const it of unitBtns){
         const btn = it.btn;
         if (!btn || btn.style.display === "none") continue;
-        const ui = ensureBtnUI(btn, getName(it.kind));
+        const ui = ensureBtnUI(btn);
         if (!ui) continue;
 
         const prog = (state && typeof state.getUnitProgress === "function")
@@ -1027,18 +945,6 @@ function ensureBadge(btn){
       const L = (window.OULocale && window.OULocale.L) ? window.OULocale.L : null;
       if (!L) return;
       const set = (id, key)=>{ const e = document.getElementById(id); if (e) e.textContent = L(key); };
-      const setUnit = (id, kind)=>{
-        const e = document.getElementById(id);
-        if (!e) return;
-        const val = L.unit ? L.unit(kind) : kind;
-        const badge = e.querySelector(".badge");
-        e.textContent = "";
-        e.appendChild(document.createTextNode(val));
-        if (badge){
-          e.appendChild(badge);
-          if (id === "bBar" || id === "bFac") badge.textContent = L("ui.primary");
-        }
-      };
       // Pregame
       set("pregameTitle", "pregame.skirmish");
       set("pregameSub", "pregame.sub");
@@ -1065,21 +971,9 @@ function ensureBadge(btn){
       set("tabDef", "ui.def");
       set("tabInf", "ui.inf");
       set("tabVeh", "ui.veh");
-      setUnit("bPow", "power");
-      setUnit("bRef", "refinery");
-      setUnit("bBar", "barracks");
-      setUnit("bFac", "factory");
-      setUnit("bRepair", "repair");
       set("lblMCVRedeploy", "pregame.mcvRedeploy");
-      setUnit("bRad", "radar");
-      setUnit("bTur", "turret");
-      setUnit("pInf", "infantry");
-      setUnit("pEng", "engineer");
-      setUnit("pSnp", "sniper");
-      setUnit("pTnk", "tank");
-      setUnit("pHar", "harvester");
-      setUnit("pMCV", "mcv");
-      setUnit("pIFV", "ifv");
+      set("badgeBar", "ui.primary");
+      set("badgeFac", "ui.primary");
       set("uiSelInfoTitle", "ui.selectionInfo");
       set("pmTitle", "ui.options");
       set("pmLblPlay", "ui.play");
@@ -1087,6 +981,8 @@ function ensureBadge(btn){
       set("pmRepeat", "ui.repeatAll");
       set("pmLblVolume", "ui.volume");
       set("pmLblMusic", "ui.music");
+      set("pmLblEffects", "ui.effects");
+      set("pmLblControl", "ui.control");
       set("pmLblBrightness", "ui.brightness");
       set("pmResume", "ui.pmResume");
       set("pmExit", "ui.pmExit");
@@ -1673,14 +1569,9 @@ function ensureBadge(btn){
         tip.id = "ou_priceTip";
         tip.style.position = "fixed";
         tip.style.padding = "6px 10px";
-        tip.style.borderRadius = "10px";
-        tip.style.background = "rgba(0,0,0,0.86)";
-        tip.style.color = "#ffe9a6";
         tip.style.fontSize = "18px";
         tip.style.fontWeight = "950";
         tip.style.pointerEvents = "none";
-        tip.style.border = "1px solid rgba(255,233,166,0.35)";
-        tip.style.boxShadow = "0 10px 30px rgba(0,0,0,0.45)";
         tip.style.zIndex = "9999";
         tip.style.display = "none";
         document.body.appendChild(tip);

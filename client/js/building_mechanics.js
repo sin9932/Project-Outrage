@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {isRedDamage,damagedLightPower} from './building_damage.js?v=13';
+import {isBuildingDamaged,damagedLightPower} from './building_damage.js?v=13-hud1';
 const rigs=new WeakMap();
 // Extract authored fan blades before rigid batching. All contracts are Y-up metres.
 function splitRotor(parent,center,radius,extraParts){
@@ -36,7 +36,7 @@ export function prepareBuildingMechanics(kind,model,extraParts){
  rigs.set(model,record);
 }
 export function poseBuildingMechanics(model,u,time,power=1){
- const damaged=isRedDamage(u),running=power>.2&&u.alive&&!u._industrialSelling;
+ const damaged=isBuildingDamaged(u),running=power>.2&&u.alive&&!u._industrialSelling;
  for(const [i,r] of (rigs.get(model)||[]).entries()){
   r.node.rotation.y=r.base+(!running?0:damaged?(i%2===0?.10*Math.sin(time*9+i):time*.53+.1*Math.sin(time*7)):time*r.speed);
   r.node.rotation.x=running&&damaged?.022*Math.sin(time*11+i):0;
@@ -46,5 +46,5 @@ export const hasMovingMechanics=model=>(rigs.get(model)?.length||0)>0;
 export const mechanicsDiagnostics=model=>(rigs.get(model)||[]).map(r=>({name:r.node.name,angle:r.node.rotation.y,meshes:r.node.children.filter(n=>n.isMesh).length}));
 export function generationLightPower(u,time,index=0){
  const t=time+index*.61+(u.id||0)*.017;
- return isRedDamage(u)?damagedLightPower(u,t)*(.65+.35*Math.sin(t*11)**2):.62+.22*Math.sin(t*3.8)+.13*Math.sin(t*7.6+index);
+ return isBuildingDamaged(u)?damagedLightPower(u,t)*(.65+.35*Math.sin(t*11)**2):.62+.22*Math.sin(t*3.8)+.13*Math.sin(t*7.6+index);
 }

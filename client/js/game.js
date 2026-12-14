@@ -448,7 +448,7 @@ function getBaseBuildTime(kind){
   const ASSET = {
     music: {
       peace: ["asset/music/peace1.mp3","asset/music/peace2.mp3","asset/music/peace3.mp3","asset/music/peace4.mp3"],
-    battle:["asset/music/battle1.mp3","asset/music/battle2.mp3","asset/music/battle3.mp3","asset/music/battle4.mp3","asset/music/battle5.mp3","asset/music/Bring it on!.mp3","asset/music/Bring of the new age.mp3"],
+    battle:["asset/music/battle1.mp3","asset/music/battle2.mp3","asset/music/battle3.mp3","asset/music/battle4.mp3","asset/music/battle5.mp3","asset/music/Bring it on!.mp3","asset/music/Bring of the new age.mp3","asset/music/Power (Remix).mp3"],
       victory: ["asset/music/Brave Force.mp3", "asset/music/Brave Force2.mp3"],
       pregame: ["asset/music/Dive into the battlefield.mp3"],
       all:   [] // filled below
@@ -979,7 +979,10 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
 
     // Player under attack: toast + minimap ping + SPACE jump memory (4s window, max 2 saved).
     if (srcTeam===TEAM.ENEMY && target.team===TEAM.PLAYER){
-      if (target.kind==="harvester" || BUILD[target.kind]) { if (__ou_attack && __ou_attack.notifyPlayerAttacked) __ou_attack.notifyPlayerAttacked(target); }
+      if (target.kind==="harvester" || BUILD[target.kind]) {
+        __ou_attack?.notifyPlayerAttacked?.(target);
+        window.OUFieldAudio?.say(target.kind==="harvester" ? "miner" : "base");
+      }
     }
     // Enemy base under attack: push AI defense alert
     if (srcTeam===TEAM.PLAYER && target.team===TEAM.ENEMY){
@@ -1014,6 +1017,7 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
       return;
     }
 
+    if (ent.team===TEAM.PLAYER) window.OUFieldAudio?.say("lost");
     const killer = srcId ? getEntityById(srcId) : null;
     const sniperKill = killer && (killer.kind==="sniper" || (killer.kind==="ifv" && killer.passKind==="sniper"));
     const targetCls = UNIT[ent.kind]?.cls;
@@ -1022,9 +1026,9 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
     grantVeteranExp(killer, COST[ent.kind] || 0, state.t, ent.team);
 
     // Destruction is authoritative here: transport/deployment/sale removal makes no marks.
-    if(targetCls==='veh'){
+    if(targetCls==='veh'&&(!fogEnabled||visible[TEAM.PLAYER]?.[idx(tileOfX(ent.x),tileOfY(ent.y))])){
       window.FX?.addVehicleExplosion(ent);
-      if(!fogEnabled||visible[TEAM.PLAYER]?.[idx(tileOfX(ent.x),tileOfY(ent.y))])window.OUGroundMarks?.destroyed(ent,state.t,false,TILE);
+      window.OUGroundMarks?.destroyed(ent,state.t,false,TILE);
     }
     // Unit death
     // Prefer the shared sprite pass for infantry corpses when available.
@@ -1042,10 +1046,6 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
         try{ if (window.FX && window.FX.addBloodBurst) window.FX.addBloodBurst(ent.x, ent.y, 1.00); }catch(_e){}
       }
     }catch(_e){}
-
-    if (ent.kind === "harvester"){
-      try{ if (window.FX && window.FX.addDebris) window.FX.addDebris(ent.x, ent.y, { minN:2, maxN:6, size:1.2 }); }catch(_e){}
-    }
 
     ent.alive = false;
     state.selection.delete(ent.id);
@@ -1134,7 +1134,7 @@ const __ou_econ = (window.OUEconomy && typeof window.OUEconomy.create==="functio
       BUILD_PROD_MULT,
       MULTIPLE_FACTORY,
       ENEMY_PROD_SPEED,
-      toast, L,
+      toast, L, audio:window.OUFieldAudio,
       updateProdBadges,
       // Exit checks share live navigation/collision data, not construction reservations.
       canFactoryExit:(b,kind,x,y)=>{
@@ -1604,6 +1604,7 @@ function sellBuilding(b){
     // Prevent double-sell spam while animation is running
     const sellConfig=SELL_ANIMATION[b.kind];
     if(sellConfig&&b[sellConfig.selling])return;
+    if(b.team===TEAM.PLAYER) window.OUFieldAudio?.say("sold");
 
     // If selling a producer with an active queue, refund paid progress and clear the queue.
     if (b.team===TEAM.PLAYER && b.buildQ && b.buildQ.length){
@@ -2280,6 +2281,7 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
     // we still allow reserving new builds; placement remains user-controlled.
     if (!lane.fifo) lane.fifo = [];
     lane.fifo.push(kind);
+    window.OUFieldAudio?.say("building");
   }
 
   function setBuild(kind){
@@ -2793,6 +2795,7 @@ function spawnStartingUnits(){
 
 if (isCallable(__ou_ui, "bindPregameStart")){
   __ou_ui.bindPregameStart({ onStart: async (payload) => {
+    window.OUFieldAudio?.start();
     if (window.OUPregame && typeof window.OUPregame.applyTeamColorsFromPayload === "function") {
       window.OUPregame.applyTeamColorsFromPayload(payload, state);
     } else {
@@ -2887,6 +2890,7 @@ if (isCallable(__ou_ui, "bindPregameStart")){
     if (pregameBGM && pregameBGM.stop) pregameBGM.stop();
     // Start BGM on user gesture (autoplay-safe)
     BGM.userStart();
+    window.OUFieldAudio?.say("online");
     running = true;
   }});
 }
@@ -2950,6 +2954,7 @@ if (isCallable(__ou_ui, "bindPregameStart")){
     }
 
     pauseMenuOpen = next;
+    window.OUFieldAudio?.pause(next);
 
     if (isCallable(__ou_ui, "setPauseMenuVisible")){
       const getBright = ()=> isCallable(__ou_ui, "getGameBrightness")
@@ -3078,6 +3083,7 @@ function sanityCheck(){
         gameOver = true;
         running = false;
         const v = state.gameOverVictory;
+        window.OUFieldAudio?.say(v ? "win" : "lose");
         if (isCallable(__ou_ui, "showResultOverlay")){
           __ou_ui.showResultOverlay({ victory: v, stats: state.stats, gameTime: state.gameOverEndGameTime ?? state.t, colors: state.colors, bgm: BGM, victoryBgmTracks: ASSET.music.victory });
         } else { toast(L ? (v ? L("toast.victory") : L("toast.defeat")) : (v ? "승리!" : "패배...")); }
@@ -3186,6 +3192,7 @@ function sanityCheck(){
       if (isCallable(__ou_ai, "tick")) __ou_ai.tick();
       checkElimination();
       recomputePower();
+      window.OUFieldAudio?.power(isUnderPower(TEAM.PLAYER));
       sanityCheck();
       } // simulation substeps
       updatePowerBar();

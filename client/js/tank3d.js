@@ -9,10 +9,10 @@ import {shareWheelMeshes,shadowParts,partVisible} from './vehicle_batches.js?v=1
 import {updateSkinnedGeometry} from './skinned_geometry.js?v=27';
 import {RIFLE_GRIPS} from './rifleman_motion.js?v=22';
 import {poseInfantry,INFANTRY_ART} from './infantry_art.js?v=22';
-import {hasSpecialist,chooseSprite,infantryEffect,pruneSpritePoses,drawSpriteSlot,spriteStats,spriteReady,prepareSprites,burningArt,expectConstruction} from './prerendered_sprites.js?v=run1-ff1-sp3';
+import {hasSpecialist,chooseSprite,infantryEffect,pruneSpritePoses,drawSpriteSlot,spriteStats,spriteReady,prepareSprites,burningArt,expectConstruction} from './prerendered_sprites.js?v=run1-ff1-sp3-hud1';
 import {installBattleWear} from './battle_wear.js?v=13';
-import {prepareBuildingMechanics,poseBuildingMechanics,hasMovingMechanics,mechanicsDiagnostics,generationLightPower} from './building_mechanics.js?v=13';
-import {prepareBuildingDamage,resetBuildingDamage,applyBuildingDamage,isRedDamage,damagedLightPower,damageDiagnostics} from './building_damage.js?v=13';
+import {prepareBuildingMechanics,poseBuildingMechanics,hasMovingMechanics,mechanicsDiagnostics,generationLightPower} from './building_mechanics.js?v=13-hud1';
+import {prepareBuildingDamage,resetBuildingDamage,applyBuildingDamage,isBuildingDamaged,damagedLightPower,damageDiagnostics} from './building_damage.js?v=13-hud1';
 import {prepareCraneClearance,applyCraneClearance,resetCraneClearance,craneClearanceBounds} from './crane_clearance.js?v=12';
 import * as THREE from 'three';
 import {createServiceArms} from './depot_arms.js';
@@ -21,7 +21,7 @@ import {createArchitectureShadowLight,prepareArchitectureShadows,configureArchit
 import {initializeArchitecturalOcclusion,applyArchitecturalOcclusion,architecturalOcclusionDiagnostics} from './architectural_occlusion.js?v=11';
 import {BakedDestruction,DESTRUCTION_KINDS,installBakedCollapseShader,collapseFrame,collapseSettled,collapseOpacity} from './baked_destruction.js?v=11';
 import {captureDestructionSource,exportDestructionSource} from './destruction_source.js?v=11';
-import { GroundShadows } from './ground_shadows.js?v=run1-ff1-sp3';
+import { GroundShadows } from './ground_shadows.js?v=run1-ff1-sp3-hud1';
 import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js?v=22';
 import { createIFV, IFV_ART } from './ifv_art.js?v=10';
 import { applyIndustrialFinish,initializeIndustrialMaterials,restoreIndustrialEnvironment,prepareIndustrialGeometry,industrialMaterialStats,stampIndustrialCoordinates } from './industrial_finish.js?v=13';
@@ -78,7 +78,7 @@ function poseIntact(u, time) {
   if(u.kind==='engineer'){poseEngineer(assets.get('engineer'),u,time,poseByUnit,window.OUTankMotion);return;}
   if(u.kind==='mcv'||u.kind==='hq'){
     const a=assets.get(u.kind),M=window.OUMCV;
-    const work=u.kind==='hq'&&!isRedDamage(u)?window.OUHQWork.progress(u,time):null;
+    const work=u.kind==='hq'&&!isBuildingDamaged(u)?window.OUHQWork.progress(u,time):null;
     a.buildAction.enabled=work==null;a.workAction.enabled=work!=null;
     a.buildAction.time=(u._bakeProgress??M.progress(u,time))*a.buildClip.duration;
     if(work!=null)a.workAction.time=work*a.workClip.duration;
@@ -545,7 +545,7 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
     if(!parts)castShadow(shadowSource,capacity);
     if(measure)colorBounds.add(src.geometry,src.matrixWorld,cameraRight,cameraUp);
     const n=b.mesh.count++;b.mesh.visible=true;
-    if(b.damage)b.damage.setX(n,isRedDamage(u)?1:0);
+    if(b.damage)b.damage.setX(n,isBuildingDamaged(u)?1:0);
     if(b.ground)b.ground.setX(n,offsetMatrix.elements[13]);
     if(b.fractureFrame)b.fractureFrame.setX(n,collapseFrame(u,time));
     instanceMatrix.multiplyMatrices(offsetMatrix,src.matrixWorld);b.mesh.setMatrixAt(n,instanceMatrix);
@@ -584,7 +584,7 @@ function animationRate(u){
 const sentryYaw=new WeakMap();
 function sentryKey(u,time,zoom,color,power,crowd){
  const yaw=u.turretYaw||0,resting=sentryYaw.get(u)===yaw;sentryYaw.set(u,yaw);
- if(api.baking||!resting||u._sentryDeath!=null||!window.OUSentry.complete(u,time)||isRedDamage(u)||
+ if(api.baking||!resting||u._sentryDeath!=null||!window.OUSentry.complete(u,time)||isBuildingDamaged(u)||
   time-(u.lastShotAt??-999)<.4||hasMovingMechanics(assets.get('turret').model))return null;
  return ['sentry',yaw,zoom,color,power,crowd].join('|');
 }
@@ -592,7 +592,7 @@ function snapshotKey(u,time,zoom,color,power,crowd){
  if(u.kind==='turret')return sentryKey(u,time,zoom,color,power,crowd);
  const rate=animationRate(u);if(api.baking||!rate)return null;
  const tick=Math.floor(time*rate+(u.kind==='engineer'?0:(Number(u.id)||0)*.381966));
- return [tick,zoom,color,power,crowd,u.hp/u.hpMax<.2,u.dir,u.faceDir,u._engineerDeath,
+ return [tick,zoom,color,power,crowd,isBuildingDamaged(u),u.dir,u.faceDir,u._engineerDeath,
  u._bakeProgress,u.proneAt,u.proneUntil,u._hqWork?.started,u._placedAt,u._industrialSelling,u._mcvSelling,u._mcvPhase,u._factoryDeath,
  u._collapseAt,u._activeT0,!!u._factoryDispatch,!!u.inTransport].join('|');
 }
@@ -631,7 +631,7 @@ api.beginFrame = function(units,time,view) {
   const groups=new Map(),settled=new Map(),pending=new Map(),animationKeys=new Map();
   const vehicleKeys=new Map(),vehicleLeaders=new Map(),vehicleAliases=new Map();
   api.animationCacheHits=0;api.animationUpdates=0;api.animationCacheEntries=animatedSnapshots.size;
-  const isSettled=u=>u.kind===TOOLS ? !u.customer&&!u.depot.bay?.open : isRedDamage(u)||u.kind==='power'||hasMovingMechanics(assets.get(u.kind)?.model)?false:u._collapseAt!=null?collapseSettled(u,time):u.kind==='hq'?!u._mcvPhase&&!u._mcvSelling&&window.OUHQWork.progress(u,time)==null:
+  const isSettled=u=>u.kind===TOOLS ? !u.customer&&!u.depot.bay?.open : isBuildingDamaged(u)||u.kind==='power'||hasMovingMechanics(assets.get(u.kind)?.model)?false:u._collapseAt!=null?collapseSettled(u,time):u.kind==='hq'?!u._mcvPhase&&!u._mcvSelling&&window.OUHQWork.progress(u,time)==null:
     u.kind==='factory'?u._factoryDeath==null&&!u._factoryDispatch&&window.OUFactory.complete(u,time)&&window.OUFactory.door(u,time)===0&&window.OUFactory.roof(u,time)===0:
     ['barracks','refinery','repair','power'].includes(u.kind)&&u._industrialDeath==null&&constructionProgress(u,time)>=1&&!(u.kind==='refinery'&&time-(u._activeT0??-100)<1.4);
   const pixelSize=viewSpan=>Math.max(64,Math.min(api.baking?2048:768,Math.ceil(viewSpan*20/Math.sqrt(2)*zoom)));
@@ -760,7 +760,7 @@ api.beginFrame = function(units,time,view) {
 
 api.spriteFrame=id=>{const s=frameSlots.get(id);return s?.sprite?{sequence:s.sequence,index:s.index}:null;};
 api.expectConstruction=expectConstruction;
-api.showsFire=b=>isRedDamage(b)&&burningArt(b.kind);
+api.showsFire=b=>isBuildingDamaged(b)&&burningArt(b.kind);
 api.hasBuilding=kind=>DESTRUCTION_KINDS.includes(kind)&&assets.has(kind);
 api.onBuildingDestroyed=()=>true;
 api.buildingGhosts=()=>[];
@@ -774,7 +774,7 @@ api.infantryPose=(u,time)=>{if(!selectAsset('infantry'))return null;pose(u,time)
  api.engineerPose=(u,time)=>{if(!selectAsset('engineer'))return null;pose(u,time);const a=assets.get('engineer'),r=a.rig,local=n=>a.hull.worldToLocal(n.getWorldPosition(new THREE.Vector3())).toArray();return {sequence:model.userData.sequence,phase:model.userData.phase,yaw:model.rotation.y,pelvis:r.pelvis.position.toArray(),knees:r.knees.map(n=>n.rotation.x),elbows:r.elbows.map(n=>n.rotation.x),feet:r.feet.map(n=>n.getWorldPosition(new THREE.Vector3()).toArray()),head:r.head.getWorldPosition(new THREE.Vector3()).toArray(),joints:{feet:r.feet.map(local),knees:r.knees.map(local),hands:r.hands.map(local),elbows:r.elbows.map(local),head:local(r.head),bag:local(r.bag)}};};
 
 api.mechanicsPose=(u,time,power=1)=>{if(!selectAsset(u.kind))return null;pose(u,time);poseBuildingMechanics(model,u,time,power);return {fans:mechanicsDiagnostics(model),cores:[0,1,2].map(i=>generationLightPower(u,time,i))};};
-api.damagePose=(u,time)=>{if(!selectAsset(u.kind))return null;pose(u,time);return {active:isRedDamage(u),light:damagedLightPower(u,time),parts:damageDiagnostics(model)};};
+api.damagePose=(u,time)=>{if(!selectAsset(u.kind))return null;pose(u,time);return {active:isBuildingDamaged(u),light:damagedLightPower(u,time),parts:damageDiagnostics(model)};};
 api.buildingPose=(u,time)=>{if(!INDUSTRIAL_KINDS.includes(u.kind)||!api.hasBuilding(u.kind))return null;selectAsset(u.kind);pose(u,time);const a=assets.get(u.kind);return {progress:constructionProgress(u,time),base:a.base.position.y,body:a.body.position.y,azimuth:a.azimuth?.rotation.y,rotor:a.rotor?.rotation.y};};
 
 api.destructionOpacity=collapseOpacity;

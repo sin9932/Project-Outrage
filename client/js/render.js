@@ -2031,124 +2031,9 @@
   }
 
   function drawBuildingHpBlocks(ent){
-    const ratio = clamp(ent.hp/ent.hpMax, 0, 1);
-
-    const segN = clamp(Math.round((ent.tw + ent.th) * 2), 6, 14);
-    const filled = clamp(Math.round(segN * ratio), 0, segN);
-
-    const fillColor = (ratio < 0.20) ? "rgba(255,70,60,0.98)"
-                    : (ratio < 0.50) ? "rgba(255,220,70,0.98)"
-                    : "rgba(110,255,90,0.98)";
-
-    const level = (BUILD[ent.kind] && typeof BUILD[ent.kind].hLevel === "number") ? BUILD[ent.kind].hLevel : 2;
-    const unitH = 34 * cam.zoom;
-    const h = Math.max(0, level) * unitH;
-
-    const tx0 = ent.tx, ty0 = ent.ty, tx1 = ent.tx + ent.tw, ty1 = ent.ty + ent.th;
-    const g0 = worldToScreen(tx0*TILE, ty0*TILE);
-    const g1 = worldToScreen(tx1*TILE, ty0*TILE);
-    const g2 = worldToScreen(tx1*TILE, ty1*TILE);
-    const g3 = worldToScreen(tx0*TILE, ty1*TILE);
-
-    const t0 = { x: g0.x, y: g0.y - h };
-    const t1 = { x: g1.x, y: g1.y - h };
-    const t2 = { x: g2.x, y: g2.y - h };
-    const t3 = { x: g3.x, y: g3.y - h };
-
-    const rcx = (t0.x + t1.x + t2.x + t3.x) * 0.25;
-    const rcy = (t0.y + t1.y + t2.y + t3.y) * 0.25;
-    const midx = (t0.x + t3.x) * 0.5;
-    const midy = (t0.y + t3.y) * 0.5;
-
-    let ox = (midx - rcx), oy = (midy - rcy);
-    const oLen = Math.hypot(ox, oy) || 1;
-    ox /= oLen; oy /= oLen;
-
-    const off = 14 * cam.zoom;
-    const b0 = { x: t0.x + ox*off, y: t0.y + oy*off };
-    const b1 = { x: t3.x + ox*off, y: t3.y + oy*off };
-
-    let ux = (b1.x - b0.x), uy = (b1.y - b0.y);
-    const uLen = Math.hypot(ux, uy) || 1;
-    ux /= uLen; uy /= uLen;
-
-    let vx = (t1.x - t0.x), vy = (t1.y - t0.y);
-    const vLen = Math.hypot(vx, vy) || 1;
-    vx /= vLen; vy /= vLen;
-
-    const edgeLen = Math.hypot(b1.x - b0.x, b1.y - b0.y) || 1;
-
-    const thick = 12 * cam.zoom;
-    const padU = 10 * cam.zoom;
-    const padV = 6 * cam.zoom;
-    const gap = 2.2 * cam.zoom;
-
-    const usable = Math.max(1, edgeLen - padU*2);
-    const segLen = Math.max(1, (usable - gap*(segN-1)) / segN);
-
-    const ang = Math.atan2(uy, ux);
-    ctx.save();
-    ctx.translate(b0.x, b0.y);
-    ctx.rotate(ang);
-
-    const plateW = usable + padU*2;
-    const plateH = thick + padV*2;
-    const plateX = -padU;
-    const plateY = -plateH*0.5;
-
-    const rr = (x,y,w,h,r)=>{
-      r = Math.min(r, w*0.5, h*0.5);
-      ctx.beginPath();
-      ctx.moveTo(x+r, y);
-      ctx.lineTo(x+w-r, y);
-      ctx.quadraticCurveTo(x+w, y, x+w, y+r);
-      ctx.lineTo(x+w, y+h-r);
-      ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
-      ctx.lineTo(x+r, y+h);
-      ctx.quadraticCurveTo(x, y+h, x, y+h-r);
-      ctx.lineTo(x, y+r);
-      ctx.quadraticCurveTo(x, y, x+r, y);
-      ctx.closePath();
-    };
-
-    rr(plateX + 2*cam.zoom, plateY + 2*cam.zoom, plateW, plateH, plateH*0.45);
-    ctx.fillStyle = "rgba(0,0,0,0.30)";
-    ctx.fill();
-
-    rr(plateX, plateY, plateW, plateH, plateH*0.45);
-    ctx.fillStyle = "rgba(12,16,24,0.72)";
-    ctx.fill();
-
-    rr(plateX, plateY, plateW, plateH, plateH*0.45);
-    ctx.strokeStyle = "rgba(180,210,255,0.10)";
-    ctx.lineWidth = Math.max(1, 1.1*cam.zoom);
-    ctx.stroke();
-
-    for (let i=0;i<segN;i++){
-      const isMissing = (i >= filled);
-      const base = isMissing ? "rgba(0,0,0,0.80)" : fillColor;
-
-      const x0 = plateX + padU + i*(segLen + gap);
-      const y0 = -thick*0.5;
-      const w = segLen;
-      const h0 = thick;
-
-      ctx.fillStyle = base;
-      ctx.fillRect(x0, y0, w, h0);
-
-      ctx.strokeStyle = "rgba(0,0,0,0.35)";
-      ctx.lineWidth = Math.max(1, 1.0*cam.zoom);
-      ctx.strokeRect(x0, y0, w, h0);
-
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x0+w, y0);
-      ctx.strokeStyle = "rgba(255,255,255,0.10)";
-      ctx.lineWidth = Math.max(1, 1.0*cam.zoom);
-      ctx.stroke();
-    }
-
-    ctx.restore();
+    const primary=state.selection?.has(ent.id)&&isPrimaryBuilding(ent);
+    window.OUBuildingHUD.draw(ctx,ent,worldToScreen,TILE,cam.zoom,BUILD[ent.kind]?.hLevel??2,
+      primary ? (_L?.('ui.primary')||'주요') : '');
   }
 
   const PROMOTION_BADGE_MIN_PX = 10;
@@ -2218,46 +2103,12 @@
     ctx.restore();
   }
 
-  function roundRectPath(ctx, x, y, w, h, r){
-    r = Math.max(0, Math.min(r, Math.min(w,h)/2));
-    ctx.beginPath();
-    ctx.moveTo(x+r, y);
-    ctx.arcTo(x+w, y,   x+w, y+h, r);
-    ctx.arcTo(x+w, y+h, x,   y+h, r);
-    ctx.arcTo(x,   y+h, x,   y,   r);
-    ctx.arcTo(x,   y,   x+w, y,   r);
-    ctx.closePath();
-  }
-
   function isPrimaryBuilding(b){
     if (!b || b.team!==TEAM.PLAYER) return false;
     if (!state || !state.primary || !state.primary.player) return false;
     if (b.kind==="barracks") return state.primary.player.barracks===b.id;
     if (b.kind==="factory")  return state.primary.player.factory===b.id;
     return false;
-  }
-
-  function drawPrimaryBadgeForSelectedBuilding(b){
-    if (!isPrimaryBuilding(b)) return;
-    const p=worldToScreen(b.x,b.y);
-    const yy = p.y - (Math.max(b.tw,b.th)*ISO_Y*cam.zoom) - 40;
-    const xx = p.x + ISO_X*(b.tw*0.72)*cam.zoom;
-    const text = (_L && _L("ui.primary")) || "주요";
-    ctx.save();
-    ctx.font="bold 12px system-ui";
-    ctx.textAlign="left";
-    ctx.textBaseline="middle";
-    const padX=8;
-    const w = ctx.measureText(text).width + padX*2;
-    const h = 22;
-    ctx.fillStyle="rgba(0,0,0,0.55)";
-    ctx.strokeStyle="rgba(255,235,140,0.9)";
-    ctx.lineWidth=1.5;
-    roundRectPath(ctx, xx, yy, w, h, 7);
-    ctx.fill(); ctx.stroke();
-    ctx.fillStyle="rgba(255,235,140,0.95)";
-    ctx.fillText(text, xx+padX, yy+h/2);
-    ctx.restore();
   }
 
   function drawHoverNameTooltip(){
@@ -2271,28 +2122,9 @@
     if (ent.hidden || ent.inTransport) return;
 
     const name = (_L && typeof _L.unit === "function" ? _L.unit(ent.kind) : null) || (NAME_KO && NAME_KO[ent.kind]) || ent.kind;
-    const W = canvas.width, H = canvas.height;
-    const x = clamp(state.hover.px + 14, 10, W-10);
-    const y = clamp(state.hover.py - 18, 10, H-10);
-
-    ctx.save();
-    ctx.font="12px system-ui";
-    ctx.textAlign="left";
-    ctx.textBaseline="middle";
-    const padX=10;
-    const tw = ctx.measureText(name).width;
-    const bw = tw + padX*2;
-    const bh = 24;
-
-    ctx.fillStyle="rgba(0,0,0,0.62)";
-    ctx.strokeStyle="rgba(255,255,255,0.25)";
-    ctx.lineWidth=1;
-    roundRectPath(ctx, x, y, bw, bh, 8);
-    ctx.fill(); ctx.stroke();
-
-    ctx.fillStyle="rgba(255,255,255,0.92)";
-    ctx.fillText(name, x+padX, y+bh/2);
-    ctx.restore();
+    const grid=ent.kind==='power'&&ent.team===TEAM.PLAYER;
+    const text=grid ? (_L?.('ui.powerTip')||'전력')+' '+state.player.powerProd+' / '+state.player.powerUse : name;
+    window.OUBuildingHUD.label(ctx,text,state.hover.px+16+ctx.measureText(text).width/2,state.hover.py-18);
   }
 
   function drawClickWaves(){
@@ -3077,11 +2909,6 @@
         if (showHp) drawBuildingHpBlocks(ent);
         if (ent.grp) drawGroupBadge(p.x + ISO_X*(ent.tw*0.55), yy-14, ent.grp);
 
-        if (state.selection.has(ent.id)){
-          if (typeof drawPrimaryBadgeForSelectedBuilding === "function") drawPrimaryBadgeForSelectedBuilding(ent);
-          ctx.lineWidth=2;
-          drawFootprintDiamond(ent, "rgba(0,0,0,0)", "rgba(255,255,255,0.9)");
-        }
         ctx.restore();
       } else {
         if (ent.kind==="_fx_inf_die"){ drawInfDeathFxOne(ent.fxRef); ctx.restore(); continue; }
@@ -3180,6 +3007,7 @@
 
     if (typeof drawWrenchFx === "function") drawWrenchFx();
 
+    window.OUFieldAudio?.observe(flashes,explosions,worldToScreen,isVisibleAt,isInViewport);
     const combatLights=window.OUCombatLights;
     combatLights.draw(ctx,{project:worldToScreen,visible:isVisibleAt,inView:isInViewport,zoom,
       heightToScreen:window.OUTankConfig.heightToScreen,player:TEAM.PLAYER,
@@ -3325,6 +3153,7 @@
     }
 
     for (const p0 of impacts){
+      if(p0.delay>0)continue;
       if (!isVisibleAt(p0.x, p0.y)) continue;
       const p=worldToScreen(p0.x,p0.y);
       if (!isInViewport(p.x, p.y)) continue;

@@ -1,7 +1,7 @@
+import './building_condition.js?v=hud1';
 import * as T from 'three';
-// Health colors use <20% red. This is render-only; never write entity state.
 export const BUILDING_KINDS=['hq','factory','barracks','refinery','radar','repair','power','turret'];
-export const isRedDamage=u=>BUILDING_KINDS.includes(u.kind)&&u.hp>0&&u.hpMax>0&&u.hp/u.hpMax<.20;
+export const isBuildingDamaged=u=>BUILDING_KINDS.includes(u.kind)&&globalThis.OUBuildingCondition.damaged(u);
 const rigs=new WeakMap();
 const profiles={
  hq:[['BoomExtension','z',.42,.12],['VaultPetal_0_0','z',.30,.055]],
@@ -79,7 +79,7 @@ export function resetBuildingDamage(model){
  for(const e of rig.entries){e.original.visible=true;e.damaged.visible=false;}
 }
 export function applyBuildingDamage(model,u,time){
- const rig=rigs.get(model);if(!rig||!isRedDamage(u))return;
+ const rig=rigs.get(model);if(!rig||!isBuildingDamaged(u))return;
  const phase=time+((u.id||0)%17)*.31;
  for(let i=0;i<rig.entries.length;i++){
   const e=rig.entries[i],o=e.original,d=e.damaged;
@@ -93,7 +93,7 @@ export function applyBuildingDamage(model,u,time){
  model.updateMatrixWorld(true);
 }
 export function damagedLightPower(u,time){
- if(!isRedDamage(u))return 1;
+ if(!isBuildingDamaged(u))return 1;
  const phase=time+((u.id||0)%13)*.37;
  const pulse=Math.sin(phase*21)+Math.sin(phase*37.1)*.6+Math.sin(phase*4.2)*.8;
  return pulse>.7?.85:pulse>.25?.22:.012;

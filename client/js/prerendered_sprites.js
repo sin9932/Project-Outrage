@@ -1,3 +1,4 @@
+import './building_condition.js?v=hud1';
 import {infantrySequences,specialistSequences,infantryPick} from './infantry_atlas.js?v=sp3';
 import {drawFilteredSprite} from './sprite_resample_cache.js?v=ff1';
 import {drawSparseSprite,sparseBounds,sparseArt} from './sparse_sprite.js?v=ff1';
@@ -154,7 +155,7 @@ function motion(u,time){
 }
 function building(u,time,power,progress){
  if(u._collapseAt!=null||u._industrialDeath!=null||u._factoryDeath!=null||u._sentryDeath!=null)return null;
- const kind=u.kind,damaged=u.hp/u.hpMax<.2;
+ const kind=u.kind,damaged=globalThis.OUBuildingCondition.damaged(u);
  if(kind==='hq'&&u._mcvSelling&&time-u._mcvSellT0>window.OUMCV.seconds)return {key:damaged?'hq-damaged-sellTail':'hq-sellTail',f:(time-u._mcvSellT0-window.OUMCV.seconds)/.25,loop:false};
  let seq=damaged?'damaged':'idle',f=time,loop=true;
  const bp=kind==='hq'?window.OUMCV.progress(u,time):kind==='factory'?window.OUFactory.progress(u,time):kind==='turret'?window.OUSentry.progress(u,time):progress(u,time);
