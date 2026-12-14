@@ -186,8 +186,11 @@
           p=worldToScreen(u.x,u.y);
         }
         if (u.hidden || u.selectable===false) continue;
-        if ((u.kind === "tank" || u.kind === "engineer" || u.kind === "infantry" || (u.kind === "mcv" && global.OUTank3D?.mcvReady) || (u.kind === "harvester" && global.OUTank3D?.harvesterReady)) && global.OUTank3D?.status === "ready") {
-          if (global.OUTank3D.hitTest(u,m,p,cam.zoom||1,state.t)) return u;
+        const art=global.OUTank3D;
+        const useModel=u.kind==="infantry" ? art?.infantryReady : art?.status==="ready" &&
+          (u.kind==="tank" || u.kind==="engineer" || (u.kind==="mcv" && art.mcvReady) || (u.kind==="harvester" && art.harvesterReady));
+        if (useModel) {
+          if (art.hitTest(u,m,p,cam.zoom||1,state.t)) return u;
           continue;
         }
         const pr = (u.kind==="ifv") ? (u.r*0.60) : (u.r||10);

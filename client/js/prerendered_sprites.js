@@ -1,3 +1,4 @@
+import {infantrySequences,infantryPick} from './infantry_atlas.js?v=4';
 import {infantryClip,infantryFacing,INFANTRY_GAIT} from './rifleman_motion.js?v=21';
 import {sampleEngineerMotion} from './engineer_art.js?v=21';
 import {engineerClip} from './engineer_motion.js?v=21';
@@ -6,11 +7,35 @@ const pages=new Map(),pending=new Map(),poses=new Map(),previous=new Map(),pins=
 let serial=0,bytes=0,manifest=null,worker,active=0;
 const LIMIT=256*1024*1024,clamp=x=>Math.max(0,Math.min(1,x));
 export const spriteStats={ready:false,hits:0,misses:0,held:0,pages:0,bytes:0,pending:0,error:null};
-export const spriteReady=fetch(new URL('manifest.json',root)).then(r=>{if(!r.ok)throw Error('Sprite manifest '+r.status);return r.json();}).then(m=>{manifest=m.sequences;spriteStats.ready=true;}).catch(e=>{spriteStats.error=String(e);});
+let infantry=null;
+async function readManifest(path){
+ const response=await fetch(new URL(path,root));
+ if(!response.ok)throw Error(path+' '+response.status);
+ return response.json();
+}
+// Keep the prior sheets available if a host still has a partial installation.
+export const spriteReady=Promise.all([
+ readManifest('manifest.json'),
+ readManifest('../infantry-v4/manifest.json').then(infantrySequences).catch(error=>{
+  spriteStats.infantryError=String(error);return null;
+ })
+]).then(([base,upgrade])=>{
+ manifest=base.sequences;infantry=upgrade;
+ if(infantry)Object.assign(manifest,infantry);
+ spriteStats.infantryVersion=infantry?4:null;
+ spriteStats.ready=true;
+}).catch(error=>{spriteStats.error=String(error);});
 function pump(){
  if(!worker){worker=new Worker(new URL('./prerender_palette_worker.js?v=20',import.meta.url));worker.onmessage=({data})=>{
   const job=[...pending.values()].find(j=>j.id===data.id);if(!job)return;active--;pending.delete(job.key);
-  if(data.error){spriteStats.error=data.error;job.resolve(false);}
+  if(data.error){
+   if(job.page.startsWith('../infantry-v4/')){
+    spriteStats.infantryError=data.error;
+    infantry=null;spriteStats.infantryVersion=null;
+    for(const key of pins)if(key.startsWith('../infantry-v4/'))pins.delete(key);
+   }else spriteStats.error=data.error;
+   job.resolve(false);
+  }
   else{const image=data.image,n=image.width*image.height*4;pages.set(job.key,image);bytes+=n;
    for(const [k,v] of pages){if(bytes<=LIMIT)break;if(pins.has(k))continue;pages.delete(k);bytes-=v.width*v.height*4;v.close();}
    job.resolve(true);
@@ -34,15 +59,22 @@ function prefetchFactory(color){
 }
 export async function prepareSprites(colors){
  await spriteReady;if(!manifest)throw Error(spriteStats.error||'Sprite manifest missing');
- pins.clear();const jobs=[];
- for(const color of new Set(colors))for(const kind of ['hq','factory','power','barracks','refinery','repair','radar','turret']){
-  for(const name of ['idle','build','sellTail','damaged-sellTail']){
-   const seq=manifest[kind+'-'+name];if(!seq)continue;
-   for(const f of name.endsWith('sellTail')?seq.frames:[seq.frames[0]]){
-    queueFrame(f,color,1,true);
-    for(const part of ['color','shadow'])for(const piece of pieces(f[part])){const job=pending.get(piece.page+'|'+(part==='color'?color:''));if(job)jobs.push(job.promise);}
+ pins.clear();const jobs=new Set();
+ function warm(f,color){
+  queueFrame(f,color,1,true);
+  for(const part of ['color','shadow'])for(const piece of pieces(f[part])){
+   const job=pending.get(piece.page+'|'+(part==='color'?color:''));
+   if(job)jobs.add(job.promise);
+  }
+ }
+ for(const color of new Set(colors)){
+  for(const kind of ['hq','factory','power','barracks','refinery','repair','radar','turret']){
+   for(const name of ['idle','build','sellTail','damaged-sellTail']){
+    const seq=manifest[kind+'-'+name];if(!seq)continue;
+    for(const f of name.endsWith('sellTail')?seq.frames:[seq.frames[0]])warm(f,color);
    }
   }
+  if(infantry)for(const seq of Object.values(infantry))for(const f of seq.frames)warm(f,color);
  }
  await Promise.all(jobs);if(spriteStats.error)throw Error(spriteStats.error);
 }
@@ -82,8 +114,17 @@ function building(u,time,power,progress){
  else if(power<.5)seq=damaged?'damagedOffline':'offline';
  return {key:kind+'-'+seq,f,loop,seconds:loop};
 }
+const spriteSize=seq=>seq.span*20/Math.SQRT2;
+export function infantryEffect(u,time){
+ if(!infantry||!globalThis.OUInfantryMotion?.spriteAt)return null;
+ const name=globalThis.OUInfantryMotion.poseAt(u,time).blend>.5?'ProneAttack':'Attack';
+ const seq=infantry['infantry-v4-'+name+'-'+(u.fireDir??u.faceDir??u.dir??6)];
+ if(!seq)return null;
+ const [x,y,h]=seq.effect,k=spriteSize(seq)/seq.res;
+ return {x:x*k,y:y*k,lift:h*k};
+}
 function cachedSlot(seq,i,zoom,color,key){
- const frame=seq.frames[i],size=seq.span*20/Math.sqrt(2)*zoom;
+ const frame=seq.frames[i],size=spriteSize(seq)*zoom;
  function slot(part,tint){const data=frame[part],ps=pieces(data);if(ps.some(p=>!pages.has(p.page+'|'+(tint||''))))return null;
   const bind=p=>({...p,canvas:pages.get(p.page+'|'+(tint||''))});
   return {...(data.base?{base:bind(data.base),patches:data.patches.map(bind)}:bind(data)),res:seq.res,size,sprite:true,sequence:key,index:i};}
@@ -91,13 +132,17 @@ function cachedSlot(seq,i,zoom,color,key){
 }
 export function chooseSprite(u,time,zoom,color,power,progress){
  if(!manifest)return null;
- const pick=(u.kind==='engineer'||u.kind==='infantry')?motion(u,time):building(u,time,power,progress);
+ const pick=u.kind==='infantry'&&infantry&&globalThis.OUInfantryMotion?.spriteAt?infantryPick(u,time,infantry):
+  (u.kind==='engineer'||u.kind==='infantry')?motion(u,time):building(u,time,power,progress);
  if(!pick)return null;const seq=manifest[pick.key];if(!seq)return null;
- let f=pick.seconds?pick.f/seq.duration:pick.f;f=pick.loop?((f%1)+1)%1:clamp(f);
- const i=Math.min(seq.count-1,Math.floor(f*(pick.loop?seq.count:seq.count-1)));
+ let i=pick.index;
+ if(i==null){
+  let f=pick.seconds?pick.f/seq.duration:pick.f;f=pick.loop?((f%1)+1)%1:clamp(f);
+  i=Math.min(seq.count-1,Math.floor(f*(pick.loop?seq.count:seq.count-1)));
+ }
  queueFrame(seq.frames[i],color);
  // Stream a short look-ahead instead of flooding the worker with entire clips.
- for(const delta of [1,3,6]){const next=pick.loop?(i+delta)%seq.count:Math.min(seq.count-1,i+delta);queueFrame(seq.frames[next],color,1);}
+ if(pick.index==null)for(const delta of [1,3,6]){const next=pick.loop?(i+delta)%seq.count:Math.min(seq.count-1,i+delta);queueFrame(seq.frames[next],color,1);}
  if(u.kind==='factory')prefetchFactory(color);
  let result=cachedSlot(seq,i,zoom,color,pick.key);
  if(result){previous.set(u.id,{key:pick.key,i,color,unit:u});spriteStats.hits++;return result;}

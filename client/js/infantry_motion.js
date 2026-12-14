@@ -1,8 +1,8 @@
-/* Simulation-owned infantry suppression; renderers only read poseAt().
- * Seconds, world speed multipliers. Engineer opts in; sprite infantry can opt in
- * when their prone art is available, without changing the damage/navigation API. */
+/* Simulation owns suppression and action times in seconds. Only the infantry
+ * sprite reads the V4 clips. Engineer timing, speed and armour remain shared. */
 (function(g){
  const C=Object.freeze({down:.24,hold:3.5,up:.42,crawlSpeed:.38,proneDamage:.70,corpseLife:4.5});
+ const hz=30, attackLead=3/hz, ticks=seconds=>Math.max(0,Math.floor(seconds*hz+1e-6));
  const supports=u=>(u?.kind==='engineer'||u?.kind==='infantry')&&!u.inTransport;
  const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
  function poseAt(u,t){
@@ -13,9 +13,55 @@
  }
  function hit(u,t){
   if(!supports(u))return;
-  const p=poseAt(u,t);u.proneAt=p.blend>.98?t-C.down:t-p.blend*C.down;u.proneUntil=t+C.hold;
+  const p=poseAt(u,t);
+  if(u.kind==='infantry'&&p.state==='ready')u.duckAt=t;
+  u.proneAt=p.blend>.98?t-C.down:t-p.blend*C.down;u.proneUntil=t+C.hold;
  }
  function speed(u,t){const p=poseAt(u,t);return p.state==='down'||p.state==='up'?.12:p.blend>0?C.crawlSpeed:1;}
  function damage(u,t){return poseAt(u,t).blend>.8?C.proneDamage:1;}
- g.OUInfantryMotion={C,supports,poseAt,hit,speed,damage};
+
+ // A repeated attack order is a new action. Repeated shots on the same order
+ // hold pose two through the cooldown.
+ function shot(u,t){
+  const old=u.firePose;
+  const continuing=old&&old.order===u.order&&old.target===u.target&&t<=old.until;
+  const at=continuing?old.at:t;
+  u.firePose={order:u.order,target:u.target,dir:u.fireDir,at,effectAt:at+attackLead,finish:t+(u.fireHoldT||0),
+    until:t+Math.max(u.fireHoldT||0,u.shootCd||0)+1/hz};
+ }
+ function travel(u,t){
+  const moving=(u.vx||0)**2+(u.vy||0)**2>.25;
+  // The idle subslot correction after a kill is not a new movement order.
+  if(!moving||u.order?.type==='idle'){u.stride=null;return;}
+  if(!u.stride||u.stride.order!==u.order)u.stride={order:u.order,at:t};
+  if(!u._justShot)u.firePose=null;
+ }
+ function spriteAt(u,t){
+  const dir=u.faceDir??u.dir??6;
+  const at=(name,start,direction=dir)=>({name,dir:direction,tick:ticks(t-start)});
+  if(u._engineerDeath!=null)return at('Fall',u._engineerDeath,7);
+  const pose=poseAt(u,t);
+  // Fit the short flinch and descent inside the existing suppression window.
+  if(pose.state==='down'){
+   const age=ticks(t-(u.duckAt??u.proneAt));
+   if(age<2)return at('Duck',u.duckAt??u.proneAt);
+   if(age<5)return at('Crouch',t);
+   return at('Down',u.proneAt+C.down-2/hz);
+  }
+  if(pose.state==='up'&&ticks(t-u.proneUntil)<2)return at('Up',u.proneUntil);
+  const low=pose.state==='prone', shot=u.firePose;
+  // A lethal hit can clear the target on the next tick, before pose two.
+  if(shot&&t<shot.until){
+   const finishing=u.order?.type==='idle'&&u.target==null&&shot.target!=null&&t<shot.finish;
+   if(finishing||(shot.order===u.order&&shot.target===u.target))
+    return at(low?'ProneAttack':'Attack',shot.at,shot.dir??dir);
+  }
+  if(low&&ticks(t-(u.duckAt??u.proneAt)-C.down)<6)return at('Prone',t);
+  if(u.stride&&u.stride.order===u.order){
+   const start=low?Math.max(u.stride.at,(u.duckAt??u.proneAt)+C.down+6/hz):u.stride.at;
+   return at(low?'Crawl':'Run',start);
+  }
+  return at(low?'Prone':'Idle',0);
+ }
+ g.OUInfantryMotion={C,supports,poseAt,hit,speed,damage,shot,travel,spriteAt,hz};
 })(globalThis);

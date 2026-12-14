@@ -2382,9 +2382,11 @@
       const gap = 0.07;
       const tracerLife = 0.045;
       const muzzleLife = 0.045;
+      // Only the visual event waits for the second pose. Damage stays on this tick.
+      const lead=shooter.kind==='infantry' ? Math.max(0,shooter.firePose.effectAt-state.t) : 0;
 
       for (let i=0;i<bursts;i++){
-        const delay = i*gap;
+        const delay = lead+i*gap;
         const spread = (Math.random()*2-1) * 6;
         const endX = target.x + px*spread;
         const endY = target.y + py*spread;
@@ -2476,6 +2478,7 @@
       shooter.dir = fd;
       shooter.fireDir = fd;
       shooter.fireHoldT = Math.max(shooter.fireHoldT||0, 0.40);
+      if(shooter.kind==='infantry')globalThis.OUInfantryMotion.shot(shooter,state.t);
     }
 
     function hitscanShot(shooter,target){
@@ -3850,6 +3853,7 @@
           if (!u.alive || u.inTransport) continue;
           if((!u.path||u.pathI>=u.path.length)&&!u.flowGoal)clearReservation(u);
     
+          if(u.kind==='infantry')globalThis.OUInfantryMotion.travel(u,state.t);
           // Dust trail for vehicles (tank/ifv/etc) while moving
           const _uDef = (typeof UNIT!=="undefined" && UNIT) ? UNIT[u.kind] : null;
           const _isVeh = (u.cls==="veh") || (_uDef && _uDef.cls==="veh");

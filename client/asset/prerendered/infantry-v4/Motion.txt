@@ -1,0 +1,40 @@
+PROJECT OUTRAGE • INFANTRY    /    v4    /    Motion sources and changes
+
+NVIDIA Kimodo, SOMA-RP examples. Copyright NVIDIA Corporation and affiliates.
+Source repository, Apache License 2.0 included with this release.
+https://github.com/nv-tlabs/kimodo/blob/e1c219c99b4b94ba48be1fb6a1cbc64ecee4c954/LICENSE
+https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/
+
+01_single_text_prompt / motion.npz
+https://github.com/nv-tlabs/kimodo/tree/e1c219c99b4b94ba48be1fb6a1cbc64ecee4c954/kimodo/assets/demo/examples/kimodo-soma-rp/01_single_text_prompt
+Git blob a235886651c3013d551781c66593efcb83b65789
+Run • Approach before a jump, source indices 46–57, 0-based.
+Hip, trunk, leg, heel and toe data remapped to a 19-joint game rig. Mirrored step,
+seam matching, filtering, boot contact, and character-specific upper body and hands.
+The new version additionally uses shoulder, elbow and head measurements to control
+the amount of rotation and vertical movement. The full cycle lasts 18 game ticks.
+
+03_full_body_keyframes / motion.npz
+https://github.com/nv-tlabs/kimodo/tree/e1c219c99b4b94ba48be1fb6a1cbc64ecee4c954/kimodo/assets/demo/examples/kimodo-soma-rp/03_full_body_keyframes
+Git blob b345889deae59823adaa0c69938a2fc4096e62ba
+Duck, Down, Crouch, Up • Measurements from a bend and recovery, indices 64–100.
+Adapted selected hip heights, tilt, trunk inclination and step depth to newly
+authored lowering and recovery poses. Custom IK and contact constraints.
+
+These two examples are general motions, not a military capture session.
+New character poses and animation for all other actions, including Prone and Crawl.
+No model weights, training dataset or unmodified sample files in this release.
+Source/retarget.py and Source/transfer.py regenerate the adapted curves.
+
+Timing reference only • https://modenc.renegadeprojects.com/Infantry_Animation_Sequences
+No third-party game artwork, sound or game data files included.
+
+Version 3 • Fall
+The new Fall sequence, body contacts, stage-prop free flight and rebounds were
+authored specifically for this model using the supplied inf_die reference.
+The 15 body poses and 15 prop follow-through ticks are independent of Kimodo.
+No change to the source motions used by the other clips.
+Fall is shared by all incoming directions with the camera fixed to southeast.
+
+Version 4 • Attack and ProneAttack
+Each direction has just two discrete poses. The opening poses are the existing Idle and Prone stills. The second poses are newly authored for this character.

@@ -3288,7 +3288,8 @@
         if (ent.kind==="harvester") c = (ent.team===TEAM.PLAYER) ? "#a0ffbf" : "#ffb0b0";
         if (ent.kind==="engineer") c = (ent.team===TEAM.PLAYER) ? "#b7a8ff" : "#ffb7d9";
 
-        const isInfantry = (ent.kind==="infantry" && typeof INF_IMG!=="undefined" && INF_IMG && INF_IMG.complete && INF_IMG.naturalWidth>0);
+        const atlasInfantry=ent.kind==="infantry" && window.OUTank3D?.infantryReady;
+        const isInfantry=atlasInfantry || (ent.kind==="infantry" && INF_IMG?.complete && INF_IMG.naturalWidth>0);
         const isSnip = (ent.kind==="sniper" && typeof SNIP_IMG!=="undefined" && SNIP_IMG && SNIP_IMG.complete && SNIP_IMG.naturalWidth>0);
         const isInf = isInfantry || isSnip;
         const infDir = isInf ? (
@@ -3332,7 +3333,7 @@
           let a = 1;
           if (ent.kind==="sniper" && ent.team===TEAM.PLAYER && ent.cloaked) a = 0.45;
           {
-            if(ent.kind==='infantry'&&window.OUTank3D?.status==='ready'){
+            if(atlasInfantry){
               window.OUTank3D.draw(ctx,ent,p,cam.zoom||1,c,state.t);
             }else if (ent.kind==="sniper"){
               const firing = ((ent.fireHoldT||0)>0);

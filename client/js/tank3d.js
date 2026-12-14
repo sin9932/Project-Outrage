@@ -1,6 +1,7 @@
+import {infantryHit} from './infantry_atlas.js?v=4';
 import {RIFLE_GRIPS} from './rifleman_motion.js?v=21';
 import {createInfantry,poseInfantry,INFANTRY_ART} from './infantry_art.js?v=21';
-import {chooseSprite,pruneSpritePoses,drawSpriteSlot,spriteStats,spriteReady,prepareSprites} from './prerendered_sprites.js?v=21';
+import {chooseSprite,infantryEffect,pruneSpritePoses,drawSpriteSlot,spriteStats,spriteReady,prepareSprites} from './prerendered_sprites.js?v=21-inf4';
 import {installBattleWear} from './battle_wear.js?v=13';
 import {prepareBuildingMechanics,poseBuildingMechanics,hasMovingMechanics,mechanicsDiagnostics,generationLightPower} from './building_mechanics.js?v=13';
 import {prepareBuildingDamage,resetBuildingDamage,applyBuildingDamage,isRedDamage,damagedLightPower,damageDiagnostics} from './building_damage.js?v=13';
@@ -12,7 +13,7 @@ import {createArchitectureShadowLight,prepareArchitectureShadows,configureArchit
 import {initializeArchitecturalOcclusion,applyArchitecturalOcclusion,architecturalOcclusionDiagnostics} from './architectural_occlusion.js?v=11';
 import {BakedDestruction,DESTRUCTION_KINDS,installBakedCollapseShader,collapseFrame,collapseSettled,collapseOpacity} from './baked_destruction.js?v=11';
 import {captureDestructionSource,exportDestructionSource} from './destruction_source.js?v=11';
-import { GroundShadows } from './ground_shadows.js?v=21';
+import { GroundShadows } from './ground_shadows.js?v=21-inf4';
 import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js?v=21';
 import { createIFV, IFV_ART } from './ifv_art.js?v=10';
 import { applyIndustrialFinish,initializeIndustrialMaterials,restoreIndustrialEnvironment,prepareIndustrialGeometry,industrialMaterialStats,stampIndustrialCoordinates } from './industrial_finish.js?v=13';
@@ -25,6 +26,13 @@ import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtil
 // Fixed isometric renderer: baked building/engineer frames share depth composition
 // with live geometry for vehicles and aimed turrets. Factory dispatch is baked.
 const api = window.OUTank3D = { status: 'loading', draws: 0, error: null,prepareSprites };
+// Sprite sheets do not require a WebGL context. Keep the building and vehicle
+// readiness flags independent from the infantry palette/page cache.
+function hasInfantryAtlas(){
+ return spriteStats.infantryVersion===4&&!!window.OUInfantryMotion?.spriteAt;
+}
+Object.defineProperty(api,'infantryReady',{get:()=>hasInfantryAtlas()||
+ (api.status==='ready'&&assets.has('infantry'))});
 const enabled = new URLSearchParams(location.search).get('tank3d') !== '0';
 if(new URLSearchParams(location.search).has('bake'))api.exportDestructionSource=exportDestructionSource;
 let config = window.OUTankConfig;
@@ -541,21 +549,24 @@ api.beginFrame = function(units,time,view) {
   if(api.baking&&!api.exporting||api.warming&&!api.warmFrame)return;
   api.spriteEntities=0;api.sprites=spriteStats;
   api.draws=0; api.gpuDrawCalls=0; frameSlots.clear();groundShadows.beginFrame();destruction.beginFrame(time);
-  const live=new Set(units.filter(u=>u.alive&&assets.has(u.kind)).map(u=>u.id));
+  const gpu=api.status==='ready',infantry=hasInfantryAtlas();
+  const available=u=>u.alive&&((u.kind==='infantry'&&infantry)||(gpu&&assets.has(u.kind)));
+  const live=new Set(units.filter(available).map(u=>u.id));
   pruneSpritePoses(live,time);
   for(const [id,p] of poseByUnit) if(!live.has(id)||time<p.seen) poseByUnit.delete(id);
   for(const id of animatedSnapshots.keys())if(!live.has(id))animatedSnapshots.delete(id);
-  if(api.status!=='ready'||!view) return;
+  if(!view||(!gpu&&!infantry))return;
   const {ctx,project,zoom,color}=view;
   lightPower=view.lightPower||(()=>1);
   const viewWidth=view.width||ctx.canvas.width;
   let visible=units.filter(u=>{
-    if(!u.alive||!assets.has(u.kind)||u.hidden||u.inTransport)return false;
-    const size=assets.get(u.kind).config.renderSpan*assets.get(u.kind).config.scale/Math.sqrt(2)*zoom,p=project(u.x,u.y);
+    if(!available(u)||u.hidden||u.inTransport)return false;
+    const cfg=u.kind==='infantry'?INFANTRY_ART:assets.get(u.kind).config;
+    const size=cfg.renderSpan*cfg.scale/Math.sqrt(2)*zoom,p=project(u.x,u.y);
     return p.x+size/2>=0&&p.y+size/2>=0&&p.x-size/2<=viewWidth&&p.y-size/2<=ctx.canvas.height;
   });
   depots.reset();
-  if(!api.baking&&!api.warming&&assets.has(TOOLS))visible=depots.plan(visible,time,project);
+  if(gpu&&!api.baking&&!api.warming&&assets.has(TOOLS))visible=depots.plan(visible,time,project);
   const groups=new Map(),settled=new Map(),pending=new Map(),animationKeys=new Map();
   api.animationCacheHits=0;api.animationUpdates=0;api.animationCacheEntries=animatedSnapshots.size;
   const isSettled=u=>u.kind===TOOLS ? !u.customer&&!u.depot.bay?.open : isRedDamage(u)||u.kind==='power'||hasMovingMechanics(assets.get(u.kind)?.model)?false:u._collapseAt!=null?collapseSettled(u,time):u.kind==='hq'?!u._mcvPhase&&!u._mcvSelling&&window.OUHQWork.progress(u,time)==null:
@@ -567,6 +578,7 @@ api.beginFrame = function(units,time,view) {
     const baked=!api.baking&&u.kind!==TOOLS&&chooseSprite(u,time,zoom,color(u),lightPower(u),constructionProgress);
     if(baked?.pending)continue;
     if(baked){frameSlots.set(u.id,baked.color);groundShadows.slots.set(u.id,baked.shadow);api.spriteEntities++;continue;}
+    if(!gpu||!assets.has(u.kind))continue;
     const viewSpan=assets.get(u.kind).config.renderSpan;
     const animatedKey=snapshotKey(u,time,zoom,color(u),lightPower(u),visible.length>=48);
     if(animatedKey!=null&&!isSettled(u)){
@@ -590,6 +602,7 @@ api.beginFrame = function(units,time,view) {
     const pageKey=isSettled(u)?'static:'+viewSpan:(u.kind==='turret'?'aimed:':'animated:')+pageSpan;
     if(!groups.has(pageKey))groups.set(pageKey,[]);groups.get(pageKey).push(u);
   }
+  if(!gpu)return;
   const res=Math.max(64,Math.min(api.baking?2048:768,Math.ceil(span*window.OUTankConfig.scale/Math.sqrt(2)*zoom)));
   const crowd=!api.baking&&(res<=160 || visible.length>=48);
   for(const [kind,a] of assets){const low=crowd&&!DESTRUCTION_KINDS.includes(kind);for(const m of a.detailMeshes)m.visible=!low;for(const m of a.crowdMeshes)m.visible=low;}
@@ -688,7 +701,7 @@ api.destructionPose=(id,time)=>destruction.pose(id,time);
 api.drawGroundShadows=(ctx,entities,project,time)=>{api.shadowEntities=groundShadows.draw(ctx,depots.shadows(entities),project,time);};
 
 api.draw = function(ctx,u,p,zoom,color,time) {
-  if(api.status!=='ready'||!assets.has(u.kind))return false;
+  if(u.kind==='infantry' ? !api.infantryReady : (api.status!=='ready'||!assets.has(u.kind)))return false;
   if(depots.draw(ctx,u,zoom,frameSlots,drawSpriteSlot)){api.draws++;return true;}
   const slot=frameSlots.get(u.id);
   if(slot){
@@ -701,6 +714,10 @@ api.draw = function(ctx,u,p,zoom,color,time) {
 };
 
 api.hitTest = function(u,screen,origin,zoom,time) {
+  if(u.kind==='infantry'&&hasInfantryAtlas()){
+    const slot=frameSlots.get(u.id);
+    if(slot?.bands)return infantryHit(slot,screen,origin);
+  }
   if(api.status!=='ready'||!assets.has(u.kind)) return false;
   const pickSpan=assets.get(u.kind).config.renderSpan;
   const size=pickSpan*window.OUTankMotion.SCALE/Math.sqrt(2)*zoom;
@@ -712,7 +729,17 @@ api.hitTest = function(u,screen,origin,zoom,time) {
 };
 
 // Used by the browser integration test to compare the GLB attachment to physics.
-api.infantryMuzzleWorld=(u,time)=>{if(!selectAsset('infantry'))return null;pose(u,time);assets.get('infantry').rig.muzzle.getWorldPosition(v);return {x:u.x+v.x*20,y:u.y+v.z*20,z:v.y*20};};
+api.infantryMuzzleWorld=(u,time)=>{
+  const offset=infantryEffect(u,time);
+  if(offset){
+    // Invert the game's isometric projection without moving the unit.
+    const {x,y,lift}=offset;
+    return {x:u.x+x+2*y,y:u.y-x+2*y,z:lift/window.OUTankConfig.heightToScreen};
+  }
+  if(!selectAsset('infantry'))return null;
+  pose(u,time);assets.get('infantry').rig.muzzle.getWorldPosition(v);
+  return {x:u.x+v.x*20,y:u.y+v.z*20,z:v.y*20};
+};
 api.ifvMuzzleWorld=(u,time,port=0)=>{
   if(!selectAsset('ifv'))return null;pose(u,time);
   const name=u.passKind==='engineer'?'IFV_MuzzleRepair':u.passKind?'IFV_MuzzleGun':'IFV_MuzzleMissile_'+port%2;
