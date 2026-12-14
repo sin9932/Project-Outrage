@@ -716,16 +716,7 @@ function drawBlood(ctx, w2s, cam){
   }
 
   function addBuildingExplosion(b){
-    if(!b)return;
-    const kit=window.OUStructureFX;
-    // Keep smoke and light even when the sprite page isn't available.
-    if(explosions.length<8 && window.OUTank3D?.captureBuildingFrame){
-      try{
-        const frame=window.OUTank3D.captureBuildingFrame(b);
-        if(frame){explosions.push(kit.create(b,TILE,frame));return;}
-      }catch(error){console.warn('[building fragments]',error);}
-    }
-    explosions.push(kit.create(b,TILE,null));
+    if(b)explosions.push(window.OUStructureFX.create(b,TILE));
   }
   function addVehicleExplosion(u){
     const radius=u.r||24;
@@ -809,7 +800,6 @@ function drawBlood(ctx, w2s, cam){
       const e = explosions[i];
       e.t += dt;
       if(e.structure){
-        if(e.t>.95)e.fragments=null;
         if(e.t>=e.ttl)explosions.splice(i,1);
         continue;
       }
@@ -857,7 +847,7 @@ function drawBlood(ctx, w2s, cam){
       if(!visible(e.x,e.y))continue;
       const p=worldToScreen(e.x,e.y),age=e.t/e.ttl;
       if(e.structure){
-        window.OUStructureFX.draw(ctx,e,p,z,explosions.length>=8);
+        window.OUStructureFX.draw(ctx,e,p,z,explosionGlow);
         continue;
       }
       ctx.save();

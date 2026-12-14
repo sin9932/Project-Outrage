@@ -1061,8 +1061,7 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
     if (__ou_sim && __ou_sim.recordKill) __ou_sim.recordKill(cause.srcTeam, { targetKind: b.kind, targetCls: null, sniperKill: false });
     if (__ou_sim && __ou_sim.recordLoss) __ou_sim.recordLoss(b.team);
 
-    // Capture the last visible pose before releasing the footprint. Fragments
-    // are visual effects only and never re-enter selection or pathfinding.
+    // A common effect outlives the building without keeping its sprite or footprint.
     if(!fogEnabled||visible[TEAM.PLAYER]?.[idx(tileOfX(b.x),tileOfY(b.y))]){
       window.OUGroundMarks?.destroyed(b,state.t,true,TILE);
       try{ window.FX?.addBuildingExplosion?.(b); }

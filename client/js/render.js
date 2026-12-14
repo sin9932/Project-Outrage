@@ -2754,7 +2754,6 @@
     }else paintTerrain();
 
     window.OUGroundMarks?.draw(ctx,worldToScreen,state.t,MAP_W*TILE,MAP_H*TILE);
-    window.OUStructureFX.drawFragments(ctx,window.FX.explosions,worldToScreen,zoom,isVisibleAt);
 
     /* RA2-style shroud/fog: offscreen layer + destination-out erase, then composite on terrain */
     if (fogOn && explored && visible) {

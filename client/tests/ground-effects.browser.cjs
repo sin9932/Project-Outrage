@@ -18,12 +18,12 @@ await p.evaluate(()=>{for(const u of cars){u.order={type:'idle'};u.path=null;u.f
 report.deaths=await p.evaluate(()=>{const before=FX.explosions.length;for(const u of cars)g.applyDamage(u,100000,null,1);return {newExplosions:FX.explosions.length-before,stats:OUGroundMarks.stats(),dead:cars.every(u=>!u.alive)};});assert.equal(report.deaths.newExplosions,4);assert.equal(report.deaths.stats.scorches,4);assert(report.deaths.dead);await p.screenshot({path:'docs/ground-effects-vehicle-explosions.png'});await p.waitForTimeout(1800);await p.screenshot({path:'docs/ground-effects-vehicle-scorches.png'});
 await p.evaluate(()=>{g.cam.zoom=1.1;g.centerCameraOn(factory.x,factory.y);});
 await p.waitForFunction(()=>OUTank3D.spriteFrame(factory.id)?.sequence?.startsWith('factory-'));
-const breakup=await p.evaluate(()=>{
+const burst=await p.evaluate(()=>{
  g.applyDamage(factory,100000,null,1);
- const fx=FX.explosions.find(e=>e.structure==='factory');
- return {pieces:fx?.fragments?.shards.length,alive:factory.alive};
+ const fx=FX.explosions.filter(e=>e.structure&&e.x===factory.x&&e.y===factory.y);
+ return {count:fx.length,alive:factory.alive,occupied:g.buildOcc[factory.ty*g.MAP_W+factory.tx]};
 });
-assert(breakup.pieces>0&&!breakup.alive,'Factory should release its footprint and split the last displayed sprite');
+assert(burst.count===1&&!burst.alive&&!burst.occupied,'One effect survives an immediately released footprint');
 await p.waitForTimeout(1700);assert.equal(await p.evaluate(()=>OUGroundMarks.stats().scorches),5);await p.screenshot({path:'docs/ground-effects-building-scorch.png'});
 // Sale is removal, never destruction. Verify it does not stamp a scorch.
 const count=await p.evaluate(()=>{g.sellBuilding(radar);return OUGroundMarks.stats().scorches;});await p.waitForTimeout(2200);assert.equal(await p.evaluate(()=>OUGroundMarks.stats().scorches),count,'Sale left a scorch');
