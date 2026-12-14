@@ -483,7 +483,6 @@ if (r.uiPowerBar && !r.__powerTipInstalled){
 
     let lastOptions = null;
     const clocks = new WeakMap();
-    const circumference = 2 * Math.PI * 24;
 
     function updateClock(btn, progress) {
       const ready = !!progress?.ready;
@@ -497,12 +496,7 @@ if (r.uiPowerBar && !r.__powerTipInstalled){
         const el = document.createElement("span");
         el.className = "buildClock";
         el.setAttribute("aria-hidden", "true");
-        el.innerHTML = '<svg viewBox="0 0 56 56" focusable="false">' +
-          '<circle cx="28" cy="28" r="24"/>' +
-          '<circle class="arc" cx="28" cy="28" r="24" transform="rotate(-90 28 28)"/></svg><b></b>';
-        const arc = el.querySelector(".arc");
-        arc.setAttribute("stroke-dasharray", circumference);
-        clock = {el, arc, label:el.querySelector("b")};
+        clock = {el};
         btn.appendChild(el);
         clocks.set(btn, clock);
       }
@@ -512,9 +506,9 @@ if (r.uiPowerBar && !r.__powerTipInstalled){
       const step = Math.max(0, Math.floor((progress.pct || 0) * 1000));
       if (clock.step === step) return;
       clock.step = step;
-      clock.arc.setAttribute("stroke-dashoffset", circumference * (1 - step / 1000));
+      clock.el.style.setProperty("--revealed", step / 1000 + "turn");
       const text = Math.floor(step / 10) + "%";
-      if (clock.label.textContent !== text) clock.label.textContent = text;
+      if (clock.el.textContent !== text) clock.el.textContent = text;
     }
 
     function updateSidebarButtons(env = {}) {

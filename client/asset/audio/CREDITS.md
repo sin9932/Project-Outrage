@@ -24,7 +24,7 @@ Excerpts are trimmed, faded, level matched and converted for playback. All effec
 
 ## Spoken lines
 
-Original dialogue for Project Outrage, produced via Higgsfield Text to Speech V2 with the ElevenLabs engine. The control voice uses light radio EQ and a pitch-preserving 1.12× tempo adjustment. Unit dialogue uses a light radio filter. The separate nonverbal casualties above are unfiltered. The banks contain rendered audio only.
+Original dialogue for Project Outrage, produced via Higgsfield Text to Speech V2 with the ElevenLabs engine. The control voice uses light radio EQ and a pitch-preserving 1.24× tempo adjustment. Unit dialogue uses a light radio filter. The separate nonverbal casualties above are unfiltered. The banks contain rendered audio only.
 
 | Role | Preset | Cues |
 | --- | --- | --- |

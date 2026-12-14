@@ -7,7 +7,7 @@ const alerts = [], sounds = [];
 OUFieldAudio.say = k => alerts.push(k);
 OUFieldAudio.play = k => sounds.push(k);
 const node = () => ({
-  style:{}, children:[], attrs:{}, flags:new Set(), textContent:'',
+  style:{setProperty(k,v){this[k]=v;}}, children:[], attrs:{}, flags:new Set(), textContent:'',
   get classList(){return {toggle:(k,on)=>on ? this.flags.add(k) : this.flags.delete(k)};},
   appendChild(el){this.children.push(el);},
   setAttribute(k,v){this.attrs[k]=v;},
@@ -41,13 +41,11 @@ function expectClock(btn,pct,paused=false){
   update();
   const clock = btn.children[0];
   assert(!clock.hidden);
-  assert.equal(clock.b.textContent,pct+'%');
-  const attrs = clock['.arc'].attrs;
-  assert(Math.abs(1-attrs['stroke-dashoffset']/attrs['stroke-dasharray']-pct/100)<1e-6);
+  assert.equal(clock.textContent,Math.floor(pct)+'%');
+  assert.equal(clock.style['--revealed'],pct/100+'turn');
   assert.equal(clock.flags.has('paused'),paused);
-  assert(clock.innerHTML.includes('rotate(-90 28 28)'));
 }
-for(const pct of [0,25,50,75,99]){
+for(const pct of [0,12.5,25,50,75,99]){
   q.t=q.tNeed*pct/100;
   expectClock(els.bPow,pct);
 }
