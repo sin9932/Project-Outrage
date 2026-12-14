@@ -14,7 +14,20 @@
 
  function create(b,unit){
   const w=b.w||(b.tw||1)*unit,h=b.h||(b.th||1)*unit;
-  return {structure:true,x:b.x,y:b.y,radius:(w+h)*.25,t:0,ttl:building.frames/fps};
+  // Retain just the occupied rectangle, independent of the dead building.
+  return {structure:true,x:b.x,y:b.y,tw:b.tw||1,th:b.th||1,tile:unit,
+   radius:(w+h)*.25,t:0,ttl:building.frames/fps};
+ }
+ // One visibility rule at creation, compositing and sound playback. A plume
+ // can extend far outside the base, so test occupied cells, never its halo.
+ function visibleAt(e,visible,tile=e.tile){
+  if(visible(e.x,e.y))return true;
+  if(!tile||!e.tw||!e.th)return false;
+  const x0=e.x-(e.tw-1)*tile/2,y0=e.y-(e.th-1)*tile/2;
+  for(let y=0;y<e.th;y++)for(let x=0;x<e.tw;x++){
+   if(visible(x0+x*tile,y0+y*tile))return true;
+  }
+  return false;
  }
  function createVehicle(u){
   // Fit the first flash over the hull. Mirror alternate vehicles in a group.
@@ -42,5 +55,5 @@
   }
   ctx.restore();
  }
- g.OUStructureFX=Object.freeze({create,createVehicle,draw});
+ g.OUStructureFX=Object.freeze({create,createVehicle,visibleAt,draw});
 })(globalThis);

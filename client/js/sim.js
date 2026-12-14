@@ -548,7 +548,7 @@
           missileTrailFades.push({ trail: bl._trail.slice(), team: bl.team, life: 0.35 });
         }
         // impact FX (missile)
-        flashes.push({fx:'impact', maxLife:.10, x: ix, y: iy, r: 44 + Math.random()*10, life: 0.10, delay: 0});
+        flashes.push({fx:'impact', team:bl.team, missile:true, maxLife:.10, x: ix, y: iy, r: 44 + Math.random()*10, life: 0.10, delay: 0});
         for (let k=0;k<6;k++){
           const ang = Math.random()*Math.PI*2;
           const spd = 70 + Math.random()*160;

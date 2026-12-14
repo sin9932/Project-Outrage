@@ -762,7 +762,7 @@ function drawBlood(ctx, w2s, cam){
 
   function drawExplosions(ctx, worldToScreen, cam, visible=()=>true){
     for(const e of explosions){
-      if(!visible(e.x,e.y))continue;
+      if(!window.OUStructureFX.visibleAt(e,visible))continue;
       window.OUStructureFX.draw(ctx,e,worldToScreen(e.x,e.y),cam?.zoom||1,explosionGlow);
     }
   }

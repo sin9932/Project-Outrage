@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>Project Outrage</title>
-<link rel="stylesheet" href="./style.css?v=hud1-aud2">
+<link rel="stylesheet" href="./style.css?v=hud2-aud3">
 
 <!-- CLICK SAFETY OVERRIDES (pregame must be clickable even if layers overlap) -->
 <style>
@@ -26,7 +26,7 @@
 
   /* After start: enable interactions again */
   body.started #c { pointer-events: auto !important; }
-  body.started #ui, body.started #ui * { pointer-events: auto !important; }
+  body.started #ui { pointer-events: auto !important; }
 </style>
 
 <script>
@@ -60,8 +60,8 @@
 <script src="./js/tank_bootstrap.js?v=run1-ff1-sp3-common1-hud1" defer></script>
 <script src="./js/ou_deps.js?v=1" defer></script>
 <script src="./js/locale.js?v=hud1-aud2" defer></script>
-<script src="./js/structure_fx.js?v=common1-hud1" defer></script>
-<script src="./js/fx_all.js?v=ff1-common1-hud1" defer></script>
+<script src="./js/structure_fx.js?v=common1-hud2" defer></script>
+<script src="./js/fx_all.js?v=ff1-common1-hud2" defer></script>
 <script src="./js/ground_marks.js?v=ff1" defer></script>
 <script src="./js/units.js?v=rts2d3" defer></script>
 
@@ -71,31 +71,31 @@
 <script src="./js/ou_utils.js?v=ou1" defer></script>
 <script src="./js/camera.js?v=cam1" defer></script>
 <script src="./js/ou_input.js?v=oi3" defer></script>
-<script src="./js/ou_ui.js?v=ui20_prog_api-perf11-hud1-aud2" defer></script>
+<script src="./js/ou_ui.js?v=ui20_prog_api-perf11-hud2-aud3" defer></script>
 <script src="./js/map.js?v=map2" defer></script>
-<script src="./js/ou_economy.js?v=eco6-hud1-aud2" defer></script>
+<script src="./js/ou_economy.js?v=eco6-hud2-aud3" defer></script>
 <script src="./js/ou_selection.js?v=14-inf4-sp2-aud2" defer></script>
 <script src="./js/ou_commands.js?v=rts2d3-aud2" defer></script>
 <script src="./js/flowField.js?v=1" defer></script>
 <script src="./js/infantry_motion.js?v=14-inf4-run1-sp3" defer></script>
 <script src="./js/crush_index.js?v=perf4-aud2" defer></script>
-<script src="./js/sim.js?v=b28-sp3-fx2-hud1-aud2" defer></script>
+<script src="./js/sim.js?v=b28-sp3-fx2-hud2-aud3" defer></script>
 <script src="./js/ai.js?v=ai40" defer></script>
 <script src="./js/unit_overlay_cache.js?v=ff1" defer></script>
 <script src="./js/terrain_frame_cache.js?v=perf8" defer></script>
 <script src="./js/smoke_batch.js?v=perf6" defer></script>
 <script src="./js/fog_layer_cache.js?v=1" defer></script>
-<script src="./js/combat_lights.js?v=2-hud1" defer></script>
+<script src="./js/combat_lights.js?v=2-hud2" defer></script>
 <script src="./js/building_hud.js?v=hud1" defer></script>
-<script src="./js/render.js?v=ff1-sp3-common1-hud1-aud2" defer></script>
-<script src="./js/field_cues.js?v=2" defer></script>
-<script src="./js/field_audio.js?v=1-aud2" defer></script>
+<script src="./js/render.js?v=ff1-sp3-common1-hud2-aud3" defer></script>
+<script src="./js/field_cues.js?v=3" defer></script>
+<script src="./js/field_audio.js?v=1-aud3" defer></script>
 <script src="./js/bgm.js?v=bgm2-hud1" defer></script>
 <script src="./js/ou_veterancy.js?v=1" defer></script>
 <script src="./js/ou_game_setup.js?v=2" defer></script>
 <script src="./js/ou_pregame.js?v=1" defer></script>
 
-<script src="./js/game.js?v=perf4-depot1-inf4-sp3-common1-hud1-aud2" defer></script>
+<script src="./js/game.js?v=perf4-depot1-inf4-sp3-common1-hud2-aud3" defer></script>
 </head>
 <body>
 <div id="wrap">
@@ -188,28 +188,28 @@
 <span id="power" style="display:none"></span>
 <span id="radarStat" style="display:none"></span>
 </div>
-<div class="frame">
+<div class="frame" id="radarFrame">
 <div class="row"><strong id="uiMinimap">미니맵</strong><span id="mmHint" style="display:none"></span></div>
-<div id="minimap" style="margin-top:8px;">
+<div id="minimap" class="offline">
 <canvas id="mmc"></canvas>
 </div>
 </div>
 <div class="frame" id="rsFrame">
-<div class="row" style="justify-content:center; gap:10px">
+<div class="row">
 <button id="btnRepairMode">수리</button>
 <button id="btnSellMode">매각</button>
 </div>
 </div>
 <div class="frame" id="prodFrame">
-<div class="row"><strong id="uiProdTitle">생산</strong><span class="pill" id="buildMode">OFF</span></div>
-<div class="tabrow" style="margin-top:10px">
-<div id="tabMain" class="tabbtn on" data-cat="main">메인</div>
-<div id="tabDef" class="tabbtn" data-cat="def">방어</div>
-<div id="tabInf" class="tabbtn" data-cat="inf">보병</div>
-<div id="tabVeh" class="tabbtn" data-cat="veh">기갑</div>
+<strong id="uiProdTitle">생산</strong>
+<div class="tabrow" role="group" aria-labelledby="uiProdTitle">
+<button type="button" id="tabMain" class="tabbtn on" data-cat="main">메인</button>
+<button type="button" id="tabDef" class="tabbtn" data-cat="def">방어</button>
+<button type="button" id="tabInf" class="tabbtn" data-cat="inf">보병</button>
+<button type="button" id="tabVeh" class="tabbtn" data-cat="veh">기갑</button>
 </div>
 <!-- panels -->
-<div class="grid" id="panelMain" style="margin-top:10px">
+<div class="grid" id="panelMain">
 <div class="slot"><button id="bPow"><span class="lbl" lang="en">Power Plant</span></button></div>
 <div class="slot"><button id="bRef"><span class="lbl" lang="en">Ore Refinery</span></button></div>
 <div class="slot"><button id="bBar"><span class="lbl" lang="en">Barracks</span><span class="badge" id="badgeBar">주요</span></button></div>
@@ -223,7 +223,7 @@
 <div class="slot" aria-hidden="true"></div>
 <div class="slot" aria-hidden="true"></div>
 </div>
-<div class="grid" id="panelDef" style="margin-top:10px; display:none">
+<div class="grid" id="panelDef" style="display:none">
 <div class="slot"><button id="bTur"><span class="lbl" lang="en">Sentry Gun</span></button></div>
 <div class="slot" aria-hidden="true"></div>
 <div class="slot" aria-hidden="true"></div>
@@ -237,7 +237,7 @@
 <div class="slot" aria-hidden="true"></div>
 <div class="slot" aria-hidden="true"></div>
 </div>
-<div class="grid" id="panelInf" style="margin-top:10px; display:none">
+<div class="grid" id="panelInf" style="display:none">
 <div class="slot"><button class="unitBtn" id="pInf"><span class="lbl" lang="en">Infantry</span></button></div>
 <div class="slot"><button class="unitBtn" id="pEng"><span class="lbl" lang="en">Engineer</span></button></div>
 <div class="slot"><button class="unitBtn" id="pSnp"><span class="lbl" lang="en">Sniper</span></button></div>
@@ -251,7 +251,7 @@
 <div class="slot" aria-hidden="true"></div>
 <div class="slot" aria-hidden="true"></div>
 </div>
-<div class="grid" id="panelVeh" style="margin-top:10px; display:none">
+<div class="grid" id="panelVeh" style="display:none">
 <div class="slot"><button class="unitBtn" id="pTnk"><span class="lbl" lang="en">Light Tank</span></button></div>
 <div class="slot"><button class="unitBtn" id="pMCV"><span class="lbl" lang="en">MCV</span></button></div>
 <div class="slot"><button class="unitBtn" id="pHar"><span class="lbl" lang="en">Harvester</span></button></div>
@@ -267,7 +267,7 @@
 </div>
 </div>
 <div class="frame">
-<div class="row"><strong id="uiSelInfoTitle">선택 정보</strong><span class="pill" id="selCount">0</span></div>
+<div class="row"><strong id="uiSelInfoTitle">선택 정보</strong><span class="pill" id="buildMode" style="display:none"></span><span class="pill" id="selCount">0</span></div>
 <button type="button" id="sellVehicle" hidden style="width:100%; margin-top:8px; padding:8px; font-weight:700; color:#181f29; background:#ffc452"></button>
 <div class="small" id="selInfo" style="margin-top:8px">아무것도 선택 안 됨</div>
 </div>

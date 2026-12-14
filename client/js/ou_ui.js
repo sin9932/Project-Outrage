@@ -330,7 +330,7 @@ if (r.uiPowerBar && !r.__powerTipInstalled){
   if (r.uiPowerBar) r.uiPowerBar.title = tip;
 
   // Green: production vs usage (health)
-  let pct = 1;
+  let pct = prod > 0 ? 1 : 0;
   if (use > 0){
     pct = clamp(prod / use, 0, 1);
   }
@@ -350,70 +350,39 @@ if (r.uiPowerBar && !r.__powerTipInstalled){
   if (r.uiPowerFill) r.uiPowerFill.classList.toggle("overload", use > 0 && use >= prod);
 }
 
+    // Each entry owns one fixed socket. Use the same availability result for
+    // input, the visible cameo and the "New construction options" event.
+    const recipes = [
+      [r.btnPow, "power", "main"], [r.btnRef, "refinery", "main"],
+      [r.btnBar, "barracks", "main"], [r.btnFac, "factory", "main"],
+      [r.btnRepair, "repair", "main"], [r.btnRad, "radar", "main"],
+      [r.btnTur, "turret", "def"],
+      [r.btnInf, "infantry"], [r.btnEng, "engineer"], [r.btnSnp, "sniper"],
+      [r.btnTnk, "tank"], [r.btnHar, "harvester"], [r.btnIFV, "ifv"], [r.btnMCV, "mcv"]
+    ];
+    const badges = new WeakMap();
     function updateProdBadges(env){
-  if (!env) return;
-
-  // Accept either { prodTotal } or direct prodTotal map for backward compatibility.
-  let prodTotal = null;
-  const looksLikeMap = (env && typeof env === "object" && !("prodTotal" in env) &&
-    ("infantry" in env || "engineer" in env || "sniper" in env || "tank" in env || "harvester" in env));
-
-  if (looksLikeMap) prodTotal = env;
-  else if (env && typeof env === "object") prodTotal = env.prodTotal;
-
-  if (!prodTotal) return;
-function ensureBadge(btn){
-        if (!btn) return null;
-
-        // The socket positions the button and its overlays in CSS.
-
-        let b = btn.querySelector(".badge");
-        if (!b){
-          b = document.createElement("span");
-          b.className = "badge";
-          btn.appendChild(b);
+      const totals = env?.prodTotal || env;
+      if (!totals) return;
+      for (const [btn, kind, lane] of recipes) {
+        if (!btn || lane) continue;
+        const count = totals[kind] || 0;
+        let badge = badges.get(btn);
+        if (!badge) {
+          if (!count) continue;
+          badge = btn.querySelector(".badge");
+          if (!badge) {
+            badge = document.createElement("span");
+            badge.className = "badge";
+            btn.appendChild(badge);
+          }
+          badges.set(btn, badge);
         }
-
-        // style (idempotent)
-        b.style.position = "absolute";
-        b.style.top = "8px";
-        b.style.right = "10px";
-        b.style.zIndex = "2";
-        b.style.pointerEvents = "none";
-        b.style.minWidth = "18px";
-        b.style.height = "18px";
-        b.style.lineHeight = "18px";
-        b.style.padding = "0 6px";
-        b.style.borderRadius = "999px";
-        b.style.fontSize = "12px";
-        b.style.fontWeight = "900";
-        b.style.background = "rgba(0,0,0,0.55)";
-        b.style.border = "1px solid rgba(255,255,255,0.18)";
-        b.style.color = "#fff";
-
-        return b;
+        const text = count ? String(count) : "";
+        if (badge.textContent === text) continue;
+        badge.textContent = text;
+        badge.style.display = count ? "block" : "none";
       }
-
-      const set = (btn, kind)=>{
-        if (!btn) return;
-        const b = ensureBadge(btn);
-        const n = prodTotal[kind] || 0;
-        if (n > 0){
-          b.textContent = String(n);
-          b.style.display = "block";
-        } else {
-          b.textContent = "";
-          b.style.display = "none";
-        }
-      };
-
-      set(r.btnInf, "infantry");
-      set(r.btnEng, "engineer");
-      set(r.btnSnp, "sniper");
-      set(r.btnTnk, "tank");
-      set(r.btnHar, "harvester");
-      set(r.btnMCV, "mcv");
-      set(r.btnIFV, "ifv");
     }
 
     function refreshPrimaryBuildingBadgesUI(env){
@@ -512,292 +481,89 @@ function ensureBadge(btn){
     }
 
 
-    function updateSidebarButtons(env){
-      const e = env || {};
-      const state    = e.state;
-      const buildings = e.buildings || [];
-      const TEAM     = e.TEAM || window.TEAM || {};
-      const prodCat  = e.prodCat;
-      const setProdCat = e.setProdCat;
+    let lastOptions = null;
+    const clocks = new WeakMap();
+    const circumference = 2 * Math.PI * 24;
 
-      const tabBtns = e.tabBtns || r.tabBtns || Array.from(document.querySelectorAll(".tabbtn[data-cat]"));
-      const panels  = e.panels  || r.panels  || {
-        main: document.getElementById("panelMain"),
-        def:  document.getElementById("panelDef"),
-        inf:  document.getElementById("panelInf"),
-        veh:  document.getElementById("panelVeh")
-      };
-
-      // Handle both shapes:
-      // - buildings as array of entities (current game.js)
-      // - buildings as {kind:[...]} map (older experiments)
-      const isArr = Array.isArray(buildings);
-      const playerTeam = (TEAM && typeof TEAM.PLAYER !== "undefined") ? TEAM.PLAYER : 0;
-
-      const kindAliases = {
-        barracks: ["barrack"], // some sprite-spec files use 'barrack'
-        barrack:  ["barracks"]
-      };
-
-      function alivePlayerBuilding(b){
-        return !!(globalThis.OUTech.operational(b) && b.team === playerTeam);
+    function updateClock(btn, progress) {
+      const ready = !!progress?.ready;
+      btn.classList.toggle("ready", ready);
+      let clock = clocks.get(btn);
+      if (!progress || ready || progress.pct >= 1) {
+        if (clock && !clock.el.hidden) clock.el.hidden = true;
+        return;
       }
-
-      function hasP(kind){
-        const kinds = [kind].concat(kindAliases[kind] || []);
-        if (isArr){
-          return buildings.some(b => alivePlayerBuilding(b) && kinds.includes(b.kind));
-        }
-        // map style
-        for (const k of kinds){
-          const arr = buildings[k];
-          if (Array.isArray(arr) && arr.some(alivePlayerBuilding)) return true;
-        }
-        return false;
+      if (!clock) {
+        const el = document.createElement("span");
+        el.className = "buildClock";
+        el.setAttribute("aria-hidden", "true");
+        el.innerHTML = '<svg viewBox="0 0 56 56" focusable="false">' +
+          '<circle cx="28" cy="28" r="24"/>' +
+          '<circle class="arc" cx="28" cy="28" r="24" transform="rotate(-90 28 28)"/></svg><b></b>';
+        const arc = el.querySelector(".arc");
+        arc.setAttribute("stroke-dasharray", circumference);
+        clock = {el, arc, label:el.querySelector("b")};
+        btn.appendChild(el);
+        clocks.set(btn, clock);
       }
-
-      const tech = globalThis.OUTech;
-
-      function prereqOk(kind, map){
-        const req = map[kind];
-        if (!req || !req.length) return true;
-        for (const k of req){
-          if (!hasP(k)) return false;
-        }
-        return true;
-      }
-
-      function applyTechGateBtn(btn, ok){
-        if (!btn) return;
-        // Tech-gate: hide completely when not available
-        btn.style.display = ok ? "" : "none";
-      }
-
-      function applyEnabledBtn(btn, ok){
-        if (!btn) return;
-        // Enabled/disabled styling only (visibility is handled by applyTechGate)
-        btn.disabled = !ok;
-        btn.classList.toggle("disabled", !ok);
-      }
-
-      // Tabs show/hide by producers (keep same rules as legacy game.js)
-      const tabProducer = {
-        main: { req: ["hq"] },
-        def:  { req: ["hq","barracks"] },
-        inf:  { req: ["barracks"] },
-        veh:  { req: ["factory"] }
-      };
-      function tabOk(cat){
-        const t = tabProducer[cat];
-        if (!t) return true;
-        for (const k of (t.req || [])){
-          if (!hasP(k)) return false;
-        }
-        return true;
-      }
-
-
-      // === Sidebar button update passes ===
-      // 1) applyTechGate(): show/hide (tabs + buttons)
-      // 2) applyEnabledState(): disabled styling only
-      // 3) applyProgressOverlays(): progress bars only (pure visual)
-
-      function applyTechGate(){
-        // Tabs visibility
-        for (const b of tabBtns){
-          if (!b) continue;
-          const cat = b.dataset ? b.dataset.cat : b.getAttribute("data-cat");
-          const ok = tabOk(cat);
-          b.style.display = ok ? "" : "none";
-        }
-
-        // If current category becomes invalid, switch to the first visible one.
-        if (typeof setProdCat === "function"){
-          const curOk = tabOk(prodCat);
-          if (!curOk){
-            const firstOk = (tabBtns || []).find(x => x && x.style.display !== "none");
-            const next = firstOk ? (firstOk.dataset ? firstOk.dataset.cat : firstOk.getAttribute("data-cat")) : "main";
-            setProdCat(next);
-          }
-        }
-
-        // Build panel buttons (visibility only)
-        applyTechGateBtn(r.btnPow, prereqOk("power", tech.buildPrereq));
-        applyTechGateBtn(r.btnRef, prereqOk("refinery", tech.buildPrereq));
-        applyTechGateBtn(r.btnBar, prereqOk("barracks", tech.buildPrereq));
-        applyTechGateBtn(r.btnFac, prereqOk("factory", tech.buildPrereq));
-        applyTechGateBtn(r.btnRepair, prereqOk("repair", tech.buildPrereq));
-        applyTechGateBtn(r.btnRad, prereqOk("radar", tech.buildPrereq));
-        applyTechGateBtn(r.btnTur, prereqOk("turret", tech.buildPrereq));
-
-        // Unit panel buttons (visibility only)
-        applyTechGateBtn(r.btnInf, prereqOk("infantry", tech.unitPrereq));
-        applyTechGateBtn(r.btnEng, prereqOk("engineer", tech.unitPrereq));
-        applyTechGateBtn(r.btnSnp, prereqOk("sniper", tech.unitPrereq));
-        applyTechGateBtn(r.btnTnk, prereqOk("tank", tech.unitPrereq));
-        applyTechGateBtn(r.btnIFV, prereqOk("ifv", tech.unitPrereq));
-        applyTechGateBtn(r.btnHar, prereqOk("harvester", tech.unitPrereq));
-        applyTechGateBtn(r.btnMCV, global.OUTech.canUnit(buildings,TEAM.PLAYER,"mcv",state.t));
-      }
-
-      function applyEnabledState(){
-        // Build panel buttons (disabled state only)
-        applyEnabledBtn(r.btnPow, prereqOk("power", tech.buildPrereq));
-        applyEnabledBtn(r.btnRef, prereqOk("refinery", tech.buildPrereq));
-        applyEnabledBtn(r.btnBar, prereqOk("barracks", tech.buildPrereq));
-        applyEnabledBtn(r.btnFac, prereqOk("factory", tech.buildPrereq));
-        applyEnabledBtn(r.btnRepair, prereqOk("repair", tech.buildPrereq));
-        applyEnabledBtn(r.btnRad, prereqOk("radar", tech.buildPrereq));
-        applyEnabledBtn(r.btnTur, prereqOk("turret", tech.buildPrereq));
-
-        // Unit panel buttons (disabled state only)
-        applyEnabledBtn(r.btnInf, prereqOk("infantry", tech.unitPrereq));
-        applyEnabledBtn(r.btnEng, prereqOk("engineer", tech.unitPrereq));
-        applyEnabledBtn(r.btnSnp, prereqOk("sniper", tech.unitPrereq));
-        applyEnabledBtn(r.btnTnk, prereqOk("tank", tech.unitPrereq));
-        applyEnabledBtn(r.btnIFV, prereqOk("ifv", tech.unitPrereq));
-        applyEnabledBtn(r.btnHar, prereqOk("harvester", tech.unitPrereq));
-        applyEnabledBtn(r.btnMCV, global.OUTech.canUnit(buildings,TEAM.PLAYER,"mcv",state.t));
-      }
-
-      function applyProgressOverlays(){
-      // Progress overlays (build + unit). Purely visual, never blocks input.
-      const clamp01 = (v)=> (v<0?0:(v>1?1:v));
-
-      function ensureBtnUI(btn){
-  if (!btn) return null;
-  // The English captions live in the markup. Locale and queue updates leave them intact.
-  // Progress overlay (scaleX)
-  let prog = btn.querySelector(":scope > .prog");
-  if (!prog){
-    prog = document.createElement("span");
-    prog.className = "prog";
-    prog.style.position = "absolute";
-    prog.style.left = "0";
-    prog.style.top = "0";
-    prog.style.bottom = "0";
-    prog.style.width = "100%";
-    prog.style.transformOrigin = "left";
-    prog.style.transform = "scaleX(0)";
-    prog.style.pointerEvents = "none";
-    prog.style.zIndex = "0";
-    prog.style.borderRadius = "inherit";
-    prog.style.background = "linear-gradient(90deg, rgba(70,170,110,0.92), rgba(70,170,110,0.62))";
-    prog.style.color = "transparent";
-    prog.style.fontSize = "0px";
-    prog.textContent = "";
-    btn.insertBefore(prog, btn.firstChild);
-  }
-  // Ensure no text leaks into progress overlay
-  prog.textContent = "";
-
-  // If a badge exists, keep it but ensure it doesn't bleed into the label flow
-  const badge = btn.querySelector(":scope > .badge");
-  if (badge){
-    badge.style.position = "absolute";
-    badge.style.top = "8px";
-    badge.style.right = "10px";
-    badge.style.zIndex = "2";
-    badge.style.pointerEvents = "none";
-  }
-
-  return { prog };
-}
-
-      // Build progress (delegated to game.js)
-      const buildBtns = [
-        { kind: "power",    laneKey: "main", btn: r.btnPow },
-        { kind: "refinery", laneKey: "main", btn: r.btnRef },
-        { kind: "barracks", laneKey: "main", btn: r.btnBar },
-        { kind: "factory",  laneKey: "main", btn: r.btnFac },
-        { kind: "repair",  laneKey: "main", btn: r.btnRepair },
-        { kind: "radar",    laneKey: "main", btn: r.btnRad },
-        { kind: "turret",   laneKey: "def",  btn: r.btnTur },
-      ];
-
-      for (const it of buildBtns){
-        const btn = it.btn;
-        if (!btn || btn.style.display === "none") continue;
-        const ui = ensureBtnUI(btn);
-        if (!ui) continue;
-
-        const prog = (state && typeof state.getBuildProgress === "function")
-          ? state.getBuildProgress(it.kind, it.laneKey)
-          : null;
-
-        if (!prog){
-          ui.prog.style.opacity = "0";
-          continue;
-        }
-
-        const pct = clamp01((typeof prog.pct === "number") ? prog.pct : 0);
-        const vis = Math.max(0.02, pct);
-
-        ui.prog.style.background = prog.paused ? "rgba(170, 170, 170, 0.55)"
-          : (prog.ready ? "rgba(220, 200, 90, 0.62)" : "rgba(90, 220, 140, 0.55)");
-        ui.prog.style.transform = `scaleX(${vis})`;
-        ui.prog.style.opacity = "1";
-      }
-
-
-// Unit progress (delegated to game.js)
-      const unitBtns = [
-        { kind: "infantry",  btn: r.btnInf, producer: "barracks" },
-        { kind: "engineer",  btn: r.btnEng, producer: "barracks" },
-        { kind: "sniper",    btn: r.btnSnp, producer: "barracks" },
-
-        { kind: "tank",      btn: r.btnTnk, producer: "factory"  },
-        { kind: "harvester", btn: r.btnHar, producer: "factory"  },
-        { kind: "mcv", btn: r.btnMCV, producer: "factory"  },
-        { kind: "ifv",       btn: r.btnIFV, producer: "factory"  },
-      ];
-
-      for (const it of unitBtns){
-        const btn = it.btn;
-        if (!btn || btn.style.display === "none") continue;
-        const ui = ensureBtnUI(btn);
-        if (!ui) continue;
-
-        const prog = (state && typeof state.getUnitProgress === "function")
-          ? state.getUnitProgress(it.kind, it.producer)
-          : null;
-
-        if (!prog){
-          ui.prog.style.opacity = "0";
-          continue;
-        }
-
-        const pct = clamp01((typeof prog.pct === "number") ? prog.pct : 0);
-        const vis = Math.max(0.02, pct);
-
-        ui.prog.style.background = prog.paused ? "rgba(170, 170, 170, 0.38)" : "rgba(90, 220, 140, 0.38)";
-        ui.prog.style.transform = `scaleX(${vis})`;
-        ui.prog.style.opacity = "1";
-      }
-
-
-
-
-      }
-
-      // Run the passes in a fixed order (safe + predictable)
-      applyTechGate();
-      applyEnabledState();
-      applyProgressOverlays();
-
-      if (typeof updateProdBars === "function") {
-        try { updateProdBars({ state, buildings, TEAM, clamp: e.clamp, prodFIFO: e.prodFIFO, NAME_KO: e.NAME_KO, L: e.L }); } catch (_x) {}
-      }
-
-      // Panels themselves (optional): if tab is hidden, also hide its panel to avoid empty UI.
-      // (game.js setProdCat already does this; this is just extra safety)
-      if (panels && prodCat && panels[prodCat]){
-        // nothing
-      }
+      if (clock.el.hidden) clock.el.hidden = false;
+      clock.el.classList.toggle("paused", !!progress.paused);
+      // Follow the actual economy clock. Stalls, holds and refunds need no timers.
+      const step = Math.max(0, Math.floor((progress.pct || 0) * 1000));
+      if (clock.step === step) return;
+      clock.step = step;
+      clock.arc.setAttribute("stroke-dashoffset", circumference * (1 - step / 1000));
+      const text = Math.floor(step / 10) + "%";
+      if (clock.label.textContent !== text) clock.label.textContent = text;
     }
 
-    
-    // -------------------------
+    function updateSidebarButtons(env = {}) {
+      const {state, prodCat, setProdCat, tabBtns = r.tabBtns} = env;
+      const tech = global.OUTech;
+      const buildings = Array.isArray(env.buildings) ? env.buildings : Object.values(env.buildings || {}).flat();
+      const player = (env.TEAM || global.TEAM)?.PLAYER ?? 0;
+      const owned = new Set();
+      for (const b of buildings) {
+        if (tech.operational(b) && b.team === player) owned.add(b.kind === "barrack" ? "barracks" : b.kind);
+      }
+      const tabs = {
+        main: owned.has("hq"), def: owned.has("hq") && owned.has("barracks"),
+        inf: owned.has("barracks"), veh: owned.has("factory")
+      };
+      for (const tab of tabBtns) {
+        const locked = !tabs[tab.dataset.cat];
+        if (tab.disabled !== locked) tab.disabled = locked;
+      }
+      if (prodCat && !tabs[prodCat] && setProdCat) {
+        const next = tabBtns.find(tab => !tab.disabled)?.dataset.cat || "main";
+        if (prodCat !== next) setProdCat(next);
+      }
+
+      let options = 0;
+      for (let i = 0; i < recipes.length; i++) {
+        const [btn, kind, lane] = recipes[i];
+        if (!btn) continue;
+        const requirements = (lane ? tech.buildPrereq : tech.unitPrereq)[kind];
+        const ok = kind === "mcv" ? tech.canUnit(buildings, player, kind, state?.t)
+          : requirements.every(required => owned.has(required));
+        if (ok) options |= 1 << i;
+        const locked = !ok;
+        if (btn.disabled !== locked) btn.disabled = locked;
+        const display = ok ? "" : "none";
+        if (btn.style.display !== display) btn.style.display = display;
+        if (!ok) {
+          if (clocks.has(btn)) updateClock(btn, null);
+          continue;
+        }
+        const progress = lane ? state?.getBuildProgress?.(kind, lane)
+          : state?.getUnitProgress?.(kind, tech.producer(kind));
+        updateClock(btn, progress);
+      }
+      if (lastOptions !== null && (options & ~lastOptions)) global.OUFieldAudio?.say("options");
+      lastOptions = options;
+      if (r.qFillMain || r.qFillDef || r.qFillInf || r.qFillVeh) updateProdBars(env);
+    }
+
     // P0 UI finishing helpers
     // -------------------------
 
@@ -805,7 +571,8 @@ function ensureBadge(btn){
       r.uiMoney = r.uiMoney || document.getElementById("money");
       if (!r.uiMoney) return;
       const v = (typeof money === "number") ? Math.floor(money) : money;
-      r.uiMoney.textContent = `$ ${v}`;
+      const text = `$ ${v}`;
+      if (r.uiMoney.textContent !== text) r.uiMoney.textContent = text;
     }
 
     function toast(text, dur=1.0){
@@ -900,6 +667,7 @@ function ensureBadge(btn){
         if (!b) continue;
         const cat = b.dataset ? b.dataset.cat : b.getAttribute("data-cat");
         b.classList.toggle("on", cat === prodCat);
+        b.setAttribute("aria-pressed", String(cat === prodCat));
       }
       for (const [k,p] of Object.entries(panels)){
         if (!p) continue;
@@ -914,7 +682,7 @@ function ensureBadge(btn){
       for (const b of tabBtns){
         if (!b) continue;
         const cat = b.dataset ? b.dataset.cat : b.getAttribute("data-cat");
-        b.addEventListener("click", ()=>{ if (typeof onSelect === "function") onSelect(cat); });
+        b.addEventListener("click", ()=>{ if (!b.disabled && typeof onSelect === "function") onSelect(cat); });
       }
     }
 
@@ -1015,7 +783,17 @@ function ensureBadge(btn){
         currentSpawn = v || "left";
         if (typeof onSpawnChange === "function") onSpawnChange(currentSpawn);
         if (mapThumbBadges) {
-          const badges = mapThumbBadges.querySelectorAll(".spawn-badge");
+          // Each entry owns one fixed socket. Use the same availability result for
+    // input, the visible cameo and the "New construction options" event.
+    const recipes = [
+      [r.btnPow, "power", "main"], [r.btnRef, "refinery", "main"],
+      [r.btnBar, "barracks", "main"], [r.btnFac, "factory", "main"],
+      [r.btnRepair, "repair", "main"], [r.btnRad, "radar", "main"],
+      [r.btnTur, "turret", "def"],
+      [r.btnInf, "infantry"], [r.btnEng, "engineer"], [r.btnSnp, "sniper"],
+      [r.btnTnk, "tank"], [r.btnHar, "harvester"], [r.btnIFV, "ifv"], [r.btnMCV, "mcv"]
+    ];
+    const badges = mapThumbBadges.querySelectorAll(".spawn-badge");
           badges.forEach((b, i) => {
             const want = (i === 0) ? "left" : "right";
             b.classList.toggle("selected", currentSpawn === want);

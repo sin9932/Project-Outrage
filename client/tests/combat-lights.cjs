@@ -60,6 +60,30 @@ const missiles=[0,1].map(team=>({kind:'missile',x:10+team*30,y:85,z:18,team}));
 assert.deepEqual(paint({bullets:missiles}).map(c=>c.tint),[3,4]);
 assert.equal(paint({bullets:Array(120).fill(shell)}).length,120);
 assert.equal(sheets,1);
+const strokes=[];
+ctx.stroke=function(){strokes.push(this.strokeStyle);};
+const teamColors={player:'#49dd33',enemy:'#a848d0'};
+for(const team of [0,1]){
+ const ink=team===0?teamColors.player:teamColors.enemy;
+ for(const [kind,fx] of [['snip','sniper'],['mg','ifv'],['snip','ifv'],['mg','infantry']]){
+  strokes.length=0;
+  paint({traces:[{...trace,kind,fx,team}]},{teamColors});
+  assert.equal(strokes[0],fx==='infantry'?'#ffd47a':ink);
+ }
+ const trail=[{x:1,y:4},{x:15,y:6}];
+ strokes.length=0;
+ paint({missileTrailFades:[{trail,team,life:.24}],bullets:[{...missiles[team],_trail:trail}],
+   flashes:[{fx:'impact',team,missile:true,life:.09,maxLife:.10,x:3,y:4,r:44}]},{teamColors});
+ assert.deepEqual(strokes,[ink,ink,ink],"trail, residual trail and impact ring");
+ assert(calls.every(c=>c.tint===(team?4:3)));
+}
+assert.equal(sheets,2,'one cached atlas for each color change, shared by both teams');
+teamColors.player='#eda';
+strokes.length=0;
+paint({traces:[{...trace,kind:'snip'}]},{teamColors});
+assert.equal(strokes[0],'#eeddaa');
+paint({traces:[trace]});
+assert.equal(sheets,4);
 document.createElement=element;
 const T=g.TILE;
 g.state.t=5;g.addBuilding(0,'hq',3,3);g.addBuilding(1,'hq',30,28);
@@ -122,5 +146,5 @@ for(const passKind of ['infantry','sniper']){
  u.order={type:'idle'};u.target=null;
  step(80);
 }
-assert.equal(sheets,1);
+assert.equal(sheets,4);
 console.log('Live match queues, four light styles, fog, zoom, 120 lights, shot timing, fade and state isolation passed');

@@ -1075,8 +1075,9 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
     if (__ou_sim && __ou_sim.recordKill) __ou_sim.recordKill(cause.srcTeam, { targetKind: b.kind, targetCls: null, sniperKill: false });
     if (__ou_sim && __ou_sim.recordLoss) __ou_sim.recordLoss(b.team);
 
-    // A common effect outlives the building without keeping its sprite or footprint.
-    if(!fogEnabled||visible[TEAM.PLAYER]?.[idx(tileOfX(b.x),tileOfY(b.y))]){
+    // An edge of a large structure may be in sight while its center is in fog.
+    if(!fogEnabled||window.OUStructureFX.visibleAt(b,
+      (x,y)=>visible[TEAM.PLAYER][idx(tileOfX(x),tileOfY(y))],TILE)){
       window.OUGroundMarks?.destroyed(b,state.t,true,TILE);
       try{ window.FX?.addBuildingExplosion?.(b); }
       catch(error){ console.warn('[building FX]',error); }

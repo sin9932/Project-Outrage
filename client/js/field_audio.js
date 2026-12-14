@@ -7,7 +7,7 @@
   const cycles = new WeakSet();
   const queue = [], spatial = [], takes = new Map(), welds = new Map(), active = new Set();
   let context, speaker, reply, engine, paused = false, ended = false, low = false;
-  let nextMotion = 0, nextStep = 0, right = false, nextReply = 0, nextDeath = 0, pendingClick;
+  let nextMotion = 0, nextStep = 0, right = false, nextSpeech = 0, nextDeath = 0, pendingClick;
 
   function configure(group, id) {
     const input = document.getElementById(id);
@@ -100,16 +100,25 @@
     return source('effects', cue, cue[3]);
   }
 
+  // One radio channel. Let an acknowledgement finish, then leave a breath.
+  // Queued alerts outrank routine status. Only mission end can cut a line.
+  function speaking() {
+    return speaker || reply || context.currentTime < nextSpeech;
+  }
+  function speechEnded(node) {
+    if (speaker === node) speaker = null;
+    else if (reply === node) reply = null;
+    else return; // old scene, already stopped
+    nextSpeech = context.currentTime + .38;
+  }
   function speakNext() {
-    if (paused || speaker || !buffers.control || !levels.control) return;
+    if (!queue.length || paused || speaking() || !buffers.control || !levels.control) return;
+    const now = context.currentTime;
     while (queue.length) {
       const {key, expires} = queue.shift();
-      if (expires < context.currentTime) continue;
-      speaker = source('control', lines[key], .88, node => {
-        if (speaker !== node) return;
-        speaker = null;
-        speakNext();
-      });
+      if (expires < now) continue;
+      allowedAt.set('voice.' + key, now + lines[key][2]);
+      speaker = source('control', lines[key], .88, speechEnded);
       break;
     }
   }
@@ -122,40 +131,45 @@
       ended = true;
       stopScene();
     }
-    if (!levels.control || t < allowedAt.get('voice.' + key) || queue.some(q => q.key === key)) return;
-    allowedAt.set('voice.' + key, t + line[2]);
+    if (!levels.control || t < allowedAt.get('voice.' + key)) return;
+    // A late "training" or "on hold" is misleading after a rapid command change.
+    if (priority < 2 && (speaking() || queue.length)) return;
+    const waiting = queue.find(q => q.key === key);
+    if (waiting) {
+      waiting.expires = t + 6;
+      return;
+    }
     queue.push({key, priority, expires:t + (priority > 1 ? 6 : 2.5)});
     queue.sort((a,b) => b.priority - a.priority);
-    if (queue.length > 3) queue.pop();
+    if (queue.length > 4) queue.pop();
     speakNext();
   }
 
-  // Round-robin per unit class and intent. Do not let a group order become a chorus.
+  // Ignore repeated orders without advancing the take. Field cries stay spatial.
   function radio(kind, intent) {
     if (!context || paused || ended || !buffers.units || !levels.units) return;
     const options = voices[kind]?.[intent];
     if (!options) return;
     const t = context.currentTime, dying = intent === 'death';
+    const id = kind + '.' + intent;
     if (dying) {
       if (t < nextDeath) return;
-      nextDeath = t + .27;
+      nextDeath = t + .4;
     } else {
-      if (t < nextReply) return;
-      nextReply = t + .12;
-      if (reply) reply.fadeOut();
+      speakNext();
+      if (speaking() || t < allowedAt.get(id)) return;
+      allowedAt.set(id, t + 1.8);
     }
-    const id = kind + '.' + intent;
     const index = takes.get(id) || 0;
     takes.set(id, (index + 1) % options.length);
-    const node = source('units', options[index], dying ? .55 : speaker ? .58 : .86, n => {
-      if (reply === n) reply = null;
-    });
-    if (!dying) reply = node;
+    if (dying) source('units', options[index], .55);
+    else reply = source('units', options[index], .86, speechEnded);
   }
 
   function stopScene() {
     queue.length = spatial.length = 0;
     welds.clear();
+    nextSpeech = nextDeath = 0;
     speaker = reply = engine = pendingClick = null;
     for (const node of active) node.fadeOut();
   }
@@ -196,9 +210,12 @@
 
   function observe(flashes, explosions, project, visible, inView, units, player) {
     if (!context || paused || ended) return;
+    speakNext();
     const now = context.currentTime;
     function onScreen(e) {
-      if (!visible(e.x, e.y)) return false;
+      const exposed = e.structure && e.tile
+        ? g.OUStructureFX.visibleAt(e, visible) : visible(e.x, e.y);
+      if (!exposed) return false;
       const p = project(e.x, e.y);
       return inView(p.x, p.y, 0);
     }

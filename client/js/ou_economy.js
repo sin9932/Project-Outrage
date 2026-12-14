@@ -342,7 +342,7 @@
           state.player.money = creditsInt(state.player.money || 0);
           q.t = tNeed; q.paid = costTotal;
           lane.ready = q.kind;
-          ctx.audio?.play("ready");
+          ctx.audio?.play("complete");
           ctx.audio?.say("complete");
           lane.queue = null;
         }

@@ -103,15 +103,8 @@
     mmCtx.clearRect(0,0,W,H);
 
     const radar = hasRadarAlive && hasRadarAlive(TEAM.PLAYER);
-    const radarOff = !radar;
-    if (radarOff){
-      mmCtx.fillStyle="rgba(0,0,0,0.55)";
-      mmCtx.fillRect(0,0,W,H);
-      mmCtx.fillStyle="rgba(255,210,110,0.8)";
-      mmCtx.font="bold 12px system-ui";
-      mmCtx.fillText("RADAR REQUIRED", 10, 20);
-      return;
-    }
+    mmCanvas.parentElement?.classList.toggle("offline", !radar);
+    if (!radar) return;
 
     const lowPower = isUnderPower && isUnderPower(TEAM.PLAYER);
     if (lowPower){
@@ -149,7 +142,6 @@
       if (!u.alive) continue;
       const tx=tileOfX(u.x), ty=tileOfY(u.y);
       if (u.team===TEAM.ENEMY){
-        if (radarOff) continue;
         if (inMap(tx,ty) && !explored[TEAM.PLAYER][idx(tx,ty)]) continue;
       }
       mmCtx.fillStyle = (u.team===TEAM.PLAYER) ? state.colors.player : state.colors.enemy;
@@ -158,7 +150,7 @@
 
     for (const b of buildings){
       if (!b.alive || b.civ) continue;
-      if (b.team===TEAM.ENEMY){ if (radarOff) continue; if (!explored[TEAM.PLAYER][idx(b.tx,b.ty)]) continue; }
+      if (b.team===TEAM.ENEMY && !explored[TEAM.PLAYER][idx(b.tx,b.ty)]) continue;
       mmCtx.fillStyle = (b.team===TEAM.PLAYER) ? state.colors.player : state.colors.enemy;
       mmCtx.fillRect(b.x*sx-2, b.y*sy-2, 4, 4);
     }
@@ -3010,7 +3002,7 @@
     window.OUFieldAudio?.observe(flashes,explosions,worldToScreen,isVisibleAt,isInViewport,units,TEAM.PLAYER);
     const combatLights=window.OUCombatLights;
     combatLights.draw(ctx,{project:worldToScreen,visible:isVisibleAt,inView:isInViewport,zoom,
-      heightToScreen:window.OUTankConfig.heightToScreen,player:TEAM.PLAYER,
+      heightToScreen:window.OUTankConfig.heightToScreen,player:TEAM.PLAYER,teamColors:state.colors,
       bullets,traces,flashes,missileTrailFades});
 
     for (const tr of traces){

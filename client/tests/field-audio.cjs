@@ -28,11 +28,19 @@ const document={getElementById(id){return widgets[id]??={addEventListener(type,f
   addEventListener(t,fn){listeners[t]=fn;}};
 for (const script of ['field_cues','field_audio'])
   vm.runInNewContext(fs.readFileSync(__dirname+'/../js/'+script+'.js','utf8'),{window:fake,document,console});
+vm.runInNewContext(fs.readFileSync(__dirname+'/../js/structure_fx.js','utf8'),{globalThis:fake,Image:class{}});
 const audio=fake.OUFieldAudio, {effects,lines,voices}=fake.OUFieldCues;
 const observe=(f=[],e=[],vis=true,screen=true,units=[])=>audio.observe(f,e,(x,y)=>({x,y}),()=>vis,()=>screen,units,0);
 const change=(widget,v)=>{widget.value=v;widget.input();};
 const last=()=>calls.at(-1);
-const finish=()=>last().node.onended();
+const finish=()=>{
+  ctx.currentTime+=last().duration;
+  last().node.onended();
+  const n=calls.length;
+  ctx.currentTime+=.2;observe();
+  assert.equal(calls.length,n,'gap between messages');
+  ctx.currentTime+=.2;observe();
+};
 const count=cue=>calls.filter(c=>c.offset===cue[0]&&c.duration===cue[1]).length;
 audio.say('online');
 assert.equal(banks.length,0);
@@ -74,6 +82,38 @@ setImmediate(()=>{
       assert.equal(variants.size,sets[intent].length);
     }
   }
+  ctx.currentTime+=3;
+  audio.radio('tank','move');
+  const lead=last();
+  ctx.currentTime+=.2;
+  audio.radio('infantry','select');
+  audio.say('hold');
+  audio.say('options');audio.say('options');
+  assert.equal(last(),lead);
+  assert(!lead.node.stopped,'a click must not cut off speech');
+  finish();
+  assert.equal(last().offset,lines.options[0]);
+  audio.radio('tank','move');
+  finish();
+  assert.equal(count(lines.options),1);
+  assert.equal(count(lines.hold),0);
+  audio.say('lost');
+  finish();audio.say('lost');
+  assert.equal(count(lines.lost),2,'suppress loss spam in a battle');
+  audio.radio('tank','select');
+  audio.say('base');
+  ctx.currentTime+=9;
+  finish();
+  assert.equal(count(lines.base),1,'a stale warning expires');
+  const edge=fake.OUStructureFX.create({x:220,y:220,tw:3,th:3},110);
+  const emit=vis=>audio.observe([], [edge],(x,y)=>({x,y}),vis,()=>true,[],0);
+  const prev=count(effects.structure);
+  emit((x,y)=>x===110 && y===110);
+  assert.equal(count(effects.structure),prev+1,'an exposed corner is audible');
+  ctx.currentTime+=.9;emit(()=>true);
+  assert.equal(count(effects.structure),prev+1,'the center becoming visible cannot replay audio');
+  audio.observe([], [{...edge}], (x,y)=>({x,y}), ()=>false, ()=>true, [],0);
+  assert.equal(count(effects.structure),prev+1,'an entirely hidden structure stays silent');
   const bay={alive:true,kind:'repair',bay:{uid:2,phase:'work',active:true}};
   const target={id:2,alive:true,x:1,y:2};
   audio.weld(bay,target);observe();

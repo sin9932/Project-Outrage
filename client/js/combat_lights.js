@@ -7,11 +7,27 @@
  // RGB falloff, inner tint, rim. The neutral core retains contrast on snow.
  const colors=[
   ['255,91,12','#ffcc64','#ff9749'],['255,158,34','#ffe9a7','#ffd47a'],
-  ['47,140,255','#aaedff','#79d6ff'],['0,200,247','#99fffa','#51e3ff'],
-  ['255,42,75','#ffd1ab','#ff7e85']
  ];
  const N=128,HALO=0,CORE=1,TAIL=2,BURST=3;
- let sheet;
+ let sheet,playerColor,enemyColor;
+ function beamColor(value,whiten){
+  const hex=/^#[0-9a-f]{6}$/i.test(value)?value:
+   /^#[0-9a-f]{3}$/i.test(value)?value.replace(/[0-9a-f]/ig,c=>c+c):'#ffffff';
+  // Colour inputs produce #rrggbb. Preserve a visible bright core even for
+  // a dark team on dark terrain, while keeping the outer stroke in team ink.
+  const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+  const inner=rgb.map(v=>Math.round(v+(255-v)*whiten));
+  return [rgb.join(','),'rgb('+inner.join(',')+')',hex];
+ }
+ function prepareSheet(teams){
+  const p=teams?.player||'#0000ff',e=teams?.enemy||'#ff0000';
+  if(sheet&&p===playerColor&&e===enemyColor)return;
+  playerColor=p;enemyColor=e;
+  colors[SCOUT]=beamColor(p,.36);
+  colors[VEHICLE]=beamColor(p,.24);
+  colors[HOSTILE]=beamColor(e,.30);
+  sheet=makeSheet();
+ }
  function makeSheet(){
   const canvas=document.createElement('canvas');
   canvas.width=N*4;canvas.height=N*colors.length;
@@ -42,11 +58,11 @@
   return canvas;
  }
  const litTrace=t=>t.kind==='mg'||t.kind==='tmg'||t.kind==='snip';
- function draw(ctx,{project,visible,inView,zoom:z,heightToScreen,player,
+ function draw(ctx,{project,visible,inView,zoom:z,heightToScreen,player,teamColors,
                     bullets,traces,flashes,missileTrailFades=[]}){
   const count=bullets.length+traces.length+flashes.length+missileTrailFades.length;
   if(!count)return;
-  sheet??=makeSheet();
+  prepareSheet(teamColors);
   // Drop secondary decoration under load, not the light travelling with each round.
   const busy=count>48,scale=z*heightToScreen,margin=140*z;
   const tint=(team,base)=>team===player?base:HOSTILE;
@@ -162,7 +178,7 @@
     ctx.strokeStyle=colors[type][2];
     if(!busy){ctx.globalAlpha=sceneAlpha*alpha*.17;ctx.lineWidth=w*6;ctx.stroke();}
     ctx.globalAlpha=sceneAlpha*alpha*.55;ctx.lineWidth=w*2.3;ctx.stroke();
-    ctx.strokeStyle=scout?'#ecfcff':colors[type][1];
+    ctx.strokeStyle=colors[type][1];
     ctx.globalAlpha=sceneAlpha*alpha;ctx.lineWidth=Math.max(.8,w);ctx.stroke();
    }
    if(last&&inView(b.x,b.y,margin)){
@@ -175,7 +191,7 @@
    const p=project(flash.x,flash.y);
    if(!inView(p.x,p.y,margin))continue;
    const {fx,team}=flash;
-   const type=fx==='sniper'?tint(team,SCOUT):fx==='ifv'?tint(team,VEHICLE):
+   const type=fx==='sniper'?tint(team,SCOUT):fx==='ifv'||flash.missile?tint(team,VEHICLE):
     fx==='tank'||fx==='impact'?SHELL:RIFLE;
    const u=clamp(flash.life/(flash.maxLife||.06));
    const radius=flash.r*(fx==='infantry'?3.8:fx==='tank'?2.85:fx==='sniper'?2.25:fx==='impact'?1.55:1.25);

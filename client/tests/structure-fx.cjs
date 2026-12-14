@@ -81,6 +81,22 @@ g.visible[0].fill(0);
 g.destroyBuilding(hidden);
 assert.equal(FX.explosions.length,0);
 assert.equal(OUGroundMarks.stats().scorches,kinds.length);
+// The center stays hidden. The explosion survives destruction of the factory
+// and can still be seen from any exposed corner, never from outside its base.
+const partial=g.addBuilding(1,'factory',16,17);
+const tile=(x,y)=>Math.floor(y/g.TILE)*g.MAP_W+Math.floor(x/g.TILE);
+const sight=(x,y)=>g.visible[0][tile(x,y)];
+g.visible[0][partial.ty*g.MAP_W+partial.tx]=1;
+assert(!sight(partial.x,partial.y));
+g.destroyBuilding(partial);
+assert.equal(FX.explosions.length,1);
+assert.equal(draw(sight).length,1);
+g.visible[0].fill(0);
+g.visible[0][partial.ty*g.MAP_W+partial.tx-1]=1;
+assert.equal(draw(sight).length,0);
+g.visible[0][(partial.ty+partial.th-1)*g.MAP_W+partial.tx+partial.tw-1]=1;
+assert.equal(draw(sight).length,1);
+FX.updateExplosions(3);
 g.setFog(false);
 globalThis.OUTank3D=undefined;
 g.destroyBuilding(g.addBuilding(0,'repair',11,16));
