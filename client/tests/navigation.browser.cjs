@@ -16,9 +16,9 @@ g.cam.zoom=1;g.centerCameraOn(cx*T,cy*T);return ids;});
 const motion=await p.evaluate(ids=>new Promise(resolve=>{
 const g=OUTankTest,prev=new Map(),samples=[];const started=performance.now();
 function sample(){for(const id of ids){const u=g.getEntityById(id),a=prev.get(id),distance=a?Math.hypot(u.x-a.x,u.y-a.y):0;
-samples.push({id,phase:u.travelPhase,flow:!!u.flowGoal,distance,body:u.bodyYaw,turret:u.turretYaw,
+samples.push({id,phase:u.travelPhase,turning:a?.phase===u.travelPhase,flow:!!u.flowGoal,distance,body:u.bodyYaw,turret:u.turretYaw,
 error:Math.hypot(u.vx||0,u.vy||0)>2?Math.abs(OUTankMotion.wrap(Math.atan2(u.vy,u.vx)-u.bodyYaw)):0});
-prev.set(id,{x:u.x,y:u.y});}
+prev.set(id,{x:u.x,y:u.y,phase:u.travelPhase});}
 if(performance.now()-started<4500)requestAnimationFrame(sample);else resolve(samples);}
 requestAnimationFrame(sample);
 }),ids);
@@ -26,7 +26,10 @@ assert(motion.some(s=>s.flow),'Group flow route was not exercised');
 assert(!motion.some(s=>s.phase==='turret')&&motion.some(s=>s.phase==='hull')&&motion.some(s=>s.phase==='drive'),'Hull steering should not wait for the turret');
 assert(motion.some(s=>s.distance>1),'Group never moved');
 assert(motion.every(s=>s.error<.081),'Velocity does not match hull yaw');
-assert(motion.filter(s=>s.phase==='turret'||s.phase==='hull').every(s=>s.distance<.01),'Tank slid while turning');
+// One frame can hold several simulation steps, so the frame in which a tank stops
+// driving and starts to turn may still carry distance. Judge the frames after it.
+assert(motion.some(s=>s.turning&&s.phase==='hull'),'No sustained turn was sampled');
+assert(motion.filter(s=>s.turning&&(s.phase==='turret'||s.phase==='hull')).every(s=>s.distance<.01),'Tank slid while turning');
 const ground=[];
 for(const corner of [[.05,.05],[.95,.05],[.05,.95],[.95,.95]]){
  const target=await p.evaluate(({ids,corner})=>{const g=OUTankTest,u=g.getEntityById(ids[0]),T=g.TILE;
