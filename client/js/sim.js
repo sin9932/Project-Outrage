@@ -547,7 +547,7 @@
           missileTrailFades.push({ trail: bl._trail.slice(), team: bl.team, life: 0.35 });
         }
         // impact FX (missile)
-        flashes.push({x: ix, y: iy, r: 44 + Math.random()*10, life: 0.10, delay: 0});
+        flashes.push({fx:'impact', maxLife:.10, x: ix, y: iy, r: 44 + Math.random()*10, life: 0.10, delay: 0});
         for (let k=0;k<6;k++){
           const ang = Math.random()*Math.PI*2;
           const spd = 70 + Math.random()*160;
@@ -641,7 +641,7 @@
 
             // impact FX (reduced when FX count high)
             const fxHeavy = (flashes.length + impacts.length) > 80;
-            flashes.push({x: bl.x, y: bl.y, r: 48 + Math.random()*10, life: 0.10, delay: 0});
+            flashes.push({fx:'impact', maxLife:.10, x: bl.x, y: bl.y, r: 48 + Math.random()*10, life: 0.10, delay: 0});
             for (let k=0;k<(fxHeavy?2:6);k++){
               const ang = Math.random()*Math.PI*2;
               const spd = 60 + Math.random()*140;
@@ -2409,7 +2409,7 @@
       const lite = fxCount > 28 || ultraLite;
       const bursts = ultraLite ? 1 : (lite ? 2 : 4);
       const gap = 0.07;
-      const tracerLife = 0.045;
+      const tracerLife = 0.11;
       const muzzleLife = 0.045;
       // Only the visual event waits for the second pose. Damage stays on this tick.
       const lead=shooter.kind==='infantry' ? Math.max(0,shooter.firePose.effectAt-state.t) : 0;
@@ -2426,11 +2426,11 @@
         const m0 = vehicleMuzzle || lift(mx, my);
         const mx2 = m0.x, my2 = m0.y;
 
-        spawnTrace(mx2, my2, endX, endY, shooter.team, { kind:"mg", life:tracerLife, delay, z0:vehicleMuzzle?.z||0 });
+        spawnTrace(mx2, my2, endX, endY, shooter.team, { kind:"mg", fx:shooter.kind, life:tracerLife, delay, z0:vehicleMuzzle?.z||0 });
 
         if (flashes.length <= 90){
           const f0 = vehicleMuzzle || lift(shooter.x + nx*14, shooter.y + ny*14);
-          flashes.push({ x: f0.x, y: f0.y, z:vehicleMuzzle?.z||0, r: shooter.kind==='infantry'?5+Math.random()*3:22+Math.random()*8, life: muzzleLife, delay });
+          flashes.push({ fx:shooter.kind, team:shooter.team, maxLife:muzzleLife, x: f0.x, y: f0.y, z:vehicleMuzzle?.z||0, r: shooter.kind==='infantry'?5+Math.random()*3:22+Math.random()*8, life: muzzleLife, delay });
         }
 
         if (!lite && !ultraLite){
@@ -2488,10 +2488,10 @@
       const my = shooter.y + ny*12;
       const m0 = vehicleMuzzle || lift(mx, my);
 
-      spawnTrace(m0.x, m0.y, target.x, target.y, shooter.team, { kind:"snip", life: 0.80, maxLife: 0.80, delay, z0:vehicleMuzzle?.z||0 });
+      spawnTrace(m0.x, m0.y, target.x, target.y, shooter.team, { kind:"snip", fx:shooter.kind, life: 0.80, maxLife: 0.80, delay, z0:vehicleMuzzle?.z||0 });
 
       const f0 = vehicleMuzzle || lift(shooter.x + nx*14, shooter.y + ny*14);
-      flashes.push({ x: f0.x, y: f0.y, z:vehicleMuzzle?.z||0, r: 18 + Math.random()*6, life: 0.045, delay });
+      flashes.push({ fx:'sniper', team:shooter.team, maxLife:.075, x: f0.x, y: f0.y, z:vehicleMuzzle?.z||0, r: 18 + Math.random()*6, life: .075, delay });
     }
 
     function isHitscanUnit(u){
@@ -2536,9 +2536,7 @@
         shooter.lastShotAt = state.t;
         shooter.shotSerial = (shooter.shotSerial || 0) + 1;
         const muzzle = globalThis.OUTankMotion.muzzle(shooter, state.t);
-        const iso = worldToIso(muzzle.x,muzzle.y);
-        const fx = isoToWorld(iso.x,iso.y-muzzle.z*globalThis.OUTankMotion.HEIGHT_TO_SCREEN);
-        flashes.push({x:fx.x,y:fx.y,r:24,life:.08,delay:0});
+        flashes.push({fx:'tank',x:muzzle.x,y:muzzle.y,z:muzzle.z,r:24,life:.08,maxLife:.08,delay:0});
         spawnBullet(shooter.team,muzzle.x,muzzle.y,target.x,target.y,opt.dmg ?? shooter.dmg,shooter.id,
           {kind:"shell",dur:.12,h:18,z0:muzzle.z,groundSplashDmg:opt.groundSplashDmg||0,tid:target.id,allowFriendly:!!shooter.order?.allowFriendly});
         return;
@@ -2550,7 +2548,7 @@
       const lift = (x,y)=>{ const iso = worldToIso(x,y); return isoToWorld(iso.x, iso.y - 48); };
       const muzzle = lift(shooter.x + nx*16, shooter.y + ny*16);
 
-      flashes.push({x: muzzle.x, y: muzzle.y, r: 26 + Math.random()*12, life: 0.10, delay: 0});
+      flashes.push({fx:'tank',maxLife:.1,x: muzzle.x, y: muzzle.y, r: 26 + Math.random()*12, life: 0.10, delay: 0});
       spawnTrace(muzzle.x, muzzle.y, muzzle.x + nx*26, muzzle.y + ny*26, shooter.team, { kind:"mg", life: 0.06, delay: 0 });
 
       spawnBullet(shooter.team, muzzle.x, muzzle.y, target.x, target.y, shooter.dmg, shooter.id, { kind:"shell", dur: 0.12, h: 18, tid: target.id, allowFriendly: !!(shooter.order && shooter.order.allowFriendly) });
@@ -2581,6 +2579,7 @@
     function fireIFVMissiles(u, t){
       for(let port=0;port<2;port++){
         const muzzle=globalThis.OUIFV.muzzle(u,state.t,port);
+        flashes.push({fx:'ifv',team:u.team,x:muzzle.x,y:muzzle.y,z:muzzle.z,r:23,life:.085,maxLife:.085,delay:0});
         spawnHoverMissile(u.team,muzzle.x,muzzle.y,t,u.dmg,u.id,{count:1,z0:muzzle.z});
       }
     }
@@ -3643,7 +3642,7 @@
                   // IFV force-fire should use its normal weapon visuals (no tank arc).
                   if (isHitscanUnit(u)){
                     if (u.passKind==="sniper"){
-                      spawnTrace(u.x, u.y, tx, ty, u.team, { kind:"tmg", life:0.12, delay:0, fx:"sniper" });
+                      spawnSniperTracer(u,{x:tx,y:ty});
                       const d = Math.max(1, u.dmg*0.20);
                       applyAreaDamageAt(tx,ty, 14, d, u.id, u.team);
                       applyOreDamageInRadius(tx, ty, 14, d);

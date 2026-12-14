@@ -3180,104 +3180,13 @@
 
     if (typeof drawWrenchFx === "function") drawWrenchFx();
 
-    for (const bl of bullets){
-      if (!isVisibleAt(bl.x, bl.y)) continue;
-      const p0=worldToScreen(bl.x,bl.y);
-      if (!isInViewport(p0.x, p0.y)) continue;
-
-      if (bl.kind==="shell"){
-        const t = Math.max(0, Math.min(1, bl.t||0));
-        const z = (Math.sin(Math.PI*t) * (bl.h||24)
-          + (bl.z0 || 0) * (1-t) * window.OUTankConfig.heightToScreen) * (cam.zoom || 1);
-        const p = {x:p0.x, y:p0.y - z};
-
-        ctx.save();
-        ctx.globalAlpha = 0.95;
-        ctx.shadowBlur = fxHeavy ? 0 : 26;
-        ctx.shadowColor = "rgba(255,180,70,1.0)";
-        ctx.fillStyle = "rgba(255,210,110,0.95)";
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 3.6, 0, Math.PI*2);
-        ctx.fill();
-
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = "rgba(255,245,190,1.0)";
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 1.6, 0, Math.PI*2);
-        ctx.fill();
-        ctx.restore();
-      } else if (bl.kind==="missile"){
-        const z = bl.z || 0;
-        const p = { x: p0.x, y: p0.y - z };
-        const a=(bl.team===TEAM.PLAYER) ? "rgba(150,220,255,0.95)" : "rgba(255,150,150,0.95)";
-
-        if (bl._trail && bl._trail.length >= 2){
-          ctx.save();
-          ctx.lineCap = "round";
-          ctx.lineJoin = "round";
-          for (let j = 1; j < bl._trail.length; j++){
-            const pt = bl._trail[j];
-            const prev = bl._trail[j-1];
-            const pa = worldToScreen(prev.x, prev.y);
-            const pb = worldToScreen(pt.x, pt.y);
-            const za = prev.z || 0, zb = pt.z || 0;
-            const alpha = 0.15 + 0.55 * (j / bl._trail.length);
-            ctx.strokeStyle = (bl.team===TEAM.PLAYER) ? `rgba(150,220,255,${alpha})` : `rgba(255,150,150,${alpha})`;
-            ctx.lineWidth = 3.5 - 2 * (j / bl._trail.length);
-            ctx.beginPath();
-            ctx.moveTo(pa.x, pa.y - za);
-            ctx.lineTo(pb.x, pb.y - zb);
-            ctx.stroke();
-          }
-          ctx.restore();
-        }
-
-        // 헤드만 심플한 글로우 (화살표 모양 제거)
-        ctx.save();
-        ctx.globalAlpha = 0.95;
-        ctx.shadowBlur = fxHeavy ? 0 : 12;
-        ctx.shadowColor = a;
-        ctx.fillStyle = a;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 3, 0, Math.PI*2);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.restore();
-      } else {
-        const p=p0;
-        ctx.fillStyle=(bl.team===TEAM.PLAYER) ? "rgba(150,220,255,0.9)" : "rgba(255,150,150,0.9)";
-        ctx.fillRect(p.x-2,p.y-2,4,4);
-      }
-    }
-
-    // Fading missile trails (잔상이 폭발 후에도 부드럽게 사라지도록)
-    for (const m of missileTrailFades){
-      if (!m.trail || m.trail.length < 2) continue;
-      const mtx = m.trail[0];
-      if (mtx && !isVisibleAt(mtx.x, mtx.y)) continue;
-      if (mtx) { const sp = worldToScreen(mtx.x, mtx.y); if (!isInViewport(sp.x, sp.y)) continue; }
-      const alphaMul = Math.max(0, m.life / 0.35);
-      ctx.save();
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      for (let j = 1; j < m.trail.length; j++){
-        const pt = m.trail[j];
-        const prev = m.trail[j-1];
-        const pa = worldToScreen(prev.x, prev.y);
-        const pb = worldToScreen(pt.x, pt.y);
-        const za = prev.z || 0, zb = pt.z || 0;
-        const alpha = (0.15 + 0.55 * (j / m.trail.length)) * alphaMul;
-        ctx.strokeStyle = (m.team===TEAM.PLAYER) ? `rgba(150,220,255,${alpha})` : `rgba(255,150,150,${alpha})`;
-        ctx.lineWidth = 3.5 - 2 * (j / m.trail.length);
-        ctx.beginPath();
-        ctx.moveTo(pa.x, pa.y - za);
-        ctx.lineTo(pb.x, pb.y - zb);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
+    const combatLights=window.OUCombatLights;
+    combatLights.draw(ctx,{project:worldToScreen,visible:isVisibleAt,inView:isInViewport,zoom,
+      heightToScreen:window.OUTankConfig.heightToScreen,player:TEAM.PLAYER,
+      bullets,traces,flashes,missileTrailFades});
 
     for (const tr of traces){
+      if(combatLights.litTrace(tr))continue;
       if ((tr.delay||0) > 0) continue;
       if (!isVisibleAt(tr.x0, tr.y0) && !isVisibleAt(tr.x1, tr.y1)) continue;
       const a=worldToScreen(tr.x0,tr.y0);
@@ -3285,89 +3194,8 @@
       const b=worldToScreen(tr.x1,tr.y1);
       if (!isInViewport(a.x, a.y) && !isInViewport(b.x, b.y)) continue;
       const noShadow = fxHeavy;
-      let alpha;
-      if (tr.kind === "snip"){
-        alpha = Math.min(1, tr.life / (tr.maxLife ?? 0.80));
-      } else {
-        alpha = Math.min(1, tr.life / (tr.kind==="mg" ? 0.14 : 0.09));
-      }
-      ctx.globalAlpha = alpha;
-
-      if (tr.kind === "mg"){
-        ctx.save();
-        ctx.lineCap = "round";
-        ctx.globalAlpha = alpha*0.85;
-        ctx.shadowBlur = noShadow ? 0 : 22;
-        ctx.shadowColor = "rgba(255, 195, 80, 1.0)";
-        ctx.strokeStyle = "rgba(255, 220, 120, 0.70)";
-        ctx.lineWidth = 6.2;
-        ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
-
-        ctx.shadowBlur = 0;
-        ctx.globalAlpha = alpha;
-        ctx.strokeStyle = "rgba(255, 248, 185, 1.0)";
-        ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
-
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = "rgba(255, 245, 200, 1.0)";
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, 2.2, 0, Math.PI*2);
-        ctx.fill();
-
-        ctx.restore();
-      } else if (tr.kind === "tmg"){
-        ctx.save();
-        ctx.lineCap = "round";
-
-        ctx.globalAlpha = alpha*0.95;
-        ctx.shadowBlur = noShadow ? 0 : 34;
-        ctx.shadowColor = "rgba(255, 170, 40, 1.0)";
-        ctx.strokeStyle = "rgba(255, 210, 90, 0.85)";
-        ctx.lineWidth = 10.5;
-        ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
-
-        ctx.shadowBlur = 0;
-        ctx.globalAlpha = alpha;
-        ctx.strokeStyle = "rgba(255, 250, 200, 1.0)";
-        ctx.lineWidth = 4.8;
-        ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
-
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = "rgba(255, 255, 220, 1.0)";
-        ctx.beginPath(); ctx.arc(b.x, b.y, 3.0, 0, Math.PI*2); ctx.fill();
-
-        ctx.restore();
-      } else if (tr.kind === "snip"){
-        ctx.save();
-        ctx.lineCap = "round";
-        const isP = (tr.team===TEAM.PLAYER);
-        const glow = isP ? "rgba(0, 160, 255, 1.0)" : "rgba(255, 60, 60, 1.0)";
-        const mid  = isP ? "rgba(0, 140, 255, 0.75)" : "rgba(255, 70, 70, 0.75)";
-        const core = "rgba(255, 255, 255, 1.0)";
-
-        ctx.globalAlpha = alpha*0.80;
-        ctx.shadowBlur = noShadow ? 0 : 28;
-        ctx.shadowColor = glow;
-        ctx.strokeStyle = mid;
-        ctx.lineWidth = 7.2;
-        ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
-
-        ctx.shadowBlur = 0;
-        ctx.globalAlpha = alpha;
-        ctx.strokeStyle = core;
-        ctx.lineWidth = 3.2;
-        ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
-
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = core;
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, 3.2, 0, Math.PI*2);
-        ctx.fill();
-
-        ctx.restore();
-
-      } else if (tr.kind === "impE"){
+      ctx.globalAlpha = Math.min(1, tr.life / .09);
+      if (tr.kind === "impE"){
         const c = worldToScreen(tr.x0, tr.y0);
         if (!isInViewport(c.x, c.y)) { ctx.globalAlpha=1; continue; }
         const range = tr.fx?.range ?? 48;
@@ -3398,33 +3226,6 @@
       }
 
       ctx.globalAlpha=1;
-    }
-
-    for (const f of flashes){
-      if ((f.delay||0) > 0) continue;
-      if (!isVisibleAt(f.x, f.y)) continue;
-      const p=worldToScreen(f.x,f.y);
-      p.y-=(f.z||0)*window.OUTankConfig.heightToScreen*cam.zoom;
-      if (!isInViewport(p.x, p.y)) continue;
-      const a = Math.min(1, f.life/0.06);
-      ctx.globalAlpha = a;
-      const r = f.r;
-      if (fxHeavy){
-        ctx.fillStyle = "rgba(255, 230, 150, 0.6)";
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, r, 0, Math.PI*2);
-        ctx.fill();
-      } else {
-        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
-        g.addColorStop(0, "rgba(255, 245, 200, 0.95)");
-        g.addColorStop(0.25, "rgba(255, 220, 120, 0.55)");
-        g.addColorStop(1, "rgba(255, 200, 80, 0.0)");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, r, 0, Math.PI*2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
     }
 
     try{ if (window.PO && PO.buildings && PO.buildings.drawGhosts){
