@@ -663,8 +663,11 @@ function drawBlood(ctx, w2s, cam){
   
 
   // Destruction uses dedicated flipbooks. Both share the simulation clock.
-  function addBuildingExplosion(b){
-    if(b)explosions.push(window.OUStructureFX.create(b,TILE));
+  function addBuildingExplosion(b, soundQueued=false){
+    if(!b)return;
+    const plume=window.OUStructureFX.create(b,TILE);
+    if(soundQueued)plume.silent=true;
+    explosions.push(plume);
   }
   function addVehicleExplosion(u){
     if(u)explosions.push(window.OUStructureFX.createVehicle(u));

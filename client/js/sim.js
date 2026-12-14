@@ -294,6 +294,7 @@
     }
 
     function spawnTurretMGTracers(shooter, target){
+      const queued = global.OUFieldAudio?.at('turret', shooter, TILE);
       const fx = (DEFENSE.turret && DEFENSE.turret.fx) ? DEFENSE.turret.fx : null;
 
       const dx = target.x - shooter.x;
@@ -325,7 +326,7 @@
 
         // strong muzzle flash (radial gradient in draw)
         flashes.push({
-          sound:"turret", silent:i!==0,
+          sound:"turret", silent:!!queued || i!==0,
           x: muzzle.x,
           y: muzzle.y,
           z:muzzle.z,
@@ -548,7 +549,8 @@
           missileTrailFades.push({ trail: bl._trail.slice(), team: bl.team, life: 0.35 });
         }
         // impact FX (missile)
-        flashes.push({fx:'impact', team:bl.team, missile:true, maxLife:.10, x: ix, y: iy, r: 44 + Math.random()*10, life: 0.10, delay: 0});
+        const queued = global.OUFieldAudio?.at('missileHit', {x:ix,y:iy});
+        flashes.push({fx:'impact', sound:'missileHit', silent:!!queued, team:bl.team, missile:true, maxLife:.10, x: ix, y: iy, r: 44 + Math.random()*10, life: 0.10, delay: 0});
         for (let k=0;k<6;k++){
           const ang = Math.random()*Math.PI*2;
           const spd = 70 + Math.random()*160;
@@ -642,7 +644,8 @@
 
             // impact FX (reduced when FX count high)
             const fxHeavy = (flashes.length + impacts.length) > 80;
-            flashes.push({fx:'impact', maxLife:.10, x: bl.x, y: bl.y, r: 48 + Math.random()*10, life: 0.10, delay: 0});
+            const queued = global.OUFieldAudio?.at('shellHit', bl);
+            flashes.push({fx:'impact', sound:'shellHit', silent:!!queued, maxLife:.10, x: bl.x, y: bl.y, r: 48 + Math.random()*10, life: 0.10, delay: 0});
             for (let k=0;k<(fxHeavy?2:6);k++){
               const ang = Math.random()*Math.PI*2;
               const spd = 60 + Math.random()*140;
@@ -2575,11 +2578,13 @@
     }
 
     function fireTankShell(shooter,target,opt={}){
+      // Sound follows the shooter even if the brief visual is culled before the next draw.
+      const queued = global.OUFieldAudio?.at('tank', shooter);
       if (globalThis.OUTankMotion) {
         shooter.lastShotAt = state.t;
         shooter.shotSerial = (shooter.shotSerial || 0) + 1;
         const muzzle = globalThis.OUTankMotion.muzzle(shooter, state.t);
-        flashes.push({fx:'tank',x:muzzle.x,y:muzzle.y,z:muzzle.z,r:24,life:.08,maxLife:.08,delay:0});
+        flashes.push({fx:'tank',silent:!!queued,x:muzzle.x,y:muzzle.y,z:muzzle.z,r:24,life:.08,maxLife:.08,delay:0});
         spawnBullet(shooter.team,muzzle.x,muzzle.y,target.x,target.y,opt.dmg ?? shooter.dmg,shooter.id,
           {kind:"shell",dur:.12,h:18,z0:muzzle.z,groundSplashDmg:opt.groundSplashDmg||0,tid:target.id,allowFriendly:!!shooter.order?.allowFriendly});
         return;
@@ -2591,7 +2596,7 @@
       const lift = (x,y)=>{ const iso = worldToIso(x,y); return isoToWorld(iso.x, iso.y - 48); };
       const muzzle = lift(shooter.x + nx*16, shooter.y + ny*16);
 
-      flashes.push({fx:'tank',maxLife:.1,x: muzzle.x, y: muzzle.y, r: 26 + Math.random()*12, life: 0.10, delay: 0});
+      flashes.push({fx:'tank',silent:!!queued,maxLife:.1,x: muzzle.x, y: muzzle.y, r: 26 + Math.random()*12, life: 0.10, delay: 0});
       spawnTrace(muzzle.x, muzzle.y, muzzle.x + nx*26, muzzle.y + ny*26, shooter.team, { kind:"mg", life: 0.06, delay: 0 });
 
       spawnBullet(shooter.team, muzzle.x, muzzle.y, target.x, target.y, shooter.dmg, shooter.id, { kind:"shell", dur: 0.12, h: 18, tid: target.id, allowFriendly: !!(shooter.order && shooter.order.allowFriendly) });
@@ -2620,9 +2625,10 @@
     }
 
     function fireIFVMissiles(u, t){
+      const queued = global.OUFieldAudio?.at('ifv', u);
       for(let port=0;port<2;port++){
         const muzzle=globalThis.OUIFV.muzzle(u,state.t,port);
-        flashes.push({fx:'ifv',team:u.team,x:muzzle.x,y:muzzle.y,z:muzzle.z,r:23,life:.085,maxLife:.085,delay:0});
+        flashes.push({fx:'ifv',silent:!!queued || port!==0,team:u.team,x:muzzle.x,y:muzzle.y,z:muzzle.z,r:23,life:.085,maxLife:.085,delay:0});
         spawnHoverMissile(u.team,muzzle.x,muzzle.y,t,u.dmg,u.id,{count:1,z0:muzzle.z});
       }
     }

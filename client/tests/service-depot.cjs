@@ -37,7 +37,11 @@ for(const kind of ['tank','harvester','ifv','mcv']){
  assert.equal(u.x,b.x);assert.equal(u.y,b.y);
  assert.equal(OUService.welding(b),true);
  const cash=g.state.player.money;
+ const cues=[], play=OUFieldAudio.play;
+ OUFieldAudio.play=key=>cues.push(key);
  assert(g.service.sell(u));assert(!g.service.sell(u));
+ OUFieldAudio.play=play;
+ assert.deepEqual(cues,['vehicleSale']);
  assert(!u.alive&&!g.state.selection.has(u.id)&&b.alive);
  assert(!OUService.welding(b));assert.equal(g.state.player.money-cash,g.COST[kind]/2);
  waitFor('idle',55);console.log(kind,'sold',g.state.player.money-cash,'once, idle');

@@ -215,8 +215,8 @@
         ctx.audio?.play('cancel');
         return;
       }
-      addBuilding(TEAM.PLAYER, kind, tx, ty);
-      ctx.audio?.play("place");
+      const placed = addBuilding(TEAM.PLAYER, kind, tx, ty);
+      ctx.audio?.assemble(placed);
       if (build.lane && state.buildLane) {
         const lane = state.buildLane[build.lane];
         if (lane && lane.ready === kind) lane.ready = null;

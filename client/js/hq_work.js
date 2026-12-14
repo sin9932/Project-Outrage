@@ -9,7 +9,7 @@
  function constructionEnd(b){
   if(b.kind==='factory')return b._placedAt+g.OUFactory.buildSeconds;
   if(b.kind==='turret')return b._placedAt+g.OUSentry.buildSeconds;
-  if(b.kind==='repair')return b._placedAt+g.OUTech.assemblySeconds(b.kind);
+  if(b.kind==='repair'||b.kind==='radar')return b._placedAt+g.OUTech.assemblySeconds(b.kind);
   return g.PO?.buildings?.constructionEnd?.(b)??b._placedAt;
  }
  function create({state,buildings}){

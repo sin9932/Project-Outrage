@@ -1003,7 +1003,11 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
       finalDmg = dmg / getVeteranArmor(target);
     }
     finalDmg *= window.OUInfantryMotion?.damage(target,state.t) ?? 1;
+    const intactBuilding = BUILD[target.kind] && !window.OUBuildingCondition.damaged(target);
     target.hp -= finalDmg;
+    if (intactBuilding && window.OUBuildingCondition.damaged(target)) {
+      window.OUFieldAudio?.at('collapse', target, TILE);
+    }
     if (finalDmg>0) {
       const lastDuck = target.duckAt;
       window.OUInfantryMotion?.hit(target,state.t);
@@ -1070,6 +1074,7 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
     if (!b || !b.alive) return;
 
     if(b.bay||b.serviceQueue?.length)__ou_service.dispose(b);
+    window.OUFieldAudio?.stopAssembly(b);
     const killer = cause.srcId ? getEntityById(cause.srcId) : null;
     grantVeteranExp(killer, COST[b.kind] || 0, state.t, b.team);
     if (__ou_sim && __ou_sim.recordKill) __ou_sim.recordKill(cause.srcTeam, { targetKind: b.kind, targetCls: null, sniperKill: false });
@@ -1079,7 +1084,8 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
     if(!fogEnabled||window.OUStructureFX.visibleAt(b,
       (x,y)=>visible[TEAM.PLAYER][idx(tileOfX(x),tileOfY(y))],TILE)){
       window.OUGroundMarks?.destroyed(b,state.t,true,TILE);
-      try{ window.FX?.addBuildingExplosion?.(b); }
+      const queued = window.OUFieldAudio?.at('structure', b, TILE);
+      try{ window.FX?.addBuildingExplosion?.(b, queued); }
       catch(error){ console.warn('[building FX]',error); }
       if(b.kind==='hq'&&typeof startCamShake==='function')startCamShake(.65,22,36);
     }
@@ -1620,6 +1626,7 @@ function sellBuilding(b){
     const sellConfig=SELL_ANIMATION[b.kind];
     if(sellConfig&&b[sellConfig.selling])return;
     if(b.team===TEAM.PLAYER) {
+      window.OUFieldAudio?.stopAssembly(b);
       window.OUFieldAudio?.play('sale');
       window.OUFieldAudio?.say("sold");
     }

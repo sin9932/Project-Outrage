@@ -56,7 +56,11 @@
    }
    for(const b of buildings){
     if(!b.alive||!b._mcvPhase||state.t-b._mcvT0<M.seconds)continue;
-    if(b._mcvPhase==='deploy'){b._mcvPhase=null;recomputePower();continue;}
+    if(b._mcvPhase==='deploy'){
+      b._mcvPhase=null;
+      g.OUFieldAudio?.at('lock',b,TILE);
+      recomputePower();continue;
+    }
     const destination=b._mcvDestination;setBuildingOcc(b,0);b.alive=false;
     const u=addUnit(b.team,'mcv',b.x,b.y,{skipMvp:true});u.hp=Math.min(u.hpMax,b.hp);u.bodyYaw=M.heading;transferSelection(b,u);recomputePower();
     if(destination){u.order={type:'move',...destination};setPathTo(u,destination.x,destination.y);}

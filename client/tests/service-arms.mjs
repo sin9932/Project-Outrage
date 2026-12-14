@@ -63,6 +63,45 @@ const {createServiceArms,sampleArm}=await import(new URL('js/depot_arms.js',base
 const rig=createServiceArms();
 const mod=await import(new URL('js/tank3d.js',base));
 assert(await mod.ready);assert(OUTank3D.mcvReady&&!OUTank3D.assetError);
+// Exercise the renderer contract using the same module URL as the game.
+const spriteImport=fs.readFileSync(new URL('js/tank3d.js',base),'utf8')
+  .match(/from '(\.\/prerendered_sprites\.js[^']*)'/)[1];
+const art=await import(new URL(spriteImport,new URL('js/',base)));
+await art.spriteReady;
+assert.equal(art.spriteStats.industryVersion,29);
+assert.equal(art.spriteStats.error,null);
+const sample=(u,t=7,power=1)=>{
+  const slot=art.chooseSprite(u,t,1,'#1c8ae3',power,OUTech.industrialProgress);
+  assert(slot?.color&&slot?.shadow);
+  assert.equal(slot.shadow.res,slot.color.res);
+  return slot.color;
+};
+for(const kind of ['hq','repair']){
+  const u={kind,alive:true,id:kind,team:0,_placedAt:1,hp:100,hpMax:100};
+  assert(art.burningArt(kind));
+  assert.equal(sample(u).sequence,kind+'-idle');
+  assert.equal(sample(u,7,0).sequence,kind+'-offline');
+  u.hp=50;
+  assert.equal(sample(u).sequence,kind+'-damaged');
+  assert(sample(u).patches.length>0);
+  assert.equal(sample(u,7,0).sequence,kind+'-damagedOffline');
+  if(kind==='hq'){
+    u._mcvPhase='deploy';u._mcvT0=1;
+    assert.equal(sample(u,1.34).sequence,'hq-damagedBuild');
+    u.hp=100;
+    const middle=sample(u,1.4);
+    u._mcvPhase='pack';
+    assert.equal(sample(u,1.4).index,middle.index);
+    u._mcvPhase=null;u._hqWork={started:6};
+    assert.equal(sample(u).sequence,'hq-work');
+    OUMCV.beginSell(u,7);
+    assert.equal(sample(u,7.92).sequence,'hq-sellTail');
+  }else{
+    assert.equal(sample(u,1.4).sequence,'repair-damagedBuild');
+    u.hp=100;
+    assert.equal(sample(u,1.4).sequence,'repair-build');
+  }
+}
 const p={x:490,y:312},ctx={canvas:{height:768,width:1440},drawImage(){},save(){},restore(){},translate(){},scale(){},
   createRadialGradient(){return {addColorStop(){}};},fillRect(){},beginPath(){},rect(){},clip(){},moveTo(){},lineTo(){},stroke(){}};
 const view={ctx,project:()=>p,zoom:1,color:()=> '#1c8ae3'};

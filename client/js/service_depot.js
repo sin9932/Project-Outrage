@@ -215,7 +215,7 @@
       // Retire the unit before crediting. Repeated commands see no live target.
       unlock(u,b);u.alive=false;state.selection.delete(u.id);
       fold(b.bay);state.player.money+=refund;
-      g.OUFieldAudio?.play('sale');
+      g.OUFieldAudio?.play('vehicleSale');
       toast('매각  +'+refund);checkElimination();return true;
     }
     function exitRoute(b,u,s){

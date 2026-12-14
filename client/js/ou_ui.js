@@ -545,6 +545,11 @@ if (r.uiPowerBar && !r.__powerTipInstalled){
         if (btn.disabled !== locked) btn.disabled = locked;
         const display = ok ? "" : "none";
         if (btn.style.display !== display) btn.style.display = display;
+        // Keep the two-column grid and its blank sockets. Only unlocked
+        // buttons take the first cells, in their original relative order.
+        const slot = btn.parentElement;
+        const order = locked ? "1" : "";
+        if (slot && slot.style.order !== order) slot.style.order = order;
         if (!ok) {
           if (clocks.has(btn)) updateClock(btn, null);
           continue;

@@ -28,9 +28,9 @@ export function hasSpecialist(kind){
 // Sheets listed here store faction paint as a share of each pixel, so fire and
 // glow in front of the paint keep their own colour. See tests/buildings-v28.
 const sharedPaint=new Set();
-async function loadBuildings(){
- const m=await loadManifest(new URL('../buildings-v28/manifest.json',root));
- if(m.version!==28||m.paint!=='share')throw Error('Building sheet contract mismatch');
+async function loadBuildings(folder,version){
+ const m=await loadManifest(new URL('../'+folder+'/manifest.json',root));
+ if(m.version!==version||m.paint!=='share')throw Error('Building sheet contract mismatch');
  for(const seq of Object.values(m.sequences))for(const f of seq.frames)for(const part of ['color','shadow'])for(const piece of pieces(f[part]))sharedPaint.add(piece.page);
  return m.sequences;
 }
@@ -38,14 +38,16 @@ export const spriteReady=Promise.all([loadManifest(new URL('manifest.json',root)
  // Without the V4 sheets, infantry keeps its previous artwork.
  loadManifest(spriteURL('../infantry-v4/manifest.json')).then(infantrySequences).catch(error=>{spriteStats.infantryError=String(error);return null;}),
  // Likewise the base buildings: the set is replaced as a whole or not at all.
- loadBuildings().catch(error=>{spriteStats.buildingError=String(error);return null;}),
+ loadBuildings('buildings-v28',28).catch(error=>{spriteStats.buildingError=String(error);return null;}),
+ loadBuildings('industry-v29',29).catch(error=>{spriteStats.industryError=String(error);return null;}),
  loadManifest(spriteURL('../specialists-v2/manifest.json')).then(specialistSequences).catch(error=>{spriteStats.specialistError=String(error);return null;})
-]).then(([m,e,upgrade,buildings,crew])=>{
+]).then(([m,e,upgrade,buildings,industry,crew])=>{
+ spriteStats.industryVersion=industry?29:null;
  specialists=crew;spriteStats.specialistVersion=crew?2:null;
  infantry=upgrade;spriteStats.infantryVersion=infantry?4:null;spriteStats.buildingVersion=buildings?28:null;
  // firstIdle: the idle frame that continues the last assembly frame.
  const radar=buildings?{...buildings['radar-idle'],firstIdle:0}:{...m.sequences['radar-idle'],duration:3.84,firstIdle:5};
- manifest={...m.sequences,...buildings,...e.sequences,...infantry,...specialists,'radar-idle':radar};
+ manifest={...m.sequences,...buildings,...industry,...e.sequences,...infantry,...specialists,'radar-idle':radar};
  spriteStats.radar={cycleSeconds:radar.duration,frames:radar.count,rotation:'full circle'};const playback=globalThis.OUInfantryMotion?.C?.movementPlayback||1;
  spriteStats.engineer=crew?{version:2,run_seconds:.6/playback,crawl_seconds:.2/playback}:
   {...e.contract,run_seconds:.24,crawl_seconds:.24};
@@ -109,6 +111,8 @@ export async function prepareSprites(colors){
   if(specialists){for(const seq of Object.values(specialists))for(const f of seq.frames)warm(f,color,0);}
   else for(const [key,seq]of Object.entries(manifest))if(key.startsWith('engineer-v10-'))for(const f of seq.frames)warm(f,color,0);
   for(const kind of ['hq','factory','power','barracks','refinery','repair','radar','turret']){
+   // Both damage states share their static pages with idle. Leave flame
+   // overlays in the streaming budget instead of pinning them per faction.
    for(const name of ['idle','build','sellTail','damaged-sellTail']){
     const seq=manifest[kind+'-'+name];if(!seq)continue;
     for(const f of name.endsWith('sellTail')||(kind==='radar'&&name==='idle')?seq.frames:[seq.frames[0]])warm(f,color);
@@ -187,15 +191,26 @@ export function infantryEffect(u,time){
  const [x,y,h]=seq.effect,k=spriteSize(seq)/seq.res;
  return {x:x*k,y:y*k,lift:h*k};
 }
-function cachedSlot(seq,i,zoom,color,key){
+function cachedSlot(seq,i,zoom,color,key,baseOnly=false){
  const frame=seq.frames[i],size=spriteSize(seq)*zoom*(key.startsWith('engineer-v10-')?(globalThis.OUSoldierArtScale?.engineer??1):1);
- function slot(part,tint){const data=frame[part],ps=pieces(data);if(ps.some(p=>!pages.has(p.page+'|'+(tint||''))))return null;
+ function slot(part,tint){const data=(baseOnly&&frame[part].base)||frame[part],ps=pieces(data);if(ps.some(p=>!pages.has(p.page+'|'+(tint||''))))return null;
   const bind=p=>({...p,canvas:pages.get(p.page+'|'+(tint||''))});
   return {...(data.base?{base:bind(data.base),patches:data.patches.map(bind),bounds:data.bounds??=sparseBounds(data),art:data.art??=sparseArt(data)}:bind(data)),res:seq.res,size,sprite:true,sequence:key,index:i};}
  const c=slot('color',color),shadow=slot('shadow',null);return c&&shadow?{color:c,shadow}:null;
 }
+// Preload a yard's short, reversible sequence once per transition, including
+// while the MCV is still turning. Do not pin these pages after the move.
+const yardTransitions=new WeakMap();
 export function chooseSprite(u,time,zoom,color,power,progress){
  if(!manifest)return null;
+ if(spriteStats.industryVersion&&(u._mcvPending||u._mcvPhase||u._mcvSelling)){
+  const token=u._mcvPending??u._mcvSellT0??u._mcvT0;
+  if(yardTransitions.get(u)!==token){
+   yardTransitions.set(u,token);
+   const seq=manifest[globalThis.OUBuildingCondition.damaged(u)?'hq-damagedBuild':'hq-build'];
+   if(seq)for(const frame of seq.frames)queueFrame(frame,color,1);
+  }
+ }
  const pick=hasSpecialist(u.kind)?infantryPick(u,time,specialists):
   u.kind==='infantry'&&infantry&&globalThis.OUInfantryMotion?.spriteAt?infantryPick(u,time,infantry):
   (u.kind==='engineer'||u.kind==='infantry')?motion(u,time):building(u,time,power,progress);
@@ -213,7 +228,12 @@ export function chooseSprite(u,time,zoom,color,power,progress){
  if(result){rememberFrame(u,pick.key,i,color);spriteStats.hits++;return result;}
  spriteStats.misses++;
  const old=previous.get(u.id);
- if(old&&old.unit===u&&old.color===color)result=cachedSlot(manifest[old.key],old.i,zoom,color,old.key);
+ const held=old&&old.unit===u&&old.color===color;
+ // Immediately display the broken geometry while the first fire patch is decoding.
+ if(spriteStats.industryVersion&&(u.kind==='hq'||u.kind==='repair')&&seq.burns&&(!held||old.key!==pick.key)){
+  result=cachedSlot(seq,i,zoom,color,pick.key,true);
+ }
+ if(!result&&held)result=cachedSlot(manifest[old.key],old.i,zoom,color,old.key);
  if(!result)result=cachedSlot(seq,0,zoom,color,pick.key);
  if(!result&&!/build/i.test(pick.key)){const seedKey=u.kind+'-idle',seed=manifest[seedKey];if(seed)result=cachedSlot(seed,0,zoom,color,seedKey);}
  if(result){spriteStats.held++;return result;}

@@ -90,14 +90,37 @@
     return node;
   }
 
+  // Leave headroom for impacts and structural events in a dense firefight.
+  const priority = new Set(['tank','ifv','turret','shellHit','missileHit','place','lock','deploy','sale','vehicleSale']);
+  const capacity = key => key === 'structure' || key === 'collapse' ? 24 : priority.has(key) ? 21 : 18;
   function play(key) {
     const ui = key === 'click' || key === 'confirm' || key === 'cancel';
     if (!context || (paused && !ui) || ended || !levels.effects) return;
     if (!buffers.effects) { if (ui) pendingClick = key; return; }
     const cue = effects[key];
-    if (!cue || (!ui && active.size >= 18) || context.currentTime < allowedAt.get(key)) return;
+    if (!cue || (!ui && active.size >= capacity(key)) || context.currentTime < allowedAt.get(key)) return;
     allowedAt.set(key, context.currentTime + cue[2]);
     return source('effects', cue, cue[3]);
+  }
+
+  // A single recording includes the motor and the final latch. If the
+  // structure is sold or destroyed midway, stop only its own recording.
+  const assembly = new WeakMap();
+  function assemble(b) {
+    if (!b || assembly.has(b)) return;
+    const node = play('place');
+    if (!node) return;
+    assembly.set(b, node);
+    const release = node.onended;
+    node.onended = () => {
+      if (assembly.get(b) === node) assembly.delete(b);
+      release();
+    };
+  }
+
+  function stopAssembly(b) {
+    assembly.get(b)?.fadeOut();
+    assembly.delete(b);
   }
 
   // One radio channel. Let an acknowledgement finish, then leave a breath.
@@ -186,9 +209,13 @@
     low = deficit;
   }
 
-  function at(key, obj) {
-    if (!context || ended || paused || spatial.length >= 48 || obj.inTransport || obj.hidden) return;
-    spatial.push({key, x:obj.x, y:obj.y, kind:obj.kind});
+  function at(key, obj, tile) {
+    if (!context || ended || paused || obj.inTransport || obj.hidden) return false;
+    // Snapshot positions before the source is removed. Avoid retaining game entities.
+    if (spatial.length >= (tile ? 96 : 64)) return false;
+    spatial.push({key, x:obj.x, y:obj.y, kind:obj.kind, structure:!!tile,
+      tile, tw:obj.tw, th:obj.th});
+    return true;
   }
 
   // The same pose persists across many ticks. Consume its mechanical cue once.
@@ -213,11 +240,12 @@
     speakNext();
     const now = context.currentTime;
     function onScreen(e) {
-      const exposed = e.structure && e.tile
-        ? g.OUStructureFX.visibleAt(e, visible) : visible(e.x, e.y);
-      if (!exposed) return false;
-      const p = project(e.x, e.y);
-      return inView(p.x, p.y, 0);
+      function audible(x,y) {
+        if (!visible(x,y)) return false;
+        const p = project(x,y);
+        return inView(p.x,p.y,0);
+      }
+      return e.structure && e.tile ? g.OUStructureFX.visibleAt(e, audible) : audible(e.x,e.y);
     }
     function emit(e, key) {
       if (e.delay > 0 || seen.has(e)) return;
@@ -288,5 +316,5 @@
     start();
     play('click');
   });
-  g.OUFieldAudio = {start, pause, say, play, power, observe, radio, at, weld, cycle};
+  g.OUFieldAudio = {start, pause, say, play, power, observe, radio, at, weld, cycle, assemble, stopAssembly};
 })(window);
