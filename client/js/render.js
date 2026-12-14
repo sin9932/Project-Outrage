@@ -3098,7 +3098,7 @@
         const atlasInfantry=ent.kind==="infantry" && window.OUTank3D?.infantryReady;
         const isInfantry=atlasInfantry || (ent.kind==="infantry" && INF_IMG?.complete && INF_IMG.naturalWidth>0);
         const isSnip = (ent.kind==="sniper" && typeof SNIP_IMG!=="undefined" && SNIP_IMG && SNIP_IMG.complete && SNIP_IMG.naturalWidth>0);
-        const isInf = isInfantry || isSnip;
+        const isInf = isInfantry || isSnip || window.OUTank3D?.hasSpecialist?.(ent.kind);
         const infDir = isInf ? (
           (ent.fireHoldT>0 && ent.fireDir!=null) ? ent.fireDir :
           (ent.faceDir!=null) ? ent.faceDir :

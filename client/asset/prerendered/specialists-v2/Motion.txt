@@ -1,0 +1,31 @@
+Project Outrage    /    Field specialists   •   02
+
+Design and motion adaptation for Project Outrage. V4 human rig and game key timings reused.
+Motion input from NVIDIA Kimodo / SOMA-RP published demos. Copyright NVIDIA Corporation and affiliates.
+The Apache License 2.0 from the pinned repository is supplied as Apache-2.0.txt.
+https://github.com/nv-tlabs/kimodo/tree/e1c219c99b4b94ba48be1fb6a1cbc64ecee4c954/kimodo/assets/demo/examples/kimodo-soma-rp
+https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/
+
+01_single_text_prompt/motion.npz
+Git blob a235886651c3013d551781c66593efcb83b65789
+Engineer / Run. Adapted cycle of pelvis, legs and back from 46–57. Shoulder-relative elbow and
+wrist tracks from 34–55. Separate right-hand carry constraint, added vertical drive and planted boot correction.
+Scout / Stalk. Resampled decelerating walk after the landing (106–121), mirrored and shortened,
+with an authored low torso, planted support foot, slowed cadence and hood motion.
+
+03_full_body_keyframes/motion.npz
+Git blob b345889deae59823adaa0c69938a2fc4096e62ba
+Rest and shifts from 0–26, torso and recovery from 62–101. Rebuilt hand targets, kneeling poses, case
+contact and head turns for Work, Scout and Flinch. Timings in capture.py and specialist.py are zero-based.
+
+All motions are offline. The two source examples are general human sequences. No new model inference.
+Author-created hands, cape deformation, single-shot poses, prone movement, prop flight and fall.
+No model weights or original motion files are redistributed. All visuals and animations are silent.
+Three.js (release 180) for the offline preview only. See Three-MIT.txt.
+
+Revision 02 — original work overalls, footwear, head, gloves and enamel case.
+Woodland texture created for this project with OpenAI image generation. UV layouts, woven surface
+shading, character performance, hand gesture, brass arc and move-queue preview by Project Outrage.
+No game files from other projects are included. No model training or extra motion inference.
+Independent falls for this edition. Engineer / lateral collapse, trailing glove and sliding box.
+Scout / knee drop, forward spill and delayed cape. Single southeast camera for both.

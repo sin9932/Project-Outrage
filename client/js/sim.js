@@ -991,7 +991,7 @@
         // Apply accumulated separation with damping + steering blend (떨림·벽 뚫림 방지)
         // 보병은 bothInf 스킵으로 다른 보병에게서는 _sepAx 없음. 차량에 밀릴 때만 적용.
         for (const uu of alive){
-          if (clsOf(uu)==="veh") { uu._sepAx=0; uu._sepAy=0; continue; }
+          if (clsOf(uu)==="veh"||globalThis.OUInfantryMotion.cycling(uu,state.t)) { uu._sepAx=0; uu._sepAy=0; continue; }
           let ax = uu._sepAx || 0;
           let ay = uu._sepAy || 0;
           if (ax===0 && ay===0){ uu._sepAx = 0; uu._sepAy = 0; continue; }
@@ -1025,7 +1025,7 @@
       }
       // Attack-hold anchor
       for (const uu of alive){
-        const holdAtk = isImmovableInCombat(uu);
+        const holdAtk = isImmovableInCombat(uu)&&!globalThis.OUInfantryMotion.cycling(uu,state.t);
         if (!holdAtk){
           uu.atkX = null; uu.atkY = null;
           continue;
@@ -2469,7 +2469,9 @@
     }
 
     function spawnSniperTracer(shooter, target){
-      const vehicleMuzzle=shooter.kind==='ifv'?globalThis.OUIFV.muzzle(shooter,state.t):null;
+      const vehicleMuzzle=shooter.kind==='ifv'?globalThis.OUIFV.muzzle(shooter,state.t):
+        globalThis.OUTank3D?.infantryMuzzleWorld?.(shooter,state.t);
+      const delay=shooter.kind==='sniper'?Math.max(0,shooter.firePose.effectAt-state.t):0;
       const dx = target.x - shooter.x;
       const dy = target.y - shooter.y;
       const d = Math.hypot(dx, dy) || 1;
@@ -2486,10 +2488,10 @@
       const my = shooter.y + ny*12;
       const m0 = vehicleMuzzle || lift(mx, my);
 
-      spawnTrace(m0.x, m0.y, target.x, target.y, shooter.team, { kind:"snip", life: 0.80, maxLife: 0.80, delay: 0, z0:vehicleMuzzle?.z||0 });
+      spawnTrace(m0.x, m0.y, target.x, target.y, shooter.team, { kind:"snip", life: 0.80, maxLife: 0.80, delay, z0:vehicleMuzzle?.z||0 });
 
       const f0 = vehicleMuzzle || lift(shooter.x + nx*14, shooter.y + ny*14);
-      flashes.push({ x: f0.x, y: f0.y, z:vehicleMuzzle?.z||0, r: 18 + Math.random()*6, life: 0.045, delay: 0 });
+      flashes.push({ x: f0.x, y: f0.y, z:vehicleMuzzle?.z||0, r: 18 + Math.random()*6, life: 0.045, delay });
     }
 
     function isHitscanUnit(u){
@@ -2507,7 +2509,7 @@
       shooter.dir = fd;
       shooter.fireDir = fd;
       shooter.fireHoldT = Math.max(shooter.fireHoldT||0, 0.40);
-      if(shooter.kind==='infantry')globalThis.OUInfantryMotion.shot(shooter,state.t);
+      globalThis.OUInfantryMotion.shot(shooter,state.t);
     }
 
     function hitscanShot(shooter,target){
@@ -2685,6 +2687,12 @@
     
     
           if (u.aggroCd>0) u.aggroCd -= dt;
+          // Keep the command system's latest order and route. Stop, changes of
+          // destination and boarding replace that order normally during the hold.
+          if (globalThis.OUInfantryMotion.cycling(u,state.t)){
+            u.vx=u.vy=0;
+            continue;
+          }
           // Safety: clear stale targets so idle units don't get treated as "active" and pushed around.
           if (u.target!=null && (u.order==null || u.order.type==="idle" || u.order.type==="guard")){
             const tt=getEntityById(u.target);
@@ -3841,7 +3849,7 @@
           if (!u.alive || u.inTransport) continue;
           if((!u.path||u.pathI>=u.path.length)&&!u.flowGoal)clearReservation(u);
     
-          if(u.kind==='infantry')globalThis.OUInfantryMotion.travel(u,state.t);
+          if(globalThis.OUInfantryMotion.supports(u))globalThis.OUInfantryMotion.travel(u,state.t);
           // Dust trail for vehicles (tank/ifv/etc) while moving
           const _uDef = (typeof UNIT!=="undefined" && UNIT) ? UNIT[u.kind] : null;
           const _isVeh = (u.cls==="veh") || (_uDef && _uDef.cls==="veh");

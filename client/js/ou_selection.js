@@ -179,7 +179,7 @@
         let p;
         const utx=tileOfX ? tileOfX(u.x) : 0, uty=tileOfY ? tileOfY(u.y) : 0;
         const cls = (UNIT && UNIT[u.kind] && UNIT[u.kind].cls) ? UNIT[u.kind].cls : "";
-        if (cls==="inf" && u.kind!=="engineer" && u.kind!=="infantry" && tileToWorldSubslot){
+        if (cls==="inf" && u.kind!=="engineer" && u.kind!=="infantry" && !global.OUTank3D?.hasSpecialist?.(u.kind) && tileToWorldSubslot){
           const sp = tileToWorldSubslot(utx,uty,(u.subSlot|0));
           p=worldToScreen(sp.x, sp.y);
         } else {
@@ -187,7 +187,7 @@
         }
         if (u.hidden || u.selectable===false) continue;
         const art=global.OUTank3D;
-        const useModel=u.kind==="infantry" ? art?.infantryReady : art?.status==="ready" &&
+        const useModel=u.kind==="infantry" ? art?.infantryReady : art?.hasSpecialist?.(u.kind) || art?.status==="ready" &&
           (u.kind==="tank" || u.kind==="engineer" || (u.kind==="mcv" && art.mcvReady) || (u.kind==="harvester" && art.harvesterReady));
         if (useModel) {
           if (art.hitTest(u,m,p,cam.zoom||1,state.t)) return u;

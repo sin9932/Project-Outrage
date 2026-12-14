@@ -1030,7 +1030,8 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
     // Prefer the shared sprite pass for infantry corpses when available.
     try{
       const cls = UNIT[ent.kind]?.cls;
-      if ((ent.kind==="engineer" && window.OUTank3D?.status==="ready") ||
+      if (window.OUTank3D?.hasSpecialist?.(ent.kind) ||
+          (ent.kind==="engineer" && window.OUTank3D?.status==="ready") ||
           (ent.kind==="infantry" && window.OUTank3D?.infantryReady)){
         window.OUTank3D.onInfantryDeath(ent,state.t);
       } else if (ent.kind === "sniper"){

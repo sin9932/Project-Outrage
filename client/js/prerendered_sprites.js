@@ -1,4 +1,4 @@
-import {infantrySequences,infantryPick} from './infantry_atlas.js?v=4';
+import {infantrySequences,specialistSequences,infantryPick} from './infantry_atlas.js?v=sp2';
 import {drawFilteredSprite} from './sprite_resample_cache.js?v=ff1';
 import {drawSparseSprite,sparseBounds,sparseArt} from './sparse_sprite.js?v=ff1';
 import {infantryClip,infantryFacing,INFANTRY_GAIT} from './rifleman_motion.js?v=22';
@@ -17,9 +17,13 @@ const loadManifest=url=>fetch(url).then(r=>{if(!r.ok)throw Error('Sprite manifes
 function spriteURL(path){
  const url=new URL(path,root);
  if(path.startsWith('../infantry-v4/'))url.search='?v=run1';
+ if(path.startsWith('../specialists-v2/'))url.search='?v=2';
  return url;
 }
-let infantry=null;
+let infantry=null,specialists=null;
+export function hasSpecialist(kind){
+ return (kind==='engineer'||kind==='sniper')&&!!specialists&&!!globalThis.OUInfantryMotion?.spriteAt;
+}
 // Sheets listed here store faction paint as a share of each pixel, so fire and
 // glow in front of the paint keep their own colour. See tests/buildings-v28.
 const sharedPaint=new Set();
@@ -33,12 +37,15 @@ export const spriteReady=Promise.all([loadManifest(new URL('manifest.json',root)
  // Without the V4 sheets, infantry keeps its previous artwork.
  loadManifest(spriteURL('../infantry-v4/manifest.json')).then(infantrySequences).catch(error=>{spriteStats.infantryError=String(error);return null;}),
  // Likewise the base buildings: the set is replaced as a whole or not at all.
- loadBuildings().catch(error=>{spriteStats.buildingError=String(error);return null;})
-]).then(([m,e,upgrade,buildings])=>{infantry=upgrade;spriteStats.infantryVersion=infantry?4:null;spriteStats.buildingVersion=buildings?28:null;
+ loadBuildings().catch(error=>{spriteStats.buildingError=String(error);return null;}),
+ loadManifest(spriteURL('../specialists-v2/manifest.json')).then(specialistSequences).catch(error=>{spriteStats.specialistError=String(error);return null;})
+]).then(([m,e,upgrade,buildings,crew])=>{
+ specialists=crew;spriteStats.specialistVersion=crew?2:null;
+ infantry=upgrade;spriteStats.infantryVersion=infantry?4:null;spriteStats.buildingVersion=buildings?28:null;
  // firstIdle: the idle frame that continues the last assembly frame.
  const radar=buildings?{...buildings['radar-idle'],firstIdle:0}:{...m.sequences['radar-idle'],duration:3.84,firstIdle:5};
- manifest={...m.sequences,...buildings,...e.sequences,...infantry,'radar-idle':radar};
- spriteStats.radar={cycleSeconds:radar.duration,frames:radar.count,rotation:'full circle'};spriteStats.engineer={...e.contract,run_seconds:.24,crawl_seconds:.24};spriteStats.ready=true;}).catch(e=>{spriteStats.error=String(e);});
+ manifest={...m.sequences,...buildings,...e.sequences,...infantry,...specialists,'radar-idle':radar};
+ spriteStats.radar={cycleSeconds:radar.duration,frames:radar.count,rotation:'full circle'};spriteStats.engineer=crew?{version:2,run_seconds:.6,crawl_seconds:.6}:{...e.contract,run_seconds:.24,crawl_seconds:.24};spriteStats.ready=true;}).catch(e=>{spriteStats.error=String(e);});
 function pump(){
  if(!worker){worker=new Worker(new URL('./prerender_palette_worker.js?v=28',import.meta.url));worker.onmessage=({data})=>{
   const job=[...pending.values()].find(j=>j.id===data.id);if(!job)return;active--;pending.delete(job.key);
@@ -47,6 +54,10 @@ function pump(){
     spriteStats.infantryError=data.error;
     infantry=null;spriteStats.infantryVersion=null;
     for(const key of pins)if(key.startsWith('../infantry-v4/'))pins.delete(key);
+   }else if(job.page.startsWith('../specialists-v2/')){
+    spriteStats.specialistError=data.error;
+    specialists=null;spriteStats.specialistVersion=null;
+    for(const key of pins)if(key.startsWith('../specialists-v2/'))pins.delete(key);
    }else spriteStats.error=data.error;
    job.resolve(false);
   }
@@ -90,8 +101,9 @@ export async function prepareSprites(colors){
   }
  }
  for(const color of new Set(colors)){
-  // Keep the compact engineer pages resident: turns and deaths must not show old poses.
-  for(const [key,seq]of Object.entries(manifest))if(key.startsWith('engineer-v10-'))for(const f of seq.frames)warm(f,color,0);
+  // Keep the active soldier pages resident: turns and deaths must not show old poses.
+  if(specialists){for(const seq of Object.values(specialists))for(const f of seq.frames)warm(f,color,0);}
+  else for(const [key,seq]of Object.entries(manifest))if(key.startsWith('engineer-v10-'))for(const f of seq.frames)warm(f,color,0);
   for(const kind of ['hq','factory','power','barracks','refinery','repair','radar','turret']){
    for(const name of ['idle','build','sellTail','damaged-sellTail']){
     const seq=manifest[kind+'-'+name];if(!seq)continue;
@@ -162,9 +174,11 @@ function building(u,time,power,progress){
 const spriteSize=seq=>seq.span*20/Math.SQRT2;
 export const burningArt=kind=>!!manifest?.[kind+'-damaged']?.burns;
 export function infantryEffect(u,time){
- if(!infantry||!globalThis.OUInfantryMotion?.spriteAt)return null;
- const name=globalThis.OUInfantryMotion.poseAt(u,time).blend>.5?'ProneAttack':'Attack';
- const seq=infantry['infantry-v4-'+name+'-'+(u.fireDir??u.faceDir??u.dir??6)];
+ const scout=u.kind==='sniper',atlas=scout?specialists:infantry;
+ if(!atlas||!globalThis.OUInfantryMotion?.spriteAt)return null;
+ const low=scout?u.firePose?.low:globalThis.OUInfantryMotion.poseAt(u,time).blend>.5;
+ const name=low?'ProneAttack':'Attack';
+ const seq=atlas[(scout?'sniper-v2-':'infantry-v4-')+name+'-'+(u.fireDir??u.faceDir??u.dir??6)];
  if(!seq)return null;
  const [x,y,h]=seq.effect,k=spriteSize(seq)/seq.res;
  return {x:x*k,y:y*k,lift:h*k};
@@ -178,7 +192,8 @@ function cachedSlot(seq,i,zoom,color,key){
 }
 export function chooseSprite(u,time,zoom,color,power,progress){
  if(!manifest)return null;
- const pick=u.kind==='infantry'&&infantry&&globalThis.OUInfantryMotion?.spriteAt?infantryPick(u,time,infantry):
+ const pick=hasSpecialist(u.kind)?infantryPick(u,time,specialists):
+  u.kind==='infantry'&&infantry&&globalThis.OUInfantryMotion?.spriteAt?infantryPick(u,time,infantry):
   (u.kind==='engineer'||u.kind==='infantry')?motion(u,time):building(u,time,power,progress);
  if(!pick)return null;const seq=manifest[pick.key];if(!seq)return null;
  let i=pick.index;

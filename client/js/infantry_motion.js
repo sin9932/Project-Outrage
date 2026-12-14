@@ -3,7 +3,9 @@
 (function(g){
  const C=Object.freeze({down:.24,hold:3.5,up:.42,runRate:1.10,crawlSpeed:.38,proneDamage:.70,corpseLife:4.5});
  const hz=30, attackLead=3/hz, ticks=seconds=>Math.max(0,Math.floor(seconds*hz+1e-6));
- const supports=u=>(u?.kind==='engineer'||u?.kind==='infantry')&&!u.inTransport;
+ // Separate the two held poses from the one-shot follow-through.
+ const sniper=Object.freeze({flash:7,cycle:15,end:39});
+ const supports=u=>(u?.kind==='engineer'||u?.kind==='infantry'||u?.kind==='sniper')&&!u.inTransport;
  const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
  function poseAt(u,t){
   if(!supports(u)||u.proneUntil==null)return {state:'ready',blend:0};
@@ -18,16 +20,27 @@
   u.proneAt=p.blend>.98?t-C.down:t-p.blend*C.down;u.proneUntil=t+C.hold;
  }
  function speed(u,t){
+  if(cycling(u,t))return 0;
   const p=poseAt(u,t);
   if(p.state==='down'||p.state==='up')return .12;
   if(p.blend>0)return C.crawlSpeed;
   return u?.kind==='infantry'&&supports(u)?C.runRate:1;
  }
- function damage(u,t){return poseAt(u,t).blend>.8?C.proneDamage:1;}
+ function damage(u,t){return u?.kind!=='sniper'&&poseAt(u,t).blend>.8?C.proneDamage:1;}
+ function cycling(u,t){
+  if(u?.kind!=='sniper'||u.inTransport||!u.firePose)return false;
+  const f=ticks(t-u.firePose.at);
+  return f>=sniper.cycle&&f<sniper.end;
+ }
 
  // A repeated attack order is a new action. Repeated shots on the same order
  // hold pose two through the cooldown.
  function shot(u,t){
+  if(u.kind==='sniper'){
+   u.firePose={at:t,dir:u.fireDir,low:poseAt(u,t).blend>.5,effectAt:t+sniper.flash/hz,until:t+sniper.end/hz};
+   u.stride=null;
+   return;
+  }
   const old=u.firePose;
   const continuing=old&&old.order===u.order&&old.target===u.target&&t<=old.until;
   const at=continuing?old.at:t;
@@ -39,14 +52,27 @@
   // The idle subslot correction after a kill is not a new movement order.
   if(!moving||u.order?.type==='idle'){u.stride=null;return;}
   if(!u.stride||u.stride.order!==u.order)u.stride={order:u.order,at:t};
-  if(!u._justShot)u.firePose=null;
+  if(u.kind==='infantry'&&!u._justShot)u.firePose=null;
  }
  function spriteAt(u,t){
   const dir=u.faceDir??u.dir??6;
   const at=(name,start,direction=dir)=>({name,dir:direction,
-   tick:ticks((t-start)*(name==='Run'?C.runRate:1))});
+   tick:ticks((t-start)*(name==='Run'&&u.kind==='infantry'?C.runRate:1))});
   if(u._engineerDeath!=null)return at('Fall',u._engineerDeath,7);
   const pose=poseAt(u,t);
+  if(u.kind==='sniper'||u.kind==='engineer'){
+   const shot=u.kind==='sniper'&&u.firePose;
+   if(shot&&ticks(t-shot.at)<sniper.end){
+    if(cycling(u,t))return at(shot.low?'ProneCycle':'Cycle',shot.at+sniper.cycle/hz,shot.dir);
+    if(!u.stride)return at(shot.low?'ProneAttack':'Attack',shot.at,shot.dir);
+   }
+   if(pose.state==='down'||pose.state==='up')
+    return {name:'Lower',dir,tick:Math.min(2,Math.floor(pose.blend*3))};
+   const low=pose.state==='prone';
+   if(u.stride&&u.stride.order===u.order)
+    return at(low?'Crawl':u.kind==='engineer'?'Run':'Stalk',u.stride.at);
+   return at(low?'Prone':'Idle',0);
+  }
   // Fit the short flinch and descent inside the existing suppression window.
   if(pose.state==='down'){
    const age=ticks(t-(u.duckAt??u.proneAt));
@@ -69,5 +95,5 @@
   }
   return at(low?'Prone':'Idle',0);
  }
- g.OUInfantryMotion={C,supports,poseAt,hit,speed,damage,shot,travel,spriteAt,hz};
+ g.OUInfantryMotion={C,supports,poseAt,hit,speed,damage,cycling,shot,travel,spriteAt,hz};
 })(globalThis);

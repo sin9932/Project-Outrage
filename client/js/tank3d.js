@@ -1,4 +1,4 @@
-import {infantryHit} from './infantry_atlas.js?v=4';
+import {infantryHit} from './infantry_atlas.js?v=sp2';
 import {growInstanceCapacity} from './instanced_capacity.js?v=construction1';
 import {uploadInstances} from './instance_upload.js?v=1';
 import {drawFilteredSprite} from './sprite_resample_cache.js?v=ff1';
@@ -9,7 +9,7 @@ import {shareWheelMeshes,shadowParts,partVisible} from './vehicle_batches.js?v=1
 import {updateSkinnedGeometry} from './skinned_geometry.js?v=27';
 import {RIFLE_GRIPS} from './rifleman_motion.js?v=22';
 import {poseInfantry,INFANTRY_ART} from './infantry_art.js?v=22';
-import {chooseSprite,infantryEffect,pruneSpritePoses,drawSpriteSlot,spriteStats,spriteReady,prepareSprites,burningArt,expectConstruction} from './prerendered_sprites.js?v=run1-ff1';
+import {hasSpecialist,chooseSprite,infantryEffect,pruneSpritePoses,drawSpriteSlot,spriteStats,spriteReady,prepareSprites,burningArt,expectConstruction} from './prerendered_sprites.js?v=run1-ff1-sp2';
 import {installBattleWear} from './battle_wear.js?v=13';
 import {prepareBuildingMechanics,poseBuildingMechanics,hasMovingMechanics,mechanicsDiagnostics,generationLightPower} from './building_mechanics.js?v=13';
 import {prepareBuildingDamage,resetBuildingDamage,applyBuildingDamage,isRedDamage,damagedLightPower,damageDiagnostics} from './building_damage.js?v=13';
@@ -21,7 +21,7 @@ import {createArchitectureShadowLight,prepareArchitectureShadows,configureArchit
 import {initializeArchitecturalOcclusion,applyArchitecturalOcclusion,architecturalOcclusionDiagnostics} from './architectural_occlusion.js?v=11';
 import {BakedDestruction,DESTRUCTION_KINDS,installBakedCollapseShader,collapseFrame,collapseSettled,collapseOpacity} from './baked_destruction.js?v=11';
 import {captureDestructionSource,exportDestructionSource} from './destruction_source.js?v=11';
-import { GroundShadows } from './ground_shadows.js?v=run1-ff1';
+import { GroundShadows } from './ground_shadows.js?v=run1-ff1-sp2';
 import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js?v=22';
 import { createIFV, IFV_ART } from './ifv_art.js?v=10';
 import { applyIndustrialFinish,initializeIndustrialMaterials,restoreIndustrialEnvironment,prepareIndustrialGeometry,industrialMaterialStats,stampIndustrialCoordinates } from './industrial_finish.js?v=13';
@@ -52,7 +52,9 @@ const poseByUnit = new Map();
 const frameSlots = new Map();
 const framePages = [];
 const groundShadows=new GroundShadows();
-const isLegacySoldier=u=>u.kind==='sniper'||(u.kind==='infantry'&&!hasInfantryAtlas());
+api.hasSpecialist=hasSpecialist;
+const atlasSoldier=u=>u.kind==='infantry'?hasInfantryAtlas():hasSpecialist(u.kind);
+const isLegacySoldier=u=>(u.kind==='sniper'||u.kind==='infantry')&&!atlasSoldier(u);
 const depots=new DepotLayers();
 const destruction=new BakedDestruction(()=>renderer?.info.memory);
 let detailMeshes=[], crowdMeshes=[];
@@ -607,8 +609,8 @@ api.beginFrame = function(units,time,view) {
   if(api.baking&&!api.exporting||api.warming&&!api.warmFrame)return;
   api.spriteEntities=0;api.sprites=spriteStats;
   api.draws=0; api.gpuDrawCalls=0; frameSlots.clear();vehicleSprites.beginFrame();groundShadows.beginFrame();destruction.beginFrame(time);
-  const gpu=api.status==='ready',infantry=hasInfantryAtlas();
-  const available=u=>u.alive&&((u.kind==='infantry'&&infantry)||(gpu&&(assets.has(u.kind)||isLegacySoldier(u))));
+  const gpu=api.status==='ready',infantry=hasInfantryAtlas()||hasSpecialist('sniper');
+  const available=u=>u.alive&&(atlasSoldier(u)||(gpu&&(assets.has(u.kind)||isLegacySoldier(u))));
   const live=new Set(units.filter(available).map(u=>u.id));
   for(const [id,p] of poseByUnit) if(!live.has(id)||time<p.seen) poseByUnit.delete(id);
   for(const id of animatedSnapshots.keys())if(!live.has(id))animatedSnapshots.delete(id);
@@ -619,7 +621,7 @@ api.beginFrame = function(units,time,view) {
   let visible=units.filter(u=>{
     if(!available(u)||u.hidden||u.inTransport)return false;
     if(isLegacySoldier(u)){const p=project(u.x,u.y),margin=90*zoom;return p.x+margin>=0&&p.y+margin>=0&&p.x-margin<=viewWidth&&p.y-margin<=ctx.canvas.height;}
-    const cfg=u.kind==='infantry'?INFANTRY_ART:assets.get(u.kind).config;
+    const cfg=atlasSoldier(u)?INFANTRY_ART:assets.get(u.kind).config;
     const size=cfg.renderSpan*cfg.scale/Math.sqrt(2)*zoom,p=project(u.x,u.y);
     return p.x+size/2>=0&&p.y+size/2>=0&&p.x-size/2<=viewWidth&&p.y-size/2<=ctx.canvas.height;
   });
@@ -638,7 +640,7 @@ api.beginFrame = function(units,time,view) {
     if(isLegacySoldier(u)&&!api.baking){const slot=view.sprite2D?.(u,time,zoom);if(slot){frameSlots.set(u.id,slot);groundShadows.slots.set(u.id,groundShadows.fromSprite(slot,false));api.spriteEntities++;}continue;}
     const baked=!api.baking&&u.kind!==TOOLS&&chooseSprite(u,time,zoom,color(u),lightPower(u),constructionProgress);
     if(baked?.pending)continue;
-    if(baked){frameSlots.set(u.id,baked.color);groundShadows.slots.set(u.id,u.kind==='engineer'?groundShadows.fromSprite(baked.color,/-(prone|crawl|death)-/.test(baked.color.sequence)):baked.shadow);api.spriteEntities++;continue;}
+    if(baked){frameSlots.set(u.id,baked.color);groundShadows.slots.set(u.id,baked.color.sequence.startsWith('engineer-v10-')?groundShadows.fromSprite(baked.color,/-(prone|crawl|death)-/.test(baked.color.sequence)):baked.shadow);api.spriteEntities++;continue;}
     if(!gpu||!assets.has(u.kind))continue;
     const vehicleKey=vehicleVisualKey(u,time,zoom,color(u),lightPower(u),visible.length>=48);
     if(vehicleKey){
@@ -784,7 +786,7 @@ api.shadowFrame=id=>{const s=groundShadows.slots.get(id);return s?{silhouette:!!
 api.drawGroundShadows=(ctx,entities,project,time)=>{api.shadowEntities=groundShadows.draw(ctx,depots.shadows(entities),project,time);};
 
 api.draw = function(ctx,u,p,zoom,color,time) {
-  if(u.kind==='infantry'&&hasInfantryAtlas() ? false : (api.status!=='ready'||(!assets.has(u.kind)&&!isLegacySoldier(u))))return false;
+  if(!atlasSoldier(u)&&(api.status!=='ready'||(!assets.has(u.kind)&&!isLegacySoldier(u))))return false;
   if(depots.draw(ctx,u,zoom,frameSlots,drawSpriteSlot)){api.draws++;return true;}
   const slot=frameSlots.get(u.id);
   if(slot){
@@ -799,9 +801,9 @@ api.draw = function(ctx,u,p,zoom,color,time) {
 };
 
 api.hitTest = function(u,screen,origin,zoom,time) {
-  if(u.kind==='infantry'&&hasInfantryAtlas()){
+  if(atlasSoldier(u)){
     const slot=frameSlots.get(u.id);
-    if(slot?.bands)return infantryHit(slot,screen,origin);
+    return !!slot?.bands&&infantryHit(slot,screen,origin);
   }
   if(api.status!=='ready'||(!assets.has(u.kind)&&!isLegacySoldier(u))) return false;
   if(isLegacySoldier(u)){const s=frameSlots.get(u.id);if(!s)return false;const k=s.size/s.res,px=(screen.x-origin.x)/k+s.res/2-s.ox,py=(screen.y-origin.y)/k+s.res/2-s.oy;return px>=0&&py>=0&&px<s.w&&py<s.h&&s.canvas.getContext('2d').getImageData(Math.floor(s.x+px),Math.floor(s.y+py),1,1).data[3]>12;}
@@ -822,7 +824,7 @@ api.infantryMuzzleWorld=(u,time)=>{
     const {x,y,lift}=offset;
     return {x:u.x+x+2*y,y:u.y-x+2*y,z:lift/window.OUTankConfig.heightToScreen};
   }
-  if(!selectAsset('infantry'))return null;
+  if(u.kind!=='infantry'||!selectAsset('infantry'))return null;
   pose(u,time);assets.get('infantry').rig.muzzle.getWorldPosition(v);
   return {x:u.x+v.x*20,y:u.y+v.z*20,z:v.y*20};
 };
