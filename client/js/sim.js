@@ -127,7 +127,7 @@
         state.stats.kills[team] = (state.stats.kills[team] || 0) + 1;
         const m = state.stats.mvp;
         if (m && opts) {
-          const isVeh = opts.targetKind && ["tank", "ifv", "harvester", "mcv"].includes(opts.targetKind);
+          const isVeh = opts.targetKind && ["tank", "ifv", "launcher", "harvester", "mcv"].includes(opts.targetKind);
           const isInf = opts.targetCls === "inf" || (opts.targetKind && ["infantry", "engineer", "sniper"].includes(opts.targetKind));
           if (isVeh) m.vehicleKills[team] = (m.vehicleKills[team] || 0) + 1;
           if (isInf && opts.sniperKill) m.sniperInfantryKills[team] = (m.sniperInfantryKills[team] || 0) + 1;
@@ -150,7 +150,7 @@
       if (team != null && state.stats && state.stats.mvp) {
         const m = state.stats.mvp;
         if (["infantry", "engineer", "sniper"].includes(kind)) m.infantryProduced[team] = (m.infantryProduced[team] || 0) + 1;
-        if (["tank", "ifv"].includes(kind)) m.armorProduced[team] = (m.armorProduced[team] || 0) + 1;
+        if (["tank", "ifv", "launcher"].includes(kind)) m.armorProduced[team] = (m.armorProduced[team] || 0) + 1;
       }
     }
 
@@ -212,7 +212,7 @@
       }
     }
 
-    function applyAreaDamageAt(x,y, radius, dmg, srcId=null, srcTeam=null, isExplosive=false, quietHit=false){
+    function applyAreaDamageAt(x,y, radius, dmg, srcId=null, srcTeam=null, isExplosive=false, quietHit=false, direct=null){
       const r2 = radius*radius;
       const iterUnitsInRadius = (list)=>{
         for (const u of list){
@@ -238,7 +238,9 @@
       }
       for (const b of buildings){
         if (!b.alive || b.civ) continue;
-        if (dist2(x,y,b.x,b.y) <= r2){ applyDamage(b, dmg, srcId, srcTeam); }
+        if (dist2(x,y,b.x,b.y) <= r2 && !(b.kind==='wall' && direct===b)){
+          applyDamage(b,dmg,srcId,srcTeam,quietHit,isExplosive);
+        }
       }
       if (isExplosive) applyTreeDamageInRadius(x, y, radius);
     }
@@ -489,7 +491,9 @@
         if(!C.aim(b,target.x,target.y,dt)||b.shootCd>0)continue;
         b.shootCd=spec.rofBase;
         b.lastShotAt=state.t;b.shotSerial=(b.shotSerial||0)+1;
-        spawnTurretMGTracers(b,target);
+        const cover=global.OUWall.intercept(buildings,b,target,TILE);
+        spawnTurretMGTracers(b,cover||target);
+        if(cover)continue;
         if(ground)applyAreaDamageAt?.(target.x,target.y,18,Math.max(1,spec.dmg*.35),b.id,b.team);
         else applyDamage?.(target,UNIT[target.kind]?.cls==='inf'?(spec.dmgInf??spec.dmg):spec.dmg,b.id,b.team);
       }
@@ -527,6 +531,31 @@
       return null;
     }
 
+    const rocket=global.OURocket;
+    function launch(u,x,y,targetId,dt){
+      u.path=null;u.pathI=0;u.flowGoal=null;u.vx=u.vy=0;
+      u.holdAttack=true;u.stuckTime=0;
+      const b=rocket.prepare(u,x,y,targetId,dt,worldVecToDir8);
+      if(!b)return;
+      u.shootCd=u.rof*getVeteranROF(u);
+      bullets.push(b);
+      const tail=rocket.tail(b);
+      const silent=!!global.OUFieldAudio?.at('ifv',tail);
+      flashes.push({...tail,fx:'ifv',team:u.team,silent,r:41,life:.19,maxLife:.19,delay:0});
+    }
+    function land(b){
+      const {x,y,dmg,ownerId,team}=b;
+      missileTrailFades.push({rocket:true,trail:b.trail,ownerId,age:b.age,life:rocket.smokeLife});
+      const silent=!!global.OUFieldAudio?.at('missileHit',b);
+      flashes.push({fx:'impact',sound:'missileHit',silent,team,x,y,r:108,life:.24,maxLife:.24,delay:0});
+      if(global.FX?.explosions){
+        const blast=global.OUStructureFX.createVehicle({x,y,id:ownerId,r:66});
+        blast.silent=true;global.FX.explosions.push(blast);
+      }
+      applyAreaDamageAt(x,y,rocket.splash,dmg,ownerId,team,true,false);
+      applyOreDamageInRadius(x,y,rocket.splash,dmg);
+    }
+
     function tickBullets(dt){
       // Fade out persisted missile trails
       for (let i = missileTrailFades.length - 1; i >= 0; i--){
@@ -551,11 +580,12 @@
           impacts.push({x:ix,y:iy,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,life:0.20,delay:0});
         }
 
+        let direct=null;
         // direct hit + splash
         const t = (bl.tid!=null) ? getEntityById(bl.tid) : null;
         if (t && t.alive && t.attackable!==false && t.team!==bl.team){
           // If we have an explicit hit target, always apply direct damage.
-          if (applyDamage) applyDamage(t, (bl.dmg||0), bl.ownerId, bl.team, false);
+          direct=t;applyDamage?.(t,bl.dmg||0,bl.ownerId,bl.team,false,true);
         } else {
           // Fallback: if no explicit target id, still allow edge/side hits on buildings
           const enemyTeam = bl.team===TEAM.PLAYER ? TEAM.ENEMY : TEAM.PLAYER;
@@ -565,14 +595,14 @@
             const x0=b.x-b.w/2-2, y0=b.y-b.h/2-2;
             const x1=x0+b.w+4, y1=y0+b.h+4;
             if (ix>=x0 && ix<=x1 && iy>=y0 && iy<=y1){
-              if (applyDamage) applyDamage(b, (bl.dmg||0), bl.ownerId, bl.team, false);
+              direct=b;applyDamage?.(b,bl.dmg||0,bl.ownerId,bl.team,false,true);
               break;
             }
           }
         }
 
         // splash (units/buildings); 폭발형이라 나무도 피격
-        if (applyAreaDamageAt) applyAreaDamageAt(ix, iy, 38, (bl.dmg||0)*0.45, bl.ownerId, bl.team, true);
+        if (applyAreaDamageAt) applyAreaDamageAt(ix, iy, 38, (bl.dmg||0)*0.45, bl.ownerId, bl.team, true,false,direct);
         // Missile damages ore/gem in radius, linear falloff.
         applyOreDamageInRadius(ix, iy, 38, bl.dmg||0);
       }
@@ -580,7 +610,10 @@
 
       for (let i=bullets.length-1;i>=0;i--){
         const bl = bullets[i];
-
+        if(bl.kind==='rocketFlight'){
+          if(rocket.advance(bl,dt)){bullets.splice(i,1);land(bl);}
+          continue;
+        }
         if (bl.kind==="shell"){
           // track moving target so shells can actually hit infantry
           if (bl.tid){
@@ -597,7 +630,7 @@
             let hit=null;
 
             // Friendly-fire support (CTRL force-attack testing)
-            if (bl.allowFriendly && bl.tid){
+            if (bl.tid && (bl.allowFriendly||getEntityById(bl.tid)?.kind==='wall')){
               const tEnt = getEntityById(bl.tid);
               if (tEnt && tEnt.alive && !tEnt.inTransport && !tEnt.hidden){
                 hit = tEnt;
@@ -633,7 +666,7 @@
               if (hit && (BUILD[hit.kind] || hit.kind==="tank")) dmg *= 1.15;
             }
 
-            if (hit) applyDamage(hit, dmg, bl.ownerId, bl.team, false);
+            if (hit) applyDamage(hit,dmg,bl.ownerId,bl.team,false,true);
             if (bl.groundSplashDmg) applyAreaDamageAt(bl.x,bl.y,22,bl.groundSplashDmg,bl.ownerId,bl.team,false);
 
             // impact FX (reduced when FX count high)
@@ -784,7 +817,7 @@
       }
       // Use the same damage threshold as the artwork.
       for (const b of buildings){
-        if (b.attackable===false) continue;
+        if (b.attackable===false||b.kind==='wall') continue;
         // The wrecked artwork already burns: no loose embers on top of it.
         if (window.OUBuildingCondition.damaged(b) && !window.OUTank3D?.showsFire?.(b)){
           b._fireAcc = (b._fireAcc||0) + dt;
@@ -1607,7 +1640,7 @@
       }
       let ax=dx/d,ay=dy/d;
       const motion=u.kind==='mcv'?globalThis.OUMCV:u.kind==='harvester'?globalThis.OUHarvester:
-        (u.kind==='tank'||u.kind==='ifv')?globalThis.OUTankMotion:null;
+        (u.kind==='tank'||u.kind==='ifv'||u.kind==='launcher')?globalThis.OUTankMotion:null;
       if(motion&&!motion.drive(u,ax,ay,dt,worldVecToDir8)){
         u.turningToPath=true;u.vx=u.vy=0;
         u.stuckTime=0;u.blockT=0;return true;
@@ -2272,7 +2305,7 @@
       }
     }
 
-    function findNearestEnemyFor(team, wx, wy, radius, infOnly=false, unitOnly=false){
+    function findNearestEnemyFor(team, wx, wy, radius, infOnly=false, unitOnly=false, minRange=0){
       const enemyTeam = (team===TEAM.PLAYER) ? TEAM.ENEMY : TEAM.PLAYER;
       let best=null, bestD=Infinity;
       const r2=radius*radius;
@@ -2286,7 +2319,7 @@
           const tx=tileOfX(u.x), ty=tileOfY(u.y);
           if (enemyTeam===TEAM.ENEMY && inMap(tx,ty) && !visible[TEAM.PLAYER][idx(tx,ty)]) continue;
           const d2=dist2(wx,wy,u.x,u.y);
-          if (d2<bestD && d2<=r2){ bestD=d2; best=u; }
+          if (d2>=minRange*minRange && d2<bestD && d2<=r2){ bestD=d2; best=u; }
         }
       };
       if (_unitGridW>0 && _unitGridH>0 && enemyTeam>=0 && enemyTeam<=1){
@@ -2307,7 +2340,7 @@
       if (infOnly || unitOnly) return best;
       for (const b of buildings){
         if (!b.alive || b.team!==enemyTeam) continue;
-        if (b.attackable===false || b.civ) continue;
+        if (b.attackable===false || b.civ || b.kind==='wall') continue;
         if (enemyTeam===TEAM.ENEMY && inMap(b.tx,b.ty) && !visible[TEAM.PLAYER][idx(b.tx,b.ty)]) continue;
         const d2=dist2(wx,wy,b.x,b.y);
         if (d2<bestD && d2<=r2){ bestD=d2; best=b; }
@@ -2326,6 +2359,7 @@
           if (attackerKind==="sniper" && (u.kind==="tank" || u.kind==="harvester" || u.kind==="mcv")) continue;
           if (enemySniper && (UNIT[u.kind]?.cls!=="inf")) continue;
           const d2=dist2(wx,wy,u.x,u.y);
+          if (attackerKind==='launcher' && d2<rocket.minRange**2)continue;
           if (d2<=r2 && d2<bestD){ best=u; bestD=d2; }
         }
       };
@@ -2346,16 +2380,18 @@
       if (!enemySniper){
         if (attackerKind!=="sniper"){
           for (const b of buildings){
-            if (!b.alive || b.team!==enemyTeam || b.civ) continue;
+            if (!b.alive || b.team!==enemyTeam || b.civ || b.kind==='wall') continue;
             if (b.attackable===false) continue;
             const d2=dist2(wx,wy,b.x,b.y);
+            if (attackerKind==='launcher' && d2<rocket.minRange**2)continue;
             if (d2<=r2 && d2<bestD){ best=b; bestD=d2; }
           }
         } else {
           for (const b of buildings){
-            if (!b.alive || b.team!==enemyTeam || b.civ) continue;
+            if (!b.alive || b.team!==enemyTeam || b.civ || b.kind==='wall') continue;
             if (b.attackable===false || b.kind!=="turret") continue;
             const d2=dist2(wx,wy,b.x,b.y);
+            if (attackerKind==='launcher' && d2<rocket.minRange**2)continue;
             if (d2<=r2 && d2<bestD){ best=b; bestD=d2; }
           }
         }
@@ -2624,6 +2660,8 @@
     }
 
     function hitscanShot(shooter,target){
+      const cover=global.OUWall.intercept(buildings,shooter,target,TILE);
+      if(cover)target=cover;
       setFacingForShot(shooter, target);
       if(shooter.kind==='ifv'){shooter.lastShotAt=state.t;shooter.shotSerial=(shooter.shotSerial||0)+1;}
       if (shooter.kind==="infantry" || (shooter.kind==="ifv" && shooter.passKind==="infantry")){
@@ -2640,9 +2678,11 @@
       }
       dmg *= getVeteranCombat(shooter);
       applyDamage(target, dmg, shooter.id, shooter.team, quietShot(shooter));
+      return !cover;
     }
 
     function fireTankShell(shooter,target,opt={}){
+      target=global.OUWall.intercept(buildings,shooter,target,TILE)||target;
       // Sound follows the shooter even if the brief visual is culled before the next draw.
       const queued = global.OUFieldAudio?.at('tank', shooter);
       if (globalThis.OUTankMotion) {
@@ -2809,6 +2849,16 @@
           }
           u._occOldTx = tileOfX(u.x), u._occOldTy = tileOfY(u.y);
           if (!u.alive) continue;
+          const screenRange=u.kind==='launcher'?rocket.minRange:0;
+          if(screenRange){
+            // Only a current, in-range order may keep the rack raised.
+            const target=u.order?.type==='forcefire'?u.order:u.order?.type==='attack'?getEntityById(u.target):null;
+            if(!target||target.alive===false||target.attackable===false||target.hidden||target.inTransport||
+               u._serviceLock||u.order.type==='serviceWait'||Math.hypot(target.x-u.x,target.y-u.y)>u.range){
+              rocket.lower(u,dt);
+              if(target?.hidden||target?.inTransport){u.target=null;u.order={type:'idle',x:u.x,y:u.y};}
+            }
+          }
           if ((u._serviceLock && !u._serviceLeaving)||u.order?.type==='serviceWait') continue; // Entry and repair own the pose.
           applyEliteHeal(u, dt);
           const eliteFx = (u.kind==="infantry" || u.kind==="sniper") ? u :
@@ -2895,7 +2945,7 @@
               const sniperMode = (u.kind==="sniper" || (u.kind==="ifv" && u.passKind==="sniper"));
       const manualLock = !!(u.order && u.order.manual && u.order.allowAuto!==true);
               const vis = Math.max(UNIT[u.kind]?.vision || 300, u.range || 0); // 저격IFV: u.range(1200) 사용
-              const cand = findNearestEnemyFor(u.team, u.x, u.y, vis, sniperMode, true); // unitOnly
+              const cand = findNearestEnemyFor(u.team, u.x, u.y, vis, sniperMode, true, screenRange); // unitOnly
               if (cand){
                 if (!sniperMode || isEnemyInf(cand)){
                   u.order = {type:"attack", x:u.x, y:u.y, tx:null, ty:null};
@@ -3104,7 +3154,7 @@
       // Damage-directed reaction: one ID lookup on a staggered clock. Enemy
       // strategic orders must not suppress self-defense against a sentry.
       const retryingBlockedTarget=state.t<(u._pursuitRetry||0) && u.lastAttacker===u._blockedAttacker;
-      if (!forceMoveActive && !retryingBlockedTarget && (!manualLock || u.team===TEAM.ENEMY) &&
+      if (!screenRange && !forceMoveActive && !retryingBlockedTarget && (!manualLock || u.team===TEAM.ENEMY) &&
           state.t-(u.lastAttackedAt??-1e9)<2 && state.t>=(u._nextRetaliateCheck||0)){
         u._nextRetaliateCheck=state.t+.25+(u.id%8)*.015;
         const a=getEntityById(u.lastAttacker);
@@ -3124,13 +3174,13 @@
 
       // (3) If attacking a building, but a unit is nearby, switch to that unit (non-sniper only)
       // Player manual-locked attack must NOT retarget. Throttle to reduce cost in mass combat.
-      if (!sniperMode && state.t >= (u._retaliateUntil||0) && u.aggroCd<=0 && state.t >= (u._nextAcquire||0) && u.order && u.order.type==="attack" && !(u.order.manual && u.order.lockTarget)){
+      if (!screenRange && !sniperMode && state.t >= (u._retaliateUntil||0) && u.aggroCd<=0 && state.t >= (u._nextAcquire||0) && u.order && u.order.type==="attack" && !(u.order.manual && u.order.lockTarget)){
         const cur = getEntityById(u.target);
         if (cur && BUILD[cur.kind]){
           const retargetThrottle = (u.team===TEAM.ENEMY && (u.kind==="infantry" || u.kind==="sniper")) ? 0.42 + (u.id % 11)*0.03 : 0.18 + (u.id % 7)*0.02;
           u._nextAcquire = state.t + retargetThrottle;
           const vis = UNIT[u.kind].vision || 280;
-          const cand = findNearestEnemyFor(u.team, u.x, u.y, vis, false, true); // unitOnly
+          const cand = findNearestEnemyFor(u.team, u.x, u.y, vis, false, true, screenRange); // unitOnly
           if (cand){
             u.target = cand.id;
             setPathTo(u, cand.x, cand.y);
@@ -3153,7 +3203,7 @@
           const inRangeThrottle = (u.team===TEAM.ENEMY && (u.kind==="infantry" || u.kind==="sniper")) ? 0.10 : 0.06;
           if (state.t >= (u._nextInRangeCheck||0)){
             u._nextInRangeCheck = state.t + inRangeThrottle;
-            inRange = findNearestEnemyFor(u.team, u.x, u.y, atkR, sniperMode, true);
+            inRange = findNearestEnemyFor(u.team, u.x, u.y, atkR, sniperMode, true, screenRange);
           }
           if (inRange && (!sniperMode || isEnemyInf(inRange))){
             u.order = {type:"attack", x:u.x,y:u.y, tx:null,ty:null};
@@ -3167,7 +3217,7 @@
         const okAutoThrottle = (u.team===TEAM.ENEMY && (u.kind==="infantry" || u.kind==="sniper")) ? 0.12 + (u.id % 7)*0.01 : 0.18 + (u.id % 7)*0.02;
         u._nextAcquire = state.t + okAutoThrottle;
         const vis = Math.max(UNIT[u.kind]?.vision || 280, u.range || 0); // 저격IFV: u.range 사용
-        const cand = findNearestEnemyFor(u.team, u.x, u.y, vis, sniperMode, true); // unitOnly
+        const cand = findNearestEnemyFor(u.team, u.x, u.y, vis, sniperMode, true, screenRange); // unitOnly
         if (cand){
           if (!sniperMode || isEnemyInf(cand)){
             u.order = {type:"attack", x:u.x,y:u.y, tx:null,ty:null};
@@ -3311,7 +3361,7 @@
               u._nextAcquire = state.t + idleThrottle;
               const sniperMode = (u.kind==="sniper" || (u.kind==="ifv" && u.passKind==="sniper"));
       const manualLock = !!(u.order && u.order.manual && u.order.allowAuto!==true);
-              const enemy = findNearestEnemyFor(u.team, u.x, u.y, u.range||0, sniperMode, true);
+              const enemy = findNearestEnemyFor(u.team, u.x, u.y, u.range||0, sniperMode, true, screenRange);
               if (enemy){
               const lock = (u.team===TEAM.ENEMY);
               if (sniperMode){
@@ -3706,7 +3756,7 @@
             u._nextIdleAcquire = state.t + idleAcquireThrottle;
             const sniperLike = (u.kind==="sniper" || (u.kind==="ifv" && u.passKind==="sniper"));
             const vis = Math.max(u.vision||280, u.range||0);
-            const best = findNearestEnemyFor(u.team, u.x, u.y, vis, sniperLike, !sniperLike);
+            const best = findNearestEnemyFor(u.team, u.x, u.y, vis, sniperLike, !sniperLike, screenRange);
             if (best){
               u.order.type="attack";
               u.target = best.id;
@@ -3741,6 +3791,13 @@
             const tx = u.order.x, ty = u.order.y;
             const d2 = dist2(u.x,u.y, tx, ty);
             const dEff = Math.sqrt(d2);
+            if(screenRange && dEff<=u.range){
+              if(dEff<screenRange){
+                rocket.lower(u,dt);u.path=null;u.flowGoal=null;u.vx=u.vy=0;
+                u.forceFire=null;u.order={type:'idle',x:u.x,y:u.y};
+              }else launch(u,tx,ty,null,dt);
+              continue;
+            }
             // Lite tank: rotate turret toward ground target too (Ctrl+Click force-fire)
             let _ffAimDir = null;
             if ((u.kind==="tank" || u.kind==="ifv") && !u.inTransport && dEff<=(u.range||0)){
@@ -3770,7 +3827,7 @@
                 // Visual + light splash damage.
                 if (isHitscanUnit(u)){
                   // Make ground-fire consistent with unit-fire visuals for all hitscan weapons (sniper/infantry/IFV passenger).
-                  hitscanShot(u, { x: tx, y: ty, cls:"inf" });
+                  if(!hitscanShot(u, { x: tx, y: ty, cls:"inf" }))continue;
                   const d = Math.max(1, u.dmg*0.35);
                   applyAreaDamageAt(tx,ty, 18, d, u.id, u.team, false, quietShot(u));
                   applyOreDamageInRadius(tx, ty, 18, d);
@@ -3847,7 +3904,15 @@
     
             const isB = !!BUILD[t.kind];
             // Effective distance to target boundary (unit radius or building footprint)
-            const dEff = _effDist(u, t, u.x, u.y);
+            const dEff = screenRange ? Math.hypot(t.x-u.x,t.y-u.y) : _effDist(u, t, u.x, u.y);
+            if(screenRange && dEff<=u.range){
+              if(dEff<screenRange){
+                rocket.lower(u,dt);u.target=null;u.holdAttack=false;
+                u.path=null;u.flowGoal=null;u.vx=u.vy=0;
+                u.order={type:'idle',x:u.x,y:u.y};
+              }else launch(u,t.x,t.y,t.id,dt);
+              continue;
+            }
     
             // Movement while attacking:
             //  - For UNIT targets: once in range, STOP moving/repathing completely (prevents '움찔' jitter)
@@ -3867,7 +3932,7 @@
               // Enemy infantry: stick to target more, reduce "shoot-move-shoot" jitter.
               exitHold = Math.max(exitHold, 28.0);
             }
-            if (u.holdAttack==null) u.holdAttack=false;
+            if (u.holdAttack==null || screenRange) u.holdAttack=false;
             if (!u.holdAttack) u.holdAttack = (dEff <= (u.range - enterHold));
             else u.holdAttack = !(dEff > (u.range + exitHold));
     
@@ -3875,7 +3940,7 @@
             if (u.team===TEAM.ENEMY && u.kind==="infantry"){
               deadZone = 6.0;
             }
-            const needMove = (!u.holdAttack) && (dEff > (u.range + deadZone));
+            const needMove = screenRange ? dEff>u.range : (!u.holdAttack) && (dEff > (u.range + deadZone));
             // If we entered holdAttack right at max range and then got nudged / target drifted,
             // hysteresis could keep us "holding" while actually out of range, causing a stare-lock.
             if (dEff > u.range){
@@ -3911,7 +3976,7 @@
     
     let goalX, goalY;
     if (isB){
-      const targetRad = Math.max(t.w||0, t.h||0) * 0.5;
+      const targetRad = screenRange ? 0 : Math.max(t.w||0, t.h||0) * 0.5;
       const wantDist = u.range * 0.88;
       const old = u.attackApproach;
       const g = old && old.target===t.id && u.path && u._atkStuckT<.45

@@ -413,7 +413,7 @@
 
     function issueCapture(targetId){
       const t=getEntityById(targetId);
-      if (!t || t.civ) return;
+      if (!t || t.civ || t.kind==='wall') return;
       for (const id of state.selection){
         const e=getEntityById(id);
         if (!e || e.team!==TEAM.PLAYER) continue;
@@ -432,7 +432,7 @@
 
     function issueEngineerRepair(targetId){
       const t=getEntityById(targetId);
-      if (!t || !BUILD[t.kind] || t.civ) return;
+      if (!t || !BUILD[t.kind] || t.civ || t.kind==='wall') return;
       if (t.team!==TEAM.PLAYER) return;
       if (t.hp >= t.hpMax-0.5){ toast(L ? L("toast.repairUnneeded") : "수리 불필요"); return; }
       for (const id of state.selection){

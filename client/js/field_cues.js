@@ -1,6 +1,6 @@
-// Seconds in the three MP3 banks. Keep their version and this index in sync.
+// Seconds in the four MP3 banks. Keep their version and this index in sync.
 window.OUFieldCues = {
-  version: 6,
+  version: 7,
   // Offset, source length, cooldown, gain, optional playback rate (default 1).
   effects: {
     click: [0.092, 0.07477, 0.05, 0.42],
@@ -63,6 +63,11 @@ window.OUFieldCues = {
   },
   // Offset and length of each alternate take.
   voices: {
+    launcher: {
+      select: [[0.1, 0.86655], [1.10714, 1.05116], [2.29889, 1.10571]],
+      move: [[3.54519, 0.9461], [4.63188, 0.85245], [5.62492, 1.00961], [6.77512, 0.94454]],
+      attack: [[7.86025, 1.24145], [9.24229, 0.91132]],
+    },
     infantry: {
       select: [[0.092, 1.11343], [1.37243, 0.97309], [2.51252, 1.03636]],
       move: [[3.71588, 1.09039], [4.97327, 0.98379], [6.12406, 1.00044], [7.2915, 0.71781]],

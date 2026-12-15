@@ -47,7 +47,7 @@ audio.say('online');
 assert.equal(banks.length,0);
 audio.start();audio.start();audio.say('online');
 setImmediate(()=>{
-  assert.equal(banks.length,3);
+  assert.equal(banks.length,4);
   assert.equal(calls.length,1);
   audio.say('lost');audio.say('base');audio.say('base');
   assert.equal(calls.length,1,'control channel is monophonic');
@@ -66,7 +66,7 @@ setImmediate(()=>{
     observe([{fx:'infantry',silent}]);
   }
   assert.equal(count(effects.infantry),1,'one recording, including reduced FX');
-  for(const kind of ['infantry','engineer','sniper','tank','harvester','ifv','mcv']){
+  for(const kind of ['infantry','engineer','sniper','tank','harvester','ifv','launcher','mcv']){
     const sets=voices[kind];
     assert(sets.select.length>=3 && sets.move.length>=4);
     assert.equal(sets.death?.length||0,['infantry','engineer','sniper'].includes(kind)?3:0);

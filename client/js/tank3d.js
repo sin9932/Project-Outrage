@@ -23,6 +23,7 @@ import {BakedDestruction,DESTRUCTION_KINDS,installBakedCollapseShader,collapseFr
 import {captureDestructionSource,exportDestructionSource} from './destruction_source.js?v=11';
 import { GroundShadows } from './ground_shadows.js?v=run1-ff1-sp3-hud1-yard29';
 import { createEngineer, poseEngineer, ENGINEER_ART } from './engineer_art.js?v=22';
+import {createLongbow,poseLongbow} from './rocket_art.js?v=1';
 import { createIFV, IFV_ART } from './ifv_art.js?v=10';
 import { applyIndustrialFinish,initializeIndustrialMaterials,restoreIndustrialEnvironment,prepareIndustrialGeometry,industrialMaterialStats,stampIndustrialCoordinates } from './industrial_finish.js?v=13';
 import { createPowerPlant } from './power_art.js?v=13';
@@ -122,6 +123,11 @@ function poseIntact(u, time) {
     model.updateMatrixWorld(true);return;
   }
 
+  if(u.kind==='launcher'||u.kind==='rocketFlight'){
+    poseLongbow(assets.get(u.kind),u);
+    if(u.kind==='launcher')animateWheels(u,time,window.OUTankMotion.readPose(u).bodyYaw);
+    return;
+  }
   if(u.kind==='ifv'){
     const mode=u.passKind||null,heads=assets.get('ifv').weaponModes;
     heads.missile.visible=!mode;heads.occupied.visible=mode==='infantry'||mode==='sniper';heads.repair.visible=mode==='engineer';
@@ -261,7 +267,7 @@ function buildCrowdDetail() {
 function remember(kind){if(kind!=='infantry')model.traverse(o=>{if(o.isMesh)o.geometry=prepareIndustrialGeometry(o.geometry);});
  const asset={config,model,hull,turret,barrel,barrelRest,wheels,materials,detailMeshes,crowdMeshes,extraParts};
  // Vehicles only: their parts move as rigid bodies and keep their materials.
- if(['tank','ifv','harvester'].includes(kind)){shareWheelMeshes(wheels);asset.shadowParts=shadowParts(model,[hull,turret,barrel,...wheels,...extraParts].filter(Boolean));}
+ if(['tank','ifv','harvester','launcher'].includes(kind)){shareWheelMeshes(wheels);asset.shadowParts=shadowParts(model,[hull,turret,barrel,...wheels,...extraParts].filter(Boolean));}
  assets.set(kind,asset);}
 function selectAsset(kind){
  const a=assets.get(kind);if(!a)return false;
@@ -377,6 +383,14 @@ export const ready = (async () => {
     const ifv=createIFV();({model,hull,turret,barrel,wheels,materials}=ifv);
     barrelRest=barrel.position.clone();extraParts=Object.values(ifv.weaponModes);detailMeshes=[];crowdMeshes=[];
     mergeRigidParts('ifv');model.updateMatrixWorld(true);buildCrowdDetail();scene.add(model);remember('ifv');assets.get('ifv').weaponModes=ifv.weaponModes;
+    for(const kind of ['launcher','rocketFlight']){
+      const truck=createLongbow(kind==='rocketFlight');
+      ({config,model,hull,turret,barrel,barrelRest,wheels,materials,extraParts}=truck);
+      detailMeshes=[];crowdMeshes=[];
+      mergeRigidParts(kind);model.updateMatrixWorld(true);buildCrowdDetail();
+      scene.add(model);remember(kind);
+      Object.assign(assets.get(kind),{bed:truck.bed,rocket:truck.rocket});
+    }
     selectAsset('tank');api.factoryReady=true;
     const mg=await new GLTFLoader().loadAsync(new URL(window.OUMCV.modelUrl,import.meta.url).href);
     const contract=await fetch(new URL('../asset/model/mcv/contract.json?v=10',import.meta.url)).then(r=>{if(!r.ok)throw Error('MCV contract unavailable');return r.json();});
@@ -432,7 +446,7 @@ export const ready = (async () => {
     // Compile surface and ground variants asynchronously instead of blocking
     // the UI with the first render of every building shader.
     const warmCanvas=document.createElement('canvas');warmCanvas.width=warmCanvas.height=768;
-    const warmUnits=['tank','harvester','ifv','mcv','turret'].map((kind,i)=>({id:-10000-i,kind,alive:true,x:0,y:0,hp:100,hpMax:100,bodyYaw:0,turretYaw:0,_placedAt:-100,carry:0,carryMax:1,team:0}));
+    const warmUnits=['tank','harvester','ifv','mcv','turret','launcher'].map((kind,i)=>({id:-10000-i,kind,alive:true,x:0,y:0,hp:100,hpMax:100,bodyYaw:0,turretYaw:0,_placedAt:-100,carry:0,carryMax:1,team:0}));
     // Prepare loaded cargo and IFV attachments before their first gameplay use.
     warmUnits.push({...warmUnits[1],id:-10010,carry:1},...['infantry','sniper','engineer'].map((passKind,i)=>({...warmUnits[2],id:-10011-i,passKind})));
     for(const crowd of [true,false]){
@@ -542,7 +556,7 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
       b={mesh,skin:!!src.isSkinnedMesh,ground,fractureFrame,damage,core:src.material.userData.powerCore,team,luminaire,capacity:room,dark:src.material.name.includes('recessed')};batches.set(batchKey,b);batchScene.add(mesh);
     }
     let shadowSource=src;if(src.isSkinnedMesh){if(!posedSkeletons.has(src.skeleton)){src.skeleton.update();posedSkeletons.add(src.skeleton);}updateSkinnedGeometry(src,b.mesh.geometry);shadowSource={uuid:batchKey,geometry:b.mesh.geometry,matrixWorld:src.matrixWorld,material:src.material,skinSnapshot:true};}
-    if(!parts)castShadow(shadowSource,capacity);
+    if(!parts && u.kind!=='rocketFlight')castShadow(shadowSource,capacity);
     if(measure)colorBounds.add(src.geometry,src.matrixWorld,cameraRight,cameraUp);
     const n=b.mesh.count++;b.mesh.visible=true;
     if(b.damage)b.damage.setX(n,isBuildingDamaged(u)?1:0);
@@ -562,7 +576,8 @@ function appendPose(u,time,cellX,cellY,capacity,tint,viewSpan=span,localOffset=n
 const animatedSnapshots=new Map();
 const vehicleSprites=new VehicleSpriteCache();
 function vehicleVisualKey(u,time,zoom,color,power,crowd){
- if(api.baking||!['tank','ifv','harvester'].includes(u.kind))return null;
+ if(u.kind==='launcher'&&(u.emptyRack||u.rack>0))return null;
+ if(api.baking||!['tank','ifv','harvester','launcher'].includes(u.kind))return null;
  const a=assets.get(u.kind),m=window.OUTankMotion,p=m.readPose(u),tau=Math.PI*2;
  const angle=(x,n)=>((Math.round(x/tau*n)%n)+n)%n;
  const wheel=sampleWheelAngle(u,time,p.bodyYaw,a.config);
@@ -623,7 +638,8 @@ api.beginFrame = function(units,time,view) {
     if(isLegacySoldier(u)){const p=project(u.x,u.y),margin=90*zoom;return p.x+margin>=0&&p.y+margin>=0&&p.x-margin<=viewWidth&&p.y-margin<=ctx.canvas.height;}
     const cfg=atlasSoldier(u)?INFANTRY_ART:assets.get(u.kind).config;
     const size=cfg.renderSpan*cfg.scale/Math.sqrt(2)*zoom,p=project(u.x,u.y);
-    return p.x+size/2>=0&&p.y+size/2>=0&&p.x-size/2<=viewWidth&&p.y-size/2<=ctx.canvas.height;
+    const screenY=u.kind==='rocketFlight'?p.y-u.z*window.OUTankConfig.heightToScreen*zoom:p.y;
+    return p.x+size/2>=0&&screenY+size/2>=0&&p.x-size/2<=viewWidth&&screenY-size/2<=ctx.canvas.height;
   });
   pruneSpritePoses(live,time,new Set(visible.map(u=>u.id)));
   depots.reset();
@@ -813,7 +829,7 @@ api.hitTest = function(u,screen,origin,zoom,time) {
   if(Math.abs(pointer.x)>1 || Math.abs(pointer.y)>1) return false;
   camera.left=-pickSpan/2;camera.right=pickSpan/2;camera.top=pickSpan/2;camera.bottom=-pickSpan/2;camera.updateProjectionMatrix();
   selectAsset(u.kind);pose(u,time); ray.setFromCamera(pointer,camera);
-  return ray.intersectObject(model,true).some(h=>!h.object.material?.userData?.noShadow&&h.object.material?.opacity!==.2);
+  return ray.intersectObject(model,true).some(h=>partVisible(h.object,model)&&!h.object.material?.userData?.noShadow&&h.object.material?.opacity!==.2);
 };
 
 // Used by the browser integration test to compare the GLB attachment to physics.

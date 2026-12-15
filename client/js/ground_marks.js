@@ -2,7 +2,7 @@
    Dimensions are world units. Lifetimes use simulation seconds (pause/speed aware). */
 (function(g){
   'use strict';
-  const tuning=Object.freeze({tank:{half:18,width:8},ifv:{half:16,width:5,tire:true},harvester:{half:23,width:10},mcv:{half:32,width:7,tire:true}});
+  const tuning=Object.freeze({launcher:{half:19,width:7,tire:true},tank:{half:18,width:8},ifv:{half:16,width:5,tire:true},harvester:{half:23,width:10},mcv:{half:32,width:7,tire:true}});
   const tracks=[],scorches=[],motion=new Map();
   const limits=Object.freeze({tracks:6000,scorches:192,spacing:6,trackLife:20,vehicleLife:45,buildingLife:75});
   let clock=0,texture;

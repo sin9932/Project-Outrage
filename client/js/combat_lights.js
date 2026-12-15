@@ -123,8 +123,9 @@
     prev=cur;b=a;j=i;
    }
   }
-  for(const m of missileTrailFades)trail(m.trail,tint(m.team,VEHICLE),clamp(m.life/.35));
+  for(const m of missileTrailFades)if(!m.rocket)trail(m.trail,tint(m.team,VEHICLE),clamp(m.life/.35));
   for(const bl of bullets){
+   if(bl.kind==='rocketFlight')continue;
    if(!visible(bl.x,bl.y))continue;
    const p=project(bl.x,bl.y);
    if(!inView(p.x,p.y,margin))continue;

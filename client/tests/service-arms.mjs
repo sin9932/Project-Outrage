@@ -47,7 +47,7 @@ globalThis.Worker=class {
 Object.assign(globalThis,{createImageBitmap:async blob=>({width:1,height:1,close(){}}),self:globalThis,window:globalThis,location:{search:''},
   fetch:async url=>String(url?.url||url).startsWith("blob:")?fetchBytes(url):new Response(fs.readFileSync(new URL(url))),
   document:{createElement:()=>({getContext(){return {canvas:this,beginPath(){},rect(){},clip(){},moveTo(){},lineTo(){},stroke(){},createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)};},putImageData(){},createRadialGradient(){return {addColorStop(){}};},fillRect(){},clearRect(){},drawImage(){},save(){},restore(){}};}})}});
-for(const script of ['tank_config','ifv_config','tank_motion','sentry','harvester','factory','tech','mcv','hq_assembly','hq_work','service_depot']){
+for(const script of ['tank_config','ifv_config','rocket','tank_motion','sentry','harvester','factory','tech','mcv','hq_assembly','hq_work','service_depot']){
   await import(new URL('js/'+script+'.js',base));
 }
 const {GLTFLoader}=await import(new URL('vendor/three/addons/loaders/GLTFLoader.js',base));
@@ -106,6 +106,33 @@ const p={x:490,y:312},ctx={canvas:{height:768,width:1440},drawImage(){},save(){}
   createRadialGradient(){return {addColorStop(){}};},fillRect(){},beginPath(){},rect(){},clip(){},moveTo(){},lineTo(){},stroke(){}};
 const view={ctx,project:()=>p,zoom:1,color:()=> '#1c8ae3'};
 let id=1000;
+// Compare the actual mounted mesh with the simulation hand-off, and validate
+// flight transforms through the full vertical arc as well as every azimuth.
+const {createLongbow,poseLongbow}=await import(new URL('js/rocket_art.js',base));
+const truck=createLongbow(),flying=createLongbow(true);
+for(let i=0;i<16;i++){
+  const bodyYaw=i*Math.PI/8,angle=(i/15-.5)*Math.PI;
+  const u={kind:'launcher',id:++id,team:0,alive:true,x:0,y:0,bodyYaw,turretYaw:bodyYaw,hp:185,hpMax:185,rack:1};
+  poseLongbow(truck,u);
+  const pos=truck.rocket.getWorldPosition(new T.Vector3()).multiplyScalar(OURocket.scale);
+  const w=OURocket.origin(u);
+  assert(pos.distanceTo(new T.Vector3(w.x,w.z,w.y))<1e-5);
+  const b={kind:'rocketFlight',id:'flight-'+id+'-1',team:0,alive:true,x:0,y:0,z:120,
+    nx:Math.cos(bodyYaw)*Math.cos(angle),ny:Math.sin(bodyYaw)*Math.cos(angle),nz:Math.sin(angle)};
+  poseLongbow(flying,b);
+  const heading=new T.Vector3(0,0,1).applyQuaternion(flying.model.quaternion);
+  assert(heading.distanceTo(new T.Vector3(b.nx,b.nz,b.ny))<1e-6);
+  u.emptyRack=true;
+  poseLongbow(truck,u);
+  assert(!truck.rocket.visible);
+  total=0;
+  OUTank3D.beginFrame([u,b],7+i/60,view);
+  assert(total>0);
+  assert(OUTank3D.draw(ctx,u,p,1,'#1c8ae3',7));
+  assert(OUTank3D.draw(ctx,b,p,1,'#1c8ae3',7));
+  assert.equal(p.y,312);
+}
+console.log('Longbow hand-off, 3D orientation, empty rack and aerial instancing passed');
 for(const kind of Object.keys(OUService.tracks)){
   const u={id:++id,kind,x:0,y:0,alive:true,team:0,hp:40,hpMax:100,bodyYaw:Math.PI/2,turretYaw:0,_serviceLock:true,carry:0,carryMax:1000};
   const b={kind:'repair',id:++id,x:0,y:0,w:300,h:300,hp:100,hpMax:100,team:0,_placedAt:1,alive:true,bay:{kind,uid:u.id,active:true,phase:'work',open:1,scan:0}};

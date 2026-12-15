@@ -69,9 +69,11 @@ for(const panel of panels){
   }
 }
 const labels = [...html.matchAll(/<span class="lbl" lang="en">([A-Za-z ]+)<\/span>/g)];
-assert.equal(labels.length,14);
-assert.equal(new Set(labels.map(m=>m[1])).size,14);
+assert.equal(labels.length,16);
+assert.equal(new Set(labels.map(m=>m[1])).size,16);
 assert(fs.existsSync('asset/ui/production.webp'));
+assert(fs.existsSync('asset/ui/longbow.webp'));
+assert(fs.existsSync('asset/ui/wall.webp'));
 
 // Issue attacks through the real command path. At each delayed flash a moving
 // target may have taken cover. After that flash the endpoint must remain fixed.
@@ -104,4 +106,4 @@ for (const [i,kind] of ['infantry','sniper'].entries()) {
   a.alive=target.alive=false;
   step(70);
 }
-console.log('HUD boundaries, 14 production captions, playlist and moving hitscan contacts passed');
+console.log('HUD boundaries, 16 production captions, playlist and moving hitscan contacts passed');

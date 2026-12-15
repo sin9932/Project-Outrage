@@ -36,7 +36,7 @@
       const v = getVeteranUnit(u);
       if (!v) return 0;
       if (v.kind === "infantry" || v.kind === "sniper") return v.veteran || 0;
-      if (v.kind === "tank" || v.kind === "ifv" || v.kind === "harvester") return v.veteran || 0;
+      if (v.kind === "tank" || v.kind === "launcher" || v.kind === "ifv" || v.kind === "harvester") return v.veteran || 0;
       return 0;
     }
 
@@ -73,7 +73,7 @@
       if (victimTeam != null && killer.team === victimTeam) return;
       const v = getVeteranUnit(killer);
       if (!v) return;
-      const canVet = v.kind === "infantry" || v.kind === "sniper" || v.kind === "tank" || v.kind === "ifv" || v.kind === "harvester";
+      const canVet = v.kind === "infantry" || v.kind === "sniper" || v.kind === "tank" || v.kind === "launcher" || v.kind === "ifv" || v.kind === "harvester";
       if (!canVet) return;
       if (v.veteran >= 2) return;
       const cost = COST[v.kind] || 100;

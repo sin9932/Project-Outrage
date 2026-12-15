@@ -323,8 +323,8 @@
   const snipDeathFxs=[]; // sniper death animation FX (3x3 = 9 frames)
 
   const COST = {
-    power:600, refinery:2000, barracks:500, factory:2000, radar:1000, turret:500,
-    infantry:100, engineer:875, sniper:600, tank:900, ifv:600,
+    power:600, refinery:2000, barracks:500, factory:2000, radar:1000, turret:500, wall:100,
+    infantry:100, engineer:875, sniper:600, tank:900, ifv:600, launcher:1400,
     harvester:2450, mcv:3000, repair:800, hq:3000
   };
 
@@ -378,6 +378,7 @@ function getBaseBuildTime(kind){
     factory:  { hLevel:3, tw:window.OUFactory.footprint[0], th:window.OUFactory.footprint[1], hp:1000, vision:800,  provideR: 5.5 * TILE },
     barracks: { hLevel:2, tw:2, th:2, hp:500,  vision:720,  provideR: 4 * TILE },
     radar:    { hLevel:3, tw:2, th:2, hp:1000, vision:950,  provideR: 4 * TILE },
+    wall:     { hLevel:1, tw:1, th:1, hp:window.OUWall.strength, vision:TILE, provideR:0, selectable:false, hideUI:true },
     turret:   { hLevel:1, tw:1, th:1, hp:400,  vision:780,  provideR: 0   }
   };
 
@@ -421,6 +422,7 @@ function getBaseBuildTime(kind){
     engineer: { r:17, hp:100, speed:180, range:0,   dmg:0,  rof:0,    vision:420, cls:"inf" },
     sniper:   { r:17, hp:125, speed:153, range:1200, dmg:125, rof:2.20, vision:1200, hitscan:true,  cls:"inf", cloak:false },
     tank:     { r:25, hp:400, speed:320, range:360, dmg:34, rof:0.90, vision:  680, hitscan:false, cls:"veh" },
+    launcher: window.OURocket.unit,
     ifv:      { r:24, hp:200, speed:528, range:360, dmg:25, rof:0.85, vision: 520, hitscan:false, cls:"veh", transport:1 },
     harvester:{ r:28, hp:1000, speed:250, range:0,   dmg:0,  rof:0,    vision: 520, carryMax:1000, cls:"veh" }
   };
@@ -431,8 +433,8 @@ function getBaseBuildTime(kind){
   const DEFAULT_NAME_KO = {
     mcv:"MCV", repair:"수리소",
     hq:"건설소(HQ)", power:"발전소", refinery:"정제소", barracks:"막사",
-    factory:"군수공장", radar:"레이더", turret:"센트리건",
-    infantry:"보병", engineer:"엔지니어", sniper:"저격병", tank:"경전차", ifv:"IFV", harvester:"굴착기"
+    factory:"군수공장", radar:"레이더", turret:"센트리건", wall:"방벽",
+    infantry:"보병", engineer:"엔지니어", sniper:"저격병", tank:"경전차", ifv:"IFV", launcher:"로켓런처", harvester:"굴착기"
   };
 
   const L = (window.OULocale && window.OULocale.L) ? window.OULocale.L : null;
@@ -639,6 +641,11 @@ const buildingWorldFromTileOrigin = __tileHelpers ? __tileHelpers.buildingWorldF
       hideUI: !!spec.hideUI,
     };
     buildings.push(b);
+    if(kind==='wall'){
+      window.OUWall.attach(buildings,b,opts?.wallFill);
+      setBuildingOcc(b,1);
+      return b;
+    }
     // Auto-assign PRIMARY producer if none.
     if (team===TEAM.PLAYER){
       if (kind==="barracks" && !state.primary.player.barracks) state.primary.player.barracks = b.id;
@@ -718,7 +725,7 @@ function addUnit(team, kind, x, y, opts){
     };
 
     if (kind === "mcv"){u.bodyYaw=Math.PI/2;u.bodyDir=6;u._mcvAIOrigin={x,y};}
-    if (kind === "tank"){
+    if (kind === "tank" || kind === "launcher"){
       u.bodyDir = 6;
       u.turretDir = 6;
       if (window.OUTankMotion) window.OUTankMotion.ensure(u);
@@ -726,7 +733,7 @@ function addUnit(team, kind, x, y, opts){
       u.bodyDir = 6;
       u.turretDir = null;
     }
-    if (kind === "infantry" || kind === "sniper" || kind === "tank" || kind === "ifv" || kind === "harvester") {
+    if (kind === "infantry" || kind === "sniper" || kind === "tank" || kind === "ifv" || kind === "launcher" || kind === "harvester") {
       u.veteran = 0;
       u.veteranExp = 0;
     }
@@ -768,9 +775,9 @@ function addUnit(team, kind, x, y, opts){
   function footprintBlockedMask(tx,ty,tw,th,kind){ return __ou_footprint && __ou_footprint.footprintBlockedMask ? __ou_footprint.footprintBlockedMask(tx,ty,tw,th,kind) : { blocked: true, mask: new Uint8Array((tw||1)*(th||1)) }; }
 
 
-  function inBuildRadius(team, wx, wy){
+  function inBuildRadius(team, wx, wy, kind){
     if (!buildings.some(b=>window.OUTech.operational(b) && b.team===team && b.kind==='hq')) return false;
-
+    if(kind==='wall')return window.OUWall.allowed(buildings,team,tileOfX(wx),tileOfY(wy));
     for (const b of buildings){
       if (!b.alive) continue;
       if (b.team !== team) continue;
@@ -918,7 +925,7 @@ function tileToWorldSubslot(tx, ty, slot){
 
   function getMoveSpeed(u){
     let s = u.speed * (window.OUInfantryMotion?.speed(u,state.t) ?? 1);
-    if (u.kind==="infantry" || u.kind==="sniper" || u.kind==="tank" || u.kind==="ifv" || u.kind==="harvester") s *= getVeteranSpeed(u);
+    if (u.kind==="infantry" || u.kind==="sniper" || u.kind==="tank" || u.kind==="ifv" || u.kind==="launcher" || u.kind==="harvester") s *= getVeteranSpeed(u);
     if (u.kind==="tank"){
       const hpPct = u.hpMax>0 ? (u.hp/u.hpMax) : 1;
       if (u.crippled){
@@ -967,9 +974,16 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
 // Infantry hitscan: make it feel like a machine-gun burst (visual only; damage is still single-tick).
 
 
-  function applyDamage(target, dmg, srcId=null, srcTeam=null, quietHit=null){
+  function applyDamage(target, dmg, srcId=null, srcTeam=null, quietHit=null, explosive=false){
     if (!target || !target.alive) return;
     if (target.attackable === false) return;
+    if (target.kind==='wall'){
+      if(explosive && window.OUWall.strike(target,dmg)){
+        if(target.hp<=0)destroyBuilding(target,{srcId,srcTeam});
+        else wallBreak(target,false);
+      }
+      return;
+    }
 
   window.__combatUntil = Math.max(window.__combatUntil||0, performance.now()+12000);
     target.lastDamaged = state.t;
@@ -1000,6 +1014,8 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
     }
 
     let finalDmg = dmg;
+    if (target.kind==='launcher' && srcId!=null && UNIT[getEntityById(srcId)?.kind]?.cls==='inf')
+      finalDmg *= 1.8;
     if (target && (target.kind === "infantry" || target.kind === "sniper")) {
       finalDmg = dmg / getVeteranArmor(target);
     }
@@ -1075,11 +1091,22 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
     checkElimination();
   }
 
+  function wallBreak(b,breach){
+    const {x,y}=b;
+    state.wallDust=(state.wallDust||[]).filter(d=>state.t-d.time<1.25).slice(-95);
+    state.wallDust.push({x,y,time:state.t,breach});
+    window.OUFieldAudio?.at(breach?'collapse':'shellHit',b,TILE);
+  }
   function destroyBuilding(b, cause={}){
     if (!b || !b.alive) return;
 
     if(b.bay||b.serviceQueue?.length)__ou_service.dispose(b);
     window.OUFieldAudio?.stopAssembly(b);
+    if(b.kind==='wall'){
+      window.OUWall.detach(buildings,b);wallBreak(b,true);
+      b.alive=false;state.selection.delete(b.id);setBuildingOcc(b,0);
+      return;
+    }
     const killer = cause.srcId ? getEntityById(cause.srcId) : null;
     grantVeteranExp(killer, COST[b.kind] || 0, state.t, b.team);
     if (__ou_sim && __ou_sim.recordKill) __ou_sim.recordKill(cause.srcTeam, { targetKind: b.kind, targetCls: null, sniperKill: false });
@@ -1122,7 +1149,7 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
     if (gameOver || state.gameOverPending) return;
 
     if (state.shortGame){
-      const enemyHasBuildings = buildings.some(b=>b.alive && !b.civ && b.team===TEAM.ENEMY);
+      const enemyHasBuildings = buildings.some(b=>b.alive && !b.civ && b.kind!=='wall' && b.team===TEAM.ENEMY);
       if (!enemyHasBuildings && !units.some(u=>u.alive&&u.team===TEAM.ENEMY&&u.kind==='mcv')){
         for (const u of units){ if (u.alive && u.team===TEAM.ENEMY) handleEntityDeath(u, null, null); }
         state.gameOverPending = { victory: true, endT: state.t + GAMEOVER_WINDDOWN, endGameTime: state.t };
@@ -1142,7 +1169,7 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
 
 // Player production request queues (FIFO per factory type).
 const prodFIFO = { barracks: [], factory: [] };
-const prodTotal = { mcv:0, infantry:0, engineer:0, sniper:0, tank:0, harvester:0, ifv:0 };
+const prodTotal = { mcv:0, infantry:0, engineer:0, sniper:0, tank:0, harvester:0, ifv:0, launcher:0 };
 // 유닛별 '멈춤' 플래그: 우클릭 취소 시 true → feedProducers가 prodFIFO에서 해당 유닛을 더 채우지 않음
 const prodFeedStopped = {};
 const QCAP = 30;
@@ -1525,7 +1552,7 @@ function findSpawnPointNear(b, unitKind, opts){
   function spawnEvacUnitsFromBuilding(b, destroyed){
     if (!b || b.civ) return;
     if (!b.alive && !destroyed) return;
-    if (b.kind==="turret") return;
+    if (b.kind==="turret"||b.kind==="wall") return;
     const team=b.team;
     const hpFrac = destroyed ? 0.5 : 1.0;
     const spawnOne = (kind)=>{
@@ -1588,7 +1615,8 @@ function sellBuilding(b){
       updateProdBadges();
     }
 
-const refund = Math.floor((COST[b.kind]||0) * 0.5);
+    if(b.kind==='wall')window.OUWall.detach(buildings,b);
+    const refund = b.wallFill?0:Math.floor((COST[b.kind]||0) * 0.5);
     if (b.team===TEAM.PLAYER) state.player.money = Math.floor((state.player.money||0) + refund);
     else state.enemy.money = Math.floor((state.enemy.money||0) + refund);
 
@@ -1621,6 +1649,7 @@ const refund = Math.floor((COST[b.kind]||0) * 0.5);
   }
 
   function captureBuilding(engineer, b){
+    if(b?.kind==='wall')return;
     if (b.civ) return;
     b.team = engineer.team;
     if (b.team === TEAM.PLAYER) {
@@ -1873,6 +1902,7 @@ const __ou_mcv=window.OUMCV.create({state,units,buildings,TEAM,BUILD,UNIT,COST,T
       }
       if (t && t.alive && BUILD[t.kind] && !t.civ){
         if (state.mouseMode==="repair"){
+          if(t.kind==='wall'){window.OUFieldAudio?.play('cancel');return;}
           // Repair mode is for buildings only.
           if (!BUILD[t.kind]){ toast(L ? L("toast.repairOnly") : "건물만 수리 가능"); return; }
           if (t.team!==TEAM.PLAYER){ toast(L ? L("toast.repairCant") : "수리 불가"); return; }
@@ -2070,7 +2100,7 @@ if(picked?.kind==='ifv'&&tryBoardIFV(picked)){
 }
 
 // Engineer quick-repair: if an engineer is selected and you click a damaged friendly building, enter/repair it (do not change selection).
-if (picked && picked.alive && BUILD[picked.kind] && !picked.civ && picked.team===TEAM.PLAYER && picked.hp < picked.hpMax-0.5 && state.selection.size>0){
+if (picked && picked.alive && BUILD[picked.kind] && !picked.civ && picked.kind!=='wall' && picked.team===TEAM.PLAYER && picked.hp < picked.hpMax-0.5 && state.selection.size>0){
   const hasEng = [...state.selection].some(id=>{
     const e=getEntityById(id); return e && e.alive && e.team===TEAM.PLAYER && e.kind==="engineer";
   });
@@ -2093,7 +2123,7 @@ if (picked && picked.alive && picked.team===TEAM.PLAYER && !BUILD[picked.kind] &
   }
 }
 
-    if (picked && picked.team===TEAM.PLAYER){
+    if (picked && picked.team===TEAM.PLAYER && picked.selectable!==false){
       if (!additive) state.selection.clear();
       state.selection.add(picked.id);
       if (BUILD[picked.kind]) window.OUFieldAudio?.play('select');
@@ -2198,7 +2228,7 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
     if (!kind) return;
 
     // Decide lane: defenses go to def lane, everything else to main lane.
-    const laneKey = (kind === "turret") ? "def" : "main";
+    const laneKey = (kind === "turret" || kind === "wall") ? "def" : "main";
     const lane = state.buildLane && state.buildLane[laneKey];
     if (!lane) return;
 
@@ -2575,11 +2605,13 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
     const s = snapHoverToTileOrigin(kind);
     const tx=s.tx, ty=s.ty;
     const wpos=buildingWorldFromTileOrigin(tx,ty,spec.tw,spec.th);
-    if (!inBuildRadius(TEAM.PLAYER, wpos.cx, wpos.cy) || isBlockedFootprint(tx,ty,spec.tw,spec.th,kind)){
+    if (!inBuildRadius(TEAM.PLAYER, wpos.cx, wpos.cy,kind) || isBlockedFootprint(tx,ty,spec.tw,spec.th,kind)){
       window.OUFieldAudio?.say("cannotBuild");
       return;
     }
     const placed = addBuilding(TEAM.PLAYER, kind, tx,ty);
+    if(kind==='wall')for(const cell of window.OUWall.fill(buildings,TEAM.PLAYER,tx,ty,isBlockedFootprint))
+      addBuilding(TEAM.PLAYER,kind,cell.tx,cell.ty,{wallFill:true});
     window.OUFieldAudio?.assemble(placed);
     if (state.build.lane){
       const lane = state.buildLane[state.build.lane];
@@ -2710,6 +2742,7 @@ function draw(now){
   function clearWorld(){
     window.OUGroundMarks?.reset();
     __ou_hqWork.reset();
+    window.OUWall.clear(buildings);state.wallDust=[];
     units.length=0; buildings.length=0; bullets.length=0; traces.length=0; missileTrailFades.length=0;
     explosions.length=0; debris.length=0; debrisTrail.length=0; exp1Fxs.length=0;
     if (window.FX){

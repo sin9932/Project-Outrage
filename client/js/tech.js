@@ -4,11 +4,11 @@
  const buildPrereq={
   power:['hq'],refinery:['hq','power'],barracks:['hq','power'],
   factory:['hq','barracks'],radar:['hq','factory','refinery'],
-  turret:['hq','barracks'],repair:['hq','factory']
+  turret:['hq','barracks'],wall:['hq','barracks'],repair:['hq','factory']
  };
  const unitPrereq={
   infantry:['barracks'],engineer:['barracks'],sniper:['barracks','radar'],
-  tank:['factory'],ifv:['factory'],harvester:['factory'],mcv:['factory','repair']
+  tank:['factory'],ifv:['factory'],launcher:['factory','radar'],harvester:['factory'],mcv:['factory','repair']
  };
  // Deployment reserves the yard immediately and enables construction in the same tick.
  // Packing/selling withdraw availability; animation completion is not an extra tech gate.
@@ -27,7 +27,7 @@
  const has=(buildings,team,kind)=>buildings.some(b=>operational(b)&&b.team===team&&b.kind===kind);
  const canUnit=(buildings,team,kind,time=Infinity)=>(unitPrereq[kind]||[]).every(required=>
   buildings.some(b=>operational(b)&&b.team===team&&b.kind===required&&
-   (kind!=='mcv'||time-(b._placedAt||0)>=assemblySeconds(required))));
- const producer=kind=>['tank','harvester','ifv','mcv'].includes(kind)?'factory':'barracks';
+   ((kind!=='mcv'&&kind!=='launcher')||time-(b._placedAt||0)>=assemblySeconds(required))));
+ const producer=kind=>['tank','harvester','ifv','launcher','mcv'].includes(kind)?'factory':'barracks';
  g.OUTech=Object.freeze({buildPrereq,unitPrereq,operational,has,canUnit,producer,assemblySeconds,industrialSellConfig,industrialProgress,beginIndustrialSell});
 })(globalThis);

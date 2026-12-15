@@ -6,7 +6,7 @@
   const D={scale:20,renderSpan:32,deck:.865,heading:Math.PI/2,enter:1.16,open:.91,
     close:.78,hpPerSecond:30,price:5,portOffset:2,
     // Approximate contact track along each vehicle side (half-width, height, travel).
-    tracks:{tank:[1.97,1.36,2.21],ifv:[1.63,1.41,1.98],harvester:[2.03,1.57,2.44],mcv:[1.81,1.52,2.36]}};
+    tracks:{launcher:[1.66,1.61,2.83],tank:[1.97,1.36,2.21],ifv:[1.63,1.41,1.98],harvester:[2.03,1.57,2.44],mcv:[1.81,1.52,2.36]}};
   const clamp=x=>Math.min(1,Math.max(0,x)),smooth=x=>x*x*(3-2*x);
   const stationed=new Set(['open','work','hold']);
   D.vehicle=u=>!!u&&Object.hasOwn(D.tracks,u.kind);

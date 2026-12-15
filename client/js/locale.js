@@ -7,9 +7,9 @@
     ko: {
       // 유닛/건물
       "unit.hq":"건설소(HQ)", "unit.power":"발전소", "unit.refinery":"정제소", "unit.barracks":"막사",
-      "unit.mcv":"MCV", "unit.repair":"수리소", "pregame.mcvRedeploy":"MCV 재배치 가능", "unit.factory":"군수공장", "unit.radar":"레이더", "unit.turret":"센트리건",
+      "unit.mcv":"MCV", "unit.repair":"수리소", "pregame.mcvRedeploy":"MCV 재배치 가능", "unit.factory":"군수공장", "unit.radar":"레이더", "unit.turret":"센트리건", "unit.wall":"방벽",
       "unit.infantry":"보병", "unit.engineer":"엔지니어", "unit.sniper":"저격병", "unit.tank":"경전차",
-      "unit.ifv":"IFV", "unit.harvester":"굴착기",
+      "unit.ifv":"IFV", "unit.launcher":"로켓런처", "unit.harvester":"굴착기",
       // 토스트
       "toast.resume":"재개", "toast.repairMode":"수리 모드", "toast.repairOff":"수리 해제",
       "toast.sellMode":"매각 모드", "toast.sellOff":"매각 해제", "toast.repairSellOff":"수리/매각 해제",
@@ -66,9 +66,9 @@
     },
     en: {
       "unit.hq":"Construction Yard (HQ)", "unit.power":"Power Plant", "unit.refinery":"Refinery", "unit.barracks":"Barracks",
-      "unit.mcv":"MCV", "unit.repair":"Service Depot", "pregame.mcvRedeploy":"Allow MCV redeployment", "unit.factory":"War Factory", "unit.radar":"Radar", "unit.turret":"Sentry Gun",
+      "unit.mcv":"MCV", "unit.repair":"Service Depot", "pregame.mcvRedeploy":"Allow MCV redeployment", "unit.factory":"War Factory", "unit.radar":"Radar", "unit.turret":"Sentry Gun", "unit.wall":"Wall",
       "unit.infantry":"Infantry", "unit.engineer":"Engineer", "unit.sniper":"Sniper", "unit.tank":"Light Tank",
-      "unit.ifv":"IFV", "unit.harvester":"Harvester",
+      "unit.ifv":"IFV", "unit.launcher":"Rocket Launcher", "unit.harvester":"Harvester",
       "toast.resume":"Resumed", "toast.repairMode":"Repair mode", "toast.repairOff":"Repair cancelled",
       "toast.sellMode":"Sell mode", "toast.sellOff":"Sell cancelled", "toast.repairSellOff":"Repair/Sell cancelled",
       "toast.repairOnly":"Buildings only", "toast.repairCant":"Cannot repair", "toast.repairUnneeded":"Repairs not needed",
@@ -120,9 +120,9 @@
     },
     ja: {
       "unit.hq":"建設所(HQ)", "unit.power":"発電所", "unit.refinery":"精製所", "unit.barracks":"兵舎",
-      "unit.mcv":"MCV", "unit.repair":"修理施設", "pregame.mcvRedeploy":"MCV再展開を許可", "unit.factory":"軍需工場", "unit.radar":"レーダー", "unit.turret":"セントリーガン",
+      "unit.mcv":"MCV", "unit.repair":"修理施設", "pregame.mcvRedeploy":"MCV再展開を許可", "unit.factory":"軍需工場", "unit.radar":"レーダー", "unit.turret":"セントリーガン", "unit.wall":"防壁",
       "unit.infantry":"歩兵", "unit.engineer":"エンジニア", "unit.sniper":"スナイパー", "unit.tank":"軽戦車",
-      "unit.ifv":"IFV", "unit.harvester":"採掘車",
+      "unit.ifv":"IFV", "unit.launcher":"ロケットランチャー", "unit.harvester":"採掘車",
       "toast.resume":"再開", "toast.repairMode":"修理モード", "toast.repairOff":"修理解除",
       "toast.sellMode":"売却モード", "toast.sellOff":"売却解除", "toast.repairSellOff":"修理/売却解除",
       "toast.repairOnly":"建物のみ修理可能", "toast.repairCant":"修理不可", "toast.repairUnneeded":"修理不要",
@@ -193,7 +193,7 @@
   L.LOCALE = LOCALE;
 
   // NAME_KO 호환: L.unit(kind) → 현재 언어 유닛/건물명
-  const UNIT_KEYS = ["hq","power","refinery","barracks","factory","radar","turret","infantry","engineer","sniper","tank","ifv","harvester"];
+  const UNIT_KEYS = ["hq","power","refinery","barracks","factory","radar","turret","wall","infantry","engineer","sniper","tank","launcher","ifv","harvester"];
   L.unit = function(kind){
     if (!kind) return "";
     const k = "unit." + kind;

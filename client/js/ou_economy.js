@@ -128,7 +128,7 @@
       const costPerHp = 1.0;
 
       for (const b of buildings){
-        if (!b.alive || b.civ) continue;
+        if (!b.alive || b.civ || b.kind==='wall') continue;
 
         if (b.team===TEAM.ENEMY){
           const recentlyHit = (state.t - (b.lastDamaged||-9999)) < 2.5;
@@ -220,13 +220,17 @@
       tx = clamp(tx, 0, MAP_W - spec.tw);
       ty = clamp(ty, 0, MAP_H - spec.th);
       const wpos = buildingWorldFromTileOrigin(tx, ty, spec.tw, spec.th);
-      if (typeof inBuildRadius !== "function" || !inBuildRadius(TEAM.PLAYER, wpos.cx, wpos.cy) ||
+      if (typeof inBuildRadius !== "function" || !inBuildRadius(TEAM.PLAYER, wpos.cx, wpos.cy,kind) ||
           isBlockedFootprint(tx, ty, spec.tw, spec.th,kind)) {
         ctx.audio?.play('cancel');
         ctx.audio?.say('cannotBuild');
         return;
       }
       const placed = addBuilding(TEAM.PLAYER, kind, tx, ty);
+      if(kind==='wall'){
+        for(const cell of global.OUWall.fill(buildings,TEAM.PLAYER,tx,ty,isBlockedFootprint))
+          addBuilding(TEAM.PLAYER,kind,cell.tx,cell.ty,{wallFill:true});
+      }
       ctx.audio?.assemble(placed);
       if (build.lane && state.buildLane) {
         const lane = state.buildLane[build.lane];
@@ -469,7 +473,7 @@
     // -------------------------
     function tickProduction(dt){
         for (const b of buildings){
-            if (!b.alive || b.civ) continue;
+            if (!b.alive || b.civ || b.kind==='wall') continue;
             const dispatch=b._factoryDispatch;
             let dispatchOwner=dispatch&&buildings.find(x=>x.id===dispatch.ownerId);
             if(dispatch&&!dispatchOwner?.buildQ.includes(dispatch.ticket))dispatchOwner=buildings.find(x=>x.alive&&x.buildQ.includes(dispatch.ticket));
@@ -499,7 +503,7 @@
           if (b.kind==="hq") speed *= 3;
 
           const q=b.buildQ[0];
-          if(q.kind==='mcv'&&!global.OUTech.canUnit(buildings,b.team,'mcv',state.t))continue;
+          if((q.kind==='mcv'||q.kind==='launcher')&&!b._factoryDispatch&&!global.OUTech.canUnit(buildings,b.team,q.kind,state.t))continue;
 
           if (advanceProduction(q, b.team, dt, speed, b.kind)){
             const sp = spawnB.kind==='factory'

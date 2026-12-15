@@ -195,7 +195,7 @@
         if (u.hidden || u.selectable===false) continue;
         const art=global.OUTank3D;
         const useModel=u.kind==="infantry" ? art?.infantryReady : art?.hasSpecialist?.(u.kind) || art?.status==="ready" &&
-          (u.kind==="tank" || u.kind==="engineer" || (u.kind==="mcv" && art.mcvReady) || (u.kind==="harvester" && art.harvesterReady));
+          (u.kind==="tank" || u.kind==="launcher" || u.kind==="engineer" || (u.kind==="mcv" && art.mcvReady) || (u.kind==="harvester" && art.harvesterReady));
         if (useModel) {
           if (art.hitTest(u,m,p,cam.zoom||1,state.t)) return u;
           continue;
@@ -206,7 +206,8 @@
 
       for (let i=buildings.length-1;i>=0;i--){
         const b=buildings[i];
-        if (!b.alive || b.selectable===false) continue;
+        if (!b.alive || (b.selectable===false && b.kind!=='wall')) continue;
+        if(b.kind==='wall'&&(tileOfX(wx)!==b.tx||tileOfY(wy)!==b.ty))continue;
         if (b.civ) continue;
         if (b.team===TEAM.ENEMY && explored && inMap && idx && !explored[TEAM.PLAYER][idx(b.tx,b.ty)]) continue;
 

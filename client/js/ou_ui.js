@@ -139,6 +139,7 @@ r.btnFac = r.btnFac || document.getElementById("bFac");
 r.btnRepair = r.btnRepair || document.getElementById("bRepair");
 r.btnRad = r.btnRad || document.getElementById("bRad");
 r.btnTur = r.btnTur || document.getElementById("bTur");
+r.btnWall = r.btnWall || document.getElementById("bWall");
 
 // Unit buttons
 r.btnInf = r.btnInf || document.getElementById("pInf");
@@ -148,6 +149,7 @@ r.btnTnk = r.btnTnk || document.getElementById("pTnk");
 r.btnHar = r.btnHar || document.getElementById("pHar");
 r.btnMCV = r.btnMCV || document.getElementById("pMCV");
 r.btnIFV = r.btnIFV || document.getElementById("pIFV");
+r.btnLauncher = r.btnLauncher || document.getElementById("pLauncher");
 
 // HUD misc
 
@@ -347,8 +349,9 @@ r.btnSellMode   = r.btnSellMode   || document.getElementById("btnSellMode");
       [r.btnBar, "barracks", "main"], [r.btnFac, "factory", "main"],
       [r.btnRepair, "repair", "main"], [r.btnRad, "radar", "main"],
       [r.btnTur, "turret", "def"],
+      [r.btnWall, "wall", "def"],
       [r.btnInf, "infantry"], [r.btnEng, "engineer"], [r.btnSnp, "sniper"],
-      [r.btnTnk, "tank"], [r.btnHar, "harvester"], [r.btnIFV, "ifv"], [r.btnMCV, "mcv"]
+      [r.btnTnk, "tank"], [r.btnHar, "harvester"], [r.btnIFV, "ifv"], [r.btnMCV, "mcv"], [r.btnLauncher, "launcher"]
     ];
     const badges = new WeakMap();
     function updateProdBadges(env){
@@ -528,7 +531,7 @@ r.btnSellMode   = r.btnSellMode   || document.getElementById("btnSellMode");
         const [btn, kind, lane] = recipes[i];
         if (!btn) continue;
         const requirements = (lane ? tech.buildPrereq : tech.unitPrereq)[kind];
-        const ok = kind === "mcv" ? tech.canUnit(buildings, player, kind, state?.t)
+        const ok = !lane ? tech.canUnit(buildings, player, kind, state?.t)
           : requirements.every(required => owned.has(required));
         if (ok) options |= 1 << i;
         const locked = !ok;
@@ -772,17 +775,7 @@ r.btnSellMode   = r.btnSellMode   || document.getElementById("btnSellMode");
         currentSpawn = v || "left";
         if (typeof onSpawnChange === "function") onSpawnChange(currentSpawn);
         if (mapThumbBadges) {
-          // Each entry owns one fixed socket. Use the same availability result for
-    // input, the visible cameo and the "New construction options" event.
-    const recipes = [
-      [r.btnPow, "power", "main"], [r.btnRef, "refinery", "main"],
-      [r.btnBar, "barracks", "main"], [r.btnFac, "factory", "main"],
-      [r.btnRepair, "repair", "main"], [r.btnRad, "radar", "main"],
-      [r.btnTur, "turret", "def"],
-      [r.btnInf, "infantry"], [r.btnEng, "engineer"], [r.btnSnp, "sniper"],
-      [r.btnTnk, "tank"], [r.btnHar, "harvester"], [r.btnIFV, "ifv"], [r.btnMCV, "mcv"]
-    ];
-    const badges = mapThumbBadges.querySelectorAll(".spawn-badge");
+          const badges = mapThumbBadges.querySelectorAll(".spawn-badge");
           badges.forEach((b, i) => {
             const want = (i === 0) ? "left" : "right";
             b.classList.toggle("selected", currentSpawn === want);
@@ -1381,6 +1374,7 @@ r.btnSellMode   = r.btnSellMode   || document.getElementById("btnSellMode");
       r.btnRepair = r.btnRepair || document.getElementById("bRepair");
       r.btnRad = r.btnRad || document.getElementById("bRad");
       r.btnTur = r.btnTur || document.getElementById("bTur");
+      r.btnWall = r.btnWall || document.getElementById("bWall");
       r.btnPat = r.btnPat || document.getElementById("bPat");
 
       r.btnInf = r.btnInf || document.getElementById("pInf");
@@ -1390,6 +1384,7 @@ r.btnSellMode   = r.btnSellMode   || document.getElementById("btnSellMode");
       r.btnHar = r.btnHar || document.getElementById("pHar");
       r.btnMCV = r.btnMCV || document.getElementById("pMCV");
       r.btnIFV = r.btnIFV || document.getElementById("pIFV");
+      r.btnLauncher = r.btnLauncher || document.getElementById("pLauncher");
 
       bind(r.btnPow, "power");
       bind(r.btnRef, "refinery");
@@ -1398,6 +1393,7 @@ r.btnSellMode   = r.btnSellMode   || document.getElementById("btnSellMode");
       bind(r.btnRepair, "repair");
       bind(r.btnRad, "radar");
       bind(r.btnTur, "turret");
+      bind(r.btnWall, "wall");
 
       bind(r.btnInf, "infantry");
       bind(r.btnEng, "engineer");
@@ -1406,6 +1402,7 @@ r.btnSellMode   = r.btnSellMode   || document.getElementById("btnSellMode");
       bind(r.btnHar, "harvester");
       bind(r.btnMCV, "mcv");
       bind(r.btnIFV, "ifv");
+      bind(r.btnLauncher, "launcher");
     }
 
     function bindGameButtons(env){
@@ -1445,6 +1442,7 @@ r.btnSellMode   = r.btnSellMode   || document.getElementById("btnSellMode");
       const btnFac = $("bFac");
       const btnDepot = $("bRepair");
       const btnTur = $("bTur");
+      const btnWall = $("bWall");
       const btnRad = $("bRad");
       const btnCan = $("bCan");
       const btnToHQ = $("toHQ");
@@ -1457,6 +1455,7 @@ r.btnSellMode   = r.btnSellMode   || document.getElementById("btnSellMode");
       const btnHar = $("pHar");
       const btnMCV = $("pMCV");
       const btnIFV = $("pIFV");
+      const btnLauncher = $("pLauncher");
 
       const btnRepair = $("repair");
       const btnStop = $("stop");
@@ -1476,6 +1475,7 @@ r.btnSellMode   = r.btnSellMode   || document.getElementById("btnSellMode");
       bindOnce(btnFac, "click", "setBuild:factory", ()=>onSetBuild && onSetBuild("factory"));
       bindOnce(btnDepot, "click", "setBuild:repair", ()=>onSetBuild && onSetBuild("repair"));
       bindOnce(btnTur, "click", "setBuild:turret", ()=>onSetBuild && onSetBuild("turret"));
+      bindOnce(btnWall, "click", "setBuild:wall", ()=>onSetBuild && onSetBuild("wall"));
       bindOnce(btnRad, "click", "setBuild:radar", ()=>onRadarBuild ? onRadarBuild() : (onSetBuild && onSetBuild("radar")));
 
       bindOnce(btnPow, "contextmenu", "laneRClick:power", (ev)=>{ ev.preventDefault(); onLaneRClick && onLaneRClick("main", "power"); });
@@ -1485,6 +1485,7 @@ r.btnSellMode   = r.btnSellMode   || document.getElementById("btnSellMode");
       bindOnce(btnDepot, "contextmenu", "laneRClick:repair", (ev)=>{ ev.preventDefault(); onLaneRClick && onLaneRClick("main", "repair"); });
       bindOnce(btnRad, "contextmenu", "laneRClick:radar", (ev)=>{ ev.preventDefault(); onLaneRClick && onLaneRClick("main", "radar"); });
       bindOnce(btnTur, "contextmenu", "laneRClick:turret", (ev)=>{ ev.preventDefault(); onLaneRClick && onLaneRClick("def", "turret"); });
+      bindOnce(btnWall, "contextmenu", "laneRClick:wall", (ev)=>{ ev.preventDefault(); onLaneRClick && onLaneRClick("def", "wall"); });
 
       bindOnce(btnCan, "click", "cancelBuild", ()=>onCancelBuild && onCancelBuild());
       bindOnce(btnToHQ, "click", "goToHQ", ()=>onGoToHQ && onGoToHQ());
@@ -1501,6 +1502,7 @@ r.btnSellMode   = r.btnSellMode   || document.getElementById("btnSellMode");
       bindOnce(btnHar, "click", "queueUnit:harvester", ()=>onQueueUnit && onQueueUnit("harvester"));
       bindOnce(btnMCV, "click", "queueUnit:mcv", ()=>onQueueUnit && onQueueUnit("mcv"));
       bindOnce(btnIFV, "click", "queueUnit:ifv", ()=>onQueueUnit && onQueueUnit("ifv"));
+      bindOnce(btnLauncher, "click", "queueUnit:launcher", ()=>onQueueUnit && onQueueUnit("launcher"));
 
       bindOnce(btnInf, "contextmenu", "unitRClick:infantry", (ev)=>{ ev.preventDefault(); onUnitRClick && onUnitRClick("infantry"); });
       bindOnce(btnEng, "contextmenu", "unitRClick:engineer", (ev)=>{ ev.preventDefault(); onUnitRClick && onUnitRClick("engineer"); });
@@ -1509,6 +1511,7 @@ r.btnSellMode   = r.btnSellMode   || document.getElementById("btnSellMode");
       bindOnce(btnHar, "contextmenu", "unitRClick:harvester", (ev)=>{ ev.preventDefault(); onUnitRClick && onUnitRClick("harvester"); });
       bindOnce(btnMCV, "contextmenu", "unitRClick:mcv", (ev)=>{ ev.preventDefault(); onUnitRClick && onUnitRClick("mcv"); });
       bindOnce(btnIFV, "contextmenu", "unitRClick:ifv", (ev)=>{ ev.preventDefault(); onUnitRClick && onUnitRClick("ifv"); });
+      bindOnce(btnLauncher, "contextmenu", "unitRClick:launcher", (ev)=>{ ev.preventDefault(); onUnitRClick && onUnitRClick("launcher"); });
 
       bindOnce(btnCancelSel, "click", "cancelSel", ()=>onCancelSel && onCancelSel());
       bindOnce(btnRepair, "click", "toggleRepair", ()=>onToggleRepair && onToggleRepair());

@@ -13,6 +13,7 @@
     sniper:   { r:17, hp:125, speed:153, range:1200, dmg:125, rof:2.20, vision:1200, hitscan:true,  cls:"inf", cloak:false },
     // NOTE: game.js uses kind==="tank" but shows name "경전차"
     tank:     { r:25, hp:400, speed:360, range:360, dmg:34, rof:0.90, vision:  680, hitscan:false, cls:"veh", spriteScale:2.0 },
+    launcher: window.OURocket.unit,
     ifv:      { r:24, hp:200, speed:528, range:360, dmg:25, rof:0.85, vision: 520, hitscan:false, cls:"veh", transport:1 },
     mcv: {r:50,hp:3000,speed:210,range:0,dmg:0,rof:0,vision:700,cls:"veh"},
     harvester:{ r:28, hp:1000, speed:250, range:0,   dmg:0,  rof:0,    vision: 520, carryMax:1000, cls:"veh", spriteScale:3.0, spriteScaleX:3.0, spriteScaleY:2.1 }
@@ -20,8 +21,8 @@
 
   const DEFAULT_NAME_KO = {
     hq:"건설소(HQ)", power:"발전소", refinery:"정제소", barracks:"막사",
-    mcv:"MCV", repair:"수리소", factory:"군수공장", radar:"레이더", turret:"센트리건",
-    infantry:"보병", engineer:"엔지니어", sniper:"저격병", tank:"경전차", ifv:"IFV", harvester:"굴착기"
+    mcv:"MCV", repair:"수리소", factory:"군수공장", radar:"레이더", turret:"센트리건", wall:"방벽",
+    infantry:"보병", engineer:"엔지니어", sniper:"저격병", tank:"경전차", ifv:"IFV", launcher:"로켓런처", harvester:"굴착기"
   };
 
   // Keep references stable (game.js holds onto these objects)

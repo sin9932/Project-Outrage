@@ -82,10 +82,10 @@
     function enemyAttackTarget() {
       // Prefer player HQ if alive, else any player building, else any player unit.
       for (const b of buildings) {
-        if (b.alive && !b.civ && b.team === TEAM.PLAYER && b.kind === "hq") return { x: b.x, y: b.y };
+        if (b.alive && !b.civ && b.kind!=='wall' && b.team === TEAM.PLAYER && b.kind === "hq") return { x: b.x, y: b.y };
       }
       for (const b of buildings) {
-        if (b.alive && !b.civ && b.team === TEAM.PLAYER) return { x: b.x, y: b.y };
+        if (b.alive && !b.civ && b.kind!=='wall' && b.team === TEAM.PLAYER) return { x: b.x, y: b.y };
       }
       for (const u of units) {
         if (u.alive && u.team === TEAM.PLAYER) return { x: u.x, y: u.y };
@@ -477,7 +477,7 @@
     }
 
     function unavailableForWave(u){
-      return u.inTransport || u.hidden || u._serviceDepot!=null || u.order?.type==="pursue" ||
+      return !!u.winding || u.inTransport || u.hidden || u._serviceDepot!=null || u.order?.type==="pursue" ||
           (state.t<(u._retaliateUntil||0) && u.target!=null && getEntityById(u.target)?.alive);
     }
     function issueAttackMove(u, dest) {
@@ -522,7 +522,7 @@
       const pHQ = getBuilding(TEAM.PLAYER, "hq");
       if (pHQ) return pHQ;
 
-      const buildingCandidates = buildings.filter(b => b.alive && !b.civ && b.team === TEAM.PLAYER);
+      const buildingCandidates = buildings.filter(b => b.alive && !b.civ && b.kind!=='wall' && b.team === TEAM.PLAYER);
       if (buildingCandidates.length) {
         buildingCandidates.sort((a, b) => dist2(ai.rally.x, ai.rally.y, a.x, a.y) - dist2(ai.rally.x, ai.rally.y, b.x, b.y));
         return buildingCandidates[0];
@@ -699,6 +699,12 @@
         }
         const lateGame = state.t > 900;
         const wantVeh = infRushThreat ? (poor ? 8 : 12) : (lateGame ? 12 : (poor ? 5 : (rich ? 10 : 7)));
+        // Keep the supporting truck behind an established armoured wave.
+        if (!poor && !infRushThreat && ai._tankCount>=3 && fac.buildQ.length<wantVeh &&
+            globalThis.OUTech.canUnit(buildings,TEAM.ENEMY,'launcher',state.t) &&
+            !ai._eUnits.some(u=>u.kind==='launcher') && !fac.buildQ.some(q=>q.kind==='launcher')) {
+          fac.buildQ.push({kind:'launcher',t:0,tNeed:getBaseBuildTime('launcher')/pf,cost:COST.launcher,paid:0});
+        }
         // Mix IFV + tanks. Tanks are mainline; IFV is support (passenger carriers / utility).
         while (fac.buildQ.length < wantVeh) {
           const countIFV = eIFV.length;
@@ -855,7 +861,7 @@
       ai._enemyCenters.length = 0;
       ai._playerTurrets.length = 0;
       for (const b of buildings) {
-        if (!b.alive || b.civ) continue;
+        if (!b.alive || b.civ || b.kind==='wall') continue;
         if (b.team === TEAM.ENEMY) {
           if (b.kind === "hq") hasHQ = true;
           if (b.kind === "factory") hasFac = true;
@@ -930,7 +936,7 @@
         ai.underRushUntil = Math.max(ai.underRushUntil || 0, state.t + 22);
       }
       const rushDefense = state.t < (ai.underRushUntil || 0);
-      const playerBuildingCount = buildings.filter(b => b.alive && !b.civ && b.team === TEAM.PLAYER).length;
+      const playerBuildingCount = buildings.filter(b => b.alive && !b.civ && b.kind!=='wall' && b.team === TEAM.PLAYER).length;
       const finishHim = playerBuildingCount <= 2;
 
       // Defense placement when rich (non-blocking)
@@ -1038,7 +1044,7 @@
             eng.repathCd = 0.35;
           }
         } else {
-        const targets = buildings.filter(b => b.alive && !b.civ && b.team === TEAM.PLAYER && b.attackable !== false);
+        const targets = buildings.filter(b => b.alive && !b.civ && b.kind!=='wall' && b.team === TEAM.PLAYER && b.attackable !== false);
         if (targets.length) {
           const valueOf = (b) => {
             const c = COST[b.kind] || 0;

@@ -62,14 +62,15 @@
           gain.connect(limiter);
           load(group);
         }
+        load('longbow');
       }
       if (context.state === 'suspended') context.resume().catch(() => {});
     } catch (err) { console.warn('[audio] unavailable', err); }
   }
 
-  function source(group, cue, gain, onend, loop = false) {
+  function source(group, cue, gain, onend, loop = false, bank = group) {
     const node = context.createBufferSource(), volume = context.createGain();
-    node.buffer = buffers[group];
+    node.buffer = buffers[bank];
     // start() takes the full excerpt length in source seconds even at 3×.
     if (group === 'effects' && cue[4] != null) node.playbackRate.value = cue[4];
     volume.gain.value = gain;
@@ -206,7 +207,8 @@
 
   // Ignore repeated orders without advancing the take. Field cries stay spatial.
   function radio(kind, intent) {
-    if (!context || paused || ended || !buffers.units || !levels.units) return;
+    const bank = kind==='launcher' ? 'longbow' : 'units';
+    if (!context || paused || ended || !buffers[bank] || !levels.units) return;
     const options = voices[kind]?.[intent];
     if (!options) return;
     const t = context.currentTime, dying = intent === 'death';
@@ -224,7 +226,7 @@
     if (dying) source('units', options[index], .55);
     else {
       speakerKey = null;
-      reply = source('units', options[index], .86, speechEnded);
+      reply = source('units', options[index], .86, speechEnded, false, bank);
     }
   }
 

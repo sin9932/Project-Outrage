@@ -210,6 +210,9 @@ button:disabled {opacity:.56;cursor:not-allowed;filter:grayscale(.75)}
 #bRepair,#pTnk {--column:50%}
 #bFac,#pMCV {--column:66.6667%}
 #bRad,#pHar {--column:83.3333%}
+#bWall::before {left:0;width:100%;background:url("./asset/ui/wall.webp?v=1") center/cover no-repeat}
+#pLauncher::before {left:0;width:100%;background:url("./asset/ui/longbow.webp?v=1") center/cover no-repeat}
+#pLauncher .lbl {font-size:clamp(8px,.56vw,10px);letter-spacing:0}
 #bTur,#pIFV {--column:100%}
 #uiMain .frame:last-child {background:var(--mill),var(--steel);padding:5px 8px}
 #selInfo {

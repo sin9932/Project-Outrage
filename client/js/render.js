@@ -2036,7 +2036,7 @@
     if (ent.kind==="ifv" && ent.passengerId && (ent.passKind==="infantry" || ent.passKind==="sniper")){
       const pass = getEntityById ? getEntityById(ent.passengerId) : null;
       if (pass && pass.alive) rank = pass.veteran || 0;
-    } else if (ent.kind==="infantry" || ent.kind==="sniper" || ent.kind==="tank" || ent.kind==="ifv" || ent.kind==="harvester") {
+    } else if (ent.kind==="infantry" || ent.kind==="sniper" || ent.kind==="tank" || ent.kind==="ifv" || ent.kind==="launcher" || ent.kind==="harvester") {
       rank = ent.veteran || 0;
     }
     if (rank < 1) return;
@@ -2709,13 +2709,13 @@
       const tx=s.tx, ty=s.ty;
       const wpos=buildingWorldFromTileOrigin(tx,ty,spec.tw,spec.th);
 
-      const ok = inBuildRadius(TEAM.PLAYER, wpos.cx, wpos.cy)
+      const ok = inBuildRadius(TEAM.PLAYER, wpos.cx, wpos.cy,kind)
         && !isBlockedFootprint(tx,ty,spec.tw,spec.th,kind);
 
       const ghost={tx,ty,tw:spec.tw,th:spec.th};
       const fp = footprintBlockedMask(tx,ty,spec.tw,spec.th,kind);
 
-      if (!inBuildRadius(TEAM.PLAYER, wpos.cx, wpos.cy)){
+      if (!inBuildRadius(TEAM.PLAYER, wpos.cx, wpos.cy,kind)){
         fp.mask.fill(1);
         fp.blocked = true;
       }
@@ -2733,6 +2733,11 @@
       drawFootprintDiamond(ghost, "rgba(0,0,0,0)", fp.blocked ? "rgba(255,120,120,0.90)" : "rgba(120,255,170,0.90)");
       ctx.globalAlpha=1;
 
+      if(kind==='wall'&&ok){
+        for(const cell of window.OUWall.fill(buildings,TEAM.PLAYER,tx,ty,isBlockedFootprint)){
+          drawFootprintDiamond({...cell,tw:1,th:1},'rgba(120,255,170,.38)','rgba(140,255,194,.94)');
+        }
+      }
       const dspec = DEFENSE[kind];
       if (dspec && dspec.range){
         const ringColor = state.colors.player;
@@ -2758,7 +2763,7 @@
 
     const isBuildingDrawable = ent => !!BUILD[ent.sourceKind || ent.kind];
     const destructionGhosts=[...(window.OUTank3D?.infantryGhosts?.(state.t)||[]),...(window.OUTank3D?.sentryGhosts?.(state.t)||[]),...(window.OUTank3D?.factoryGhosts?.(state.t)||[]),...(window.OUTank3D?.buildingGhosts?.(state.t)||[])];
-    if (window.OUTank3D) window.OUTank3D.beginFrame([...units,...buildings.filter(b=>["turret","factory","hq","repair","barracks","refinery","radar","power"].includes(b.kind)),...destructionGhosts], state.t, {ctx,sprite2D:legacySoldierFrame,width:cam.viewWidth||ctx.canvas.width,project:worldToScreen,zoom:cam.zoom||1,color:u=>u.team===TEAM.PLAYER?state.colors.player:state.colors.enemy,lightPower:u=>u._collapseAt!=null?0:isUnderPower(u.team)?.14:1});
+    if (window.OUTank3D) window.OUTank3D.beginFrame([...units,...bullets.filter(b=>b.kind==="rocketFlight" && isVisibleAt(b.x,b.y)),...buildings.filter(b=>["turret","factory","hq","repair","barracks","refinery","radar","power"].includes(b.kind)),...destructionGhosts], state.t, {ctx,sprite2D:legacySoldierFrame,width:cam.viewWidth||ctx.canvas.width,project:worldToScreen,zoom:cam.zoom||1,color:u=>u.team===TEAM.PLAYER?state.colors.player:state.colors.enemy,lightPower:u=>u._collapseAt!=null?0:isUnderPower(u.team)?.14:1});
     const drawables=[...destructionGhosts];
     for (const b of buildings) if (b.alive) drawables.push(b);
     for (const u of units) if (u.alive) drawables.push(u);
@@ -2861,7 +2866,9 @@
         if (ent.team===TEAM.PLAYER){ fill="rgba(10,40,70,0.9)"; stroke=state.colors.player; }
         if (ent.team===TEAM.ENEMY){  fill="rgba(70,10,10,0.9)"; stroke=state.colors.enemy; }
 
-        if(ent.kind==='hq'){
+        if(ent.kind==='wall'){
+          window.OUWallArt.draw(ctx,ent,screenPos,cam.zoom,stroke,state.t);
+        }else if(ent.kind==='hq'){
           if(!window.OUTank3D?.mcvReady)drawBuildingShadow(ent);
           if(window.OUTank3D?.mcvReady)window.OUTank3D.draw(ctx,ent,screenPos,cam.zoom,ent.team===TEAM.PLAYER?state.colors.player:state.colors.enemy,state.t);
           else drawBuildingSpriteLocal(ent);
@@ -2898,7 +2905,7 @@
         const z = (typeof cam !== "undefined" && cam && typeof cam.zoom==="number") ? cam.zoom : 1;
         const yy = p.y - (Math.max(ent.tw,ent.th)*ISO_Y*z) - 22*z;
         const showHp = (state.selection && state.selection.has(ent.id)) || (state.hover && state.hover.entId===ent.id);
-        if (showHp) drawBuildingHpBlocks(ent);
+        if (showHp&&ent.kind!=='wall') drawBuildingHpBlocks(ent);
         if (ent.grp) drawGroupBadge(p.x + ISO_X*(ent.tw*0.55), yy-14, ent.grp);
 
         ctx.restore();
@@ -2941,7 +2948,7 @@
           if (ent.kind==="tank"){
             drewSprite = window.OUTank3D?.draw(ctx, ent, p, cam.zoom || 1, c, state.t) || false;
             if (!drewSprite) drewSprite = drawLiteTankSprite(ent, p);
-          } else if (ent.kind==="mcv" || ent.kind==="ifv" || ent.kind==="engineer"){
+          } else if (ent.kind==="mcv" || ent.kind==="launcher" || ent.kind==="ifv" || ent.kind==="engineer"){
             drewSprite=window.OUTank3D?.draw(ctx,ent,p,cam.zoom||1,c,state.t)||false;
           } else if (ent.kind==="harvester"){
             drewSprite = window.OUTank3D?.draw(ctx,ent,p,cam.zoom||1,c,state.t)||drawHarvesterSprite(ent,p);
@@ -3004,6 +3011,8 @@
     combatLights.draw(ctx,{project:worldToScreen,visible:isVisibleAt,inView:isInViewport,zoom,
       heightToScreen:window.OUTankConfig.heightToScreen,player:TEAM.PLAYER,teamColors:state.colors,
       bullets,traces,flashes,missileTrailFades});
+    window.OUWallArt.debris(ctx,state.wallDust,state.t,worldToScreen,isVisibleAt,zoom);
+    window.OURocketFX.draw(ctx,bullets,missileTrailFades,worldToScreen,isVisibleAt,zoom,state.t,window.OUTank3D);
 
     for (const tr of traces){
       if(combatLights.litTrace(tr))continue;
