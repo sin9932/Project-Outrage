@@ -123,6 +123,7 @@
     const repairWrenches = ctx.repairWrenches || [];
 
     function tickRepairs(dt){
+      if (!(dt > 0)) return;
       const rate = 35;
       const costPerHp = 1.0;
 
@@ -140,12 +141,21 @@
 
         const wallet = (b.team===TEAM.PLAYER) ? state.player : state.enemy;
 
-        const heal = Math.min(rate*dt, b.hpMax - b.hp);
-        const cost = creditsInt(heal * costPerHp);
-
-        if (wallet.money >= cost){
-          wallet.money = creditsInt((wallet.money || 0) - cost);
+        // Buy whole credits and keep unused fractions on this building.
+        // Pausing a repair must not discard paid work or allow free healing.
+        const prepaid = b.repairCredit || 0;
+        const available = creditsInt(wallet.money) + prepaid;
+        const heal = Math.min(rate * dt, b.hpMax - b.hp, available / costPerHp);
+        if (heal > 0){
+          const used = heal * costPerHp;
+          const cost = Math.max(0, Math.ceil(used - prepaid - 1e-7));
+          wallet.money -= cost;
+          b.repairCredit = Math.max(0, prepaid + cost - used);
           b.hp += heal;
+          // Avoid a one-HP display error at whole points, including the last
+          // affordable point when the wallet runs dry.
+          const whole = Math.round(b.hp);
+          if (Math.abs(b.hp - whole) < 1e-7) b.hp = whole;
 
           b.repairFxCd = (b.repairFxCd||0) - dt;
           if (b.repairFxCd<=0){
@@ -252,13 +262,46 @@
       return clamp((c/1000) * BUILD_SPEED_MIN_PER_1000 * 60, 2.2, 90);
     }
 
-    function tickBuildLanes(dt){
-      // Building production: two independent lanes (main/def) with reservation FIFO.
-      // Each lane: can reserve many -> one active build -> READY (await placement) -> then next.
-      const pf = getPowerFactor(TEAM.PLAYER);
-      const speedBase = pf * GAME_SPEED * BUILD_PROD_MULT;
-      const debugFastBuild = !!(state.debug && state.debug.fastProd); // player-only building fast-complete
+    // Charge the difference between cumulative cost and actual payments.
+    // Per-step rounding would discard the entire drain at high frame rates.
+    function advanceProduction(q, team, dt, speed, laneKey){
+      const player = team === TEAM.PLAYER;
+      const wallet = player ? state.player : state.enemy;
+      const cost = q.cost ?? COST[q.kind] ?? 0;
+      const paid = q.paid || 0;
+      const need = q.tNeed;
+      if (q.t >= need && paid === cost) return true; // waiting for a free exit
+      if (q.paused && !q.autoPaused) return false;
 
+      // Fast production changes duration only. Holds and costs still apply.
+      const step = dt * (player && state.debug?.fastProd ? need : speed);
+      if (!(step > 0)) return false;
+      const budget = Math.min(cost, paid + Math.max(0, creditsInt(wallet.money)));
+      const limit = budget === cost ? need : need * budget / cost;
+      const next = q.t + step;
+      // Another queue can spend the last credit between ticks. Freeze any
+      // fractional progress already made instead of rewinding the clock.
+      q.t = Math.max(q.t, next >= limit - 1e-7 ? limit : next);
+      const total = q.t >= limit ? budget : creditsInt(cost * q.t / need + 1e-7);
+      wallet.money -= total - paid;
+      q.paid = total;
+
+      const waiting = budget < cost && q.t >= limit;
+      if (waiting && !q.autoPaused && player){
+        ctx.audio?.say("funds", laneKey);
+        toast(L ? L("toast.wait") : "대기");
+      }
+      q.paused = q.autoPaused = waiting;
+      return q.t >= need && total === cost;
+    }
+
+    function advanceBuilding(q, team, dt, laneKey){
+      const speed = getPowerFactor(team) * GAME_SPEED * BUILD_PROD_MULT;
+      return advanceProduction(q, team, dt, speed, laneKey);
+    }
+
+    function tickBuildLanes(dt){
+      // Main and defense each hold one active order until placement.
       function startNextIfIdle(lane){
         if (!lane) return;
         if (lane.ready || lane.queue) return;
@@ -279,69 +322,7 @@
         if (lane.ready) return;
 
         const q = lane.queue;
-        const debugFast = debugFastBuild; // buildings are player-only lanes
-        if (debugFast){
-          // Debug fast build: finish this build in ~1s real-time, ignore money/power throttles.
-          q.paused = false; q.autoPaused = false; q._autoToast = false;
-        }
-        // Auto-resume if we were paused only because of insufficient money.
-        if (q.paused){
-          if (q.autoPaused){
-            const costTotalTmp = q.cost || 0;
-            const tNeedTmp = q.tNeed || 0.001;
-            const payRateTmp = (costTotalTmp<=0) ? 0 : (costTotalTmp / tNeedTmp);
-            const canByMoneyTmp = (payRateTmp<=0) ? 1 : (state.player.money / payRateTmp);
-            if (canByMoneyTmp > 0){
-              q.paused = false;
-              q.autoPaused = false;
-              q._autoToast = false;
-            } else {
-              return;
-            }
-          } else {
-            return;
-          }
-        }
-        const speed = debugFast ? (q.tNeed || 1) : speedBase;
-        const want = dt * speed;
-        const costTotal = q.cost || 0;
-        const tNeed = q.tNeed || 0.001;
-        const payRate = (costTotal<=0) ? 0 : (costTotal / tNeed);
-        const canByMoney = debugFast ? want : ((payRate<=0) ? want : (state.player.money / payRate));
-        const delta = Math.min(want, canByMoney);
-        // Out of money => auto-pause (do NOT confuse 'no progress' with 'no money').
-        // If want<=0, we are simply not progressing this frame (pause, power, etc). Don't force a money-wait state.
-        if (delta <= 0){
-          if (want <= 0){
-            return;
-          }
-          // If build time is broken (0), don't auto-pause by money logic.
-          if (tNeed <= 0){
-            return;
-          }
-          if (payRate>0 && (state.player.money / payRate) <= 0){
-            q.paused = true;
-            q.autoPaused = true;
-            if (!q._autoToast){ ctx.audio?.say("funds",laneKey); q._autoToast=true; toast(L ? L("toast.wait") : "대기"); }
-          }
-          return;
-        }
-
-        if (debugFast){
-          q.paid = costTotal;
-        } else {
-          const payInt = creditsInt(payRate * delta);
-          state.player.money = creditsInt((state.player.money || 0) - payInt);
-          q.paid = (q.paid||0) + payInt;
-        }
-        q.t += delta;
-
-          if (q.t >= tNeed - 1e-6){
-          const overPaid = (q.paid||0) - costTotal;
-          if (overPaid > 0) state.player.money = creditsInt((state.player.money || 0) + overPaid);
-          // snap wallet to integer credits to avoid sub-1 drift
-          state.player.money = creditsInt(state.player.money || 0);
-          q.t = tNeed; q.paid = costTotal;
+        if (advanceBuilding(q, TEAM.PLAYER, dt, laneKey)){
           lane.ready = q.kind;
           ctx.audio?.play("complete");
           ctx.audio?.say("complete");
@@ -523,90 +504,12 @@
           const q=b.buildQ[0];
           if(q.kind==='mcv'&&!global.OUTech.canUnit(buildings,b.team,'mcv',state.t))continue;
 
-          const debugFastProd = !!(state.debug && state.debug.fastProd && b.team===TEAM.PLAYER);
-
-          // Debug fast production: player only, finish any queue item in ~1s real-time.
-          // - Enemy is not affected.
-          // - Ignores power + money throttles so it always completes.
-          if (debugFastProd){
-            if (q){ q.paused = false; q.autoPaused = false; }
-            speed = (q && q.tNeed) ? q.tNeed : 1;
-          }
-
-
-          // Money drains while progress advances.
-          const teamWallet = (b.team===TEAM.PLAYER) ? state.player : state.enemy;
-          const costTotal = q.cost ?? (COST[q.kind]||0);
-          const tNeed = q.tNeed || 0.001;
-          const payRate = costTotal / tNeed; // credits per second at 1x speed
-
-          if(q.t < tNeed - 1e-6){
-    // Manual/auto pause support (대기). paused면 절대 비용/진행 없음 (이중 지출 방지).
-    // autoPaused(자금 부족)인 경우, 돈이 다시 생기면 자동으로 재개한다.
-    if (q.paused && !debugFastProd){
-      const teamWalletTmp = (b.team===TEAM.PLAYER) ? state.player : state.enemy;
-      const costTotalTmp = q.cost ?? (COST[q.kind]||0);
-      const tNeedTmp = q.tNeed || 0.001;
-      const payRateTmp = (costTotalTmp<=0 || tNeedTmp<=0) ? 0 : (costTotalTmp / tNeedTmp);
-      const wantTmp = dt * speed;
-      const canByMoneyTmp = (payRateTmp<=0) ? wantTmp : ((teamWalletTmp.money||0) / payRateTmp);
-      if (q.autoPaused && canByMoneyTmp > 0){
-        q.paused = false;
-        q.autoPaused = false;
-      } else {
-        continue; // paused: no spend, no progress
-      }
-    }
-
-          const want = dt * speed;                  // seconds of progress we WANT
-          const canByMoney = debugFastProd ? want : ((payRate<=0) ? want : (teamWallet.money / payRate)); // seconds we CAN afford
-          const delta = Math.min(want, canByMoney);
-
-          // If we can't afford progress now, force-pause. Must be resumed manually via left-click.
-          if (delta <= 0){
-            if (debugFastProd) return;
-            // FIX: '대기 (자금 부족)'가 자금 충분한데도 뜨는 케이스가 있었음.
-            // 원인: speed=0(일시정지/전력/기타)로 want=0인데도 "자금 부족" 경로로 들어가던 문제.
-            // - want<=0이면 그냥 진행이 없는 상태이므로 자동자금대기 처리하지 않는다.
-            // - 돈이 진짜로 부족할 때만 autoPaused로 전환한다.
-            if (want <= 0){
-              continue;
-            }
-            if (payRate>0 && (teamWallet.money / payRate) <= 0){
-              q.paused = true;
-              q.autoPaused = true;
-              if (!q._autoToast && b.team===TEAM.PLAYER){ ctx.audio?.say("funds",b.kind); q._autoToast=true; toast(L ? L("toast.wait") : "대기"); }
-            }
-            continue;
-          }
-
-          const payInt = debugFastProd ? 0 : creditsInt(payRate * delta);
-          if (debugFastProd){
-            q.paid = costTotal;
-          } else {
-            teamWallet.money = creditsInt((teamWallet.money || 0) - payInt);
-            q.paid = (q.paid||0) + payInt;
-          }
-
-          q.t += delta;
-          }
-
-          if (q.t >= tNeed - 1e-6){
-            // snap to complete (refund any float overpay)
-            const overPaid = (q.paid||0) - costTotal;
-            if (overPaid > 0) teamWallet.money = creditsInt((teamWallet.money || 0) + overPaid);
-            // snap wallet to integer credits to avoid sub-1 drift
-            teamWallet.money = creditsInt(teamWallet.money || 0);
-            q.t = tNeed;
-            q.paid = costTotal;
-
+          if (advanceProduction(q, b.team, dt, speed, b.kind)){
             const sp = spawnB.kind==='factory'
               ? global.OUFactory.dispatch(spawnB,q,b,state.t,TILE,(x,y,kind)=>ctx.canFactoryExit(spawnB,kind,x,y))
               : findSpawnPointNear(spawnB, q.kind);
             if (!sp){
               q.spawnReady = true;
-              q.t = tNeed;
-              q.paid = costTotal;
               continue;
             }
             const u = addUnit(spawnB.team, q.kind, sp.x, sp.y);
@@ -824,6 +727,7 @@
 
       // build lanes
       getBaseBuildTime,
+      advanceBuilding,
       tickBuildLanes,
 
       // unit queues

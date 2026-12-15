@@ -630,6 +630,7 @@ const buildingWorldFromTileOrigin = __tileHelpers ? __tileHelpers.buildingWorldF
       cloakBreak: 0,
       cloaked: false,
       repairOn: false,
+      repairCredit: 0,
       repairFxCd: 0,
       alive: true,
       provideR: spec.provideR || 0,
@@ -1294,8 +1295,7 @@ const __ou_ai = (window.OUAi && typeof window.OUAi.create==="function")
       TILE,
       WORLD_W,
       WORLD_H,
-      GAME_SPEED,
-      BUILD_PROD_MULT,
+      advanceBuilding: __ou_econ.advanceBuilding,
       clamp,
       rnd,
       dist2,
@@ -2246,6 +2246,7 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
     // If this exact kind is paused at the head of this lane, left-click resumes.
     if (lane.queue && lane.queue.kind === kind && lane.queue.paused){
       lane.queue.paused = false;
+      lane.queue.autoPaused = false;
       window.OUFieldAudio?.say("building", laneKey);
       toast(L ? L("toast.resume") : "재개");
       return;

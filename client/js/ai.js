@@ -21,8 +21,7 @@
     const TILE = r.TILE || 48;
     const WORLD_W = r.WORLD_W || 0;
     const WORLD_H = r.WORLD_H || 0;
-    const GAME_SPEED = r.GAME_SPEED || 1;
-    const BUILD_PROD_MULT = r.BUILD_PROD_MULT || 1;
+    const advanceBuilding = r.advanceBuilding;
 
     const clamp = r.clamp;
 
@@ -445,32 +444,9 @@
         ai.build.queue = null;
         return;
       }
-      const pf = getPowerFactor(TEAM.ENEMY);
-      const speed = pf * GAME_SPEED * BUILD_PROD_MULT;
-
-      const want = dt * speed;
-      const costTotal = q.cost || 0;
-      const tNeed = q.tNeed || 0.001;
-      const payRate = (costTotal <= 0) ? 0 : (costTotal / tNeed);
-
-      const e = state.enemy;
-      const canByMoney = (payRate <= 0) ? want : (e.money / payRate);
-      const delta = Math.min(want, canByMoney);
-      if (delta <= 0) return;
-
-      const pay = payRate * delta;
-      e.money -= pay;
-      q.paid = (q.paid || 0) + pay;
-      q.t += delta;
-
-      if (q.t >= tNeed - 1e-6) {
-        q.t = tNeed; q.paid = costTotal;
-        if (aiPrereqOk(q.kind, BUILD_PREREQ)) {
-          ai.build.ready = q.kind;
-          ai.build.readySince = state.t;
-        } else {
-          if (costTotal > 0 && state.enemy) state.enemy.money = (state.enemy.money || 0) + costTotal;
-        }
+      if (advanceBuilding(q, TEAM.ENEMY, dt)) {
+        ai.build.ready = q.kind;
+        ai.build.readySince = state.t;
         ai.build.queue = null;
       }
     }
