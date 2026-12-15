@@ -1,4 +1,4 @@
-/* Simulation-owned broad phase. Exact crush rules are unchanged. */
+/* Simulation-owned infantry grid and CPU vehicle response to incoming damage. */
 (function(global){
   global.OUCrushIndex={create({units,UNIT,TEAM,TILE,state,tileOfX,tileOfY,dist2}){
     const cells=new Map(),membership=new Map(),pool=[];
@@ -43,6 +43,36 @@
         }
       }
     }
-    return {rebuild,update,crush};
+    // Only actual attackers enter the list. No map scan or per-frame AI poll.
+    const threats=new WeakMap();
+    function eligible(v,a){
+      return a?.alive && a.team===TEAM.PLAYER && UNIT[a.kind]?.cls==='inf' &&
+        !a.hidden && !a.inTransport && !a.cloaked && a.attackable!==false &&
+        dist2(v.x,v.y,a.x,a.y)<=(TILE*5)**2;
+    }
+    function noteVehicleHit(v,a){
+      if(v.team!==TEAM.ENEMY || v.harvesterDock || v._serviceDepot!=null ||
+          !eligible(v,a) || (v._blockedAttacker===a.id && state.t<v._pursuitRetry))return;
+      let hits=threats.get(v);
+      if(!hits){hits=new Map();threats.set(v,hits);}
+      hits.set(a,state.t);
+    }
+    function nextAttacker(v){
+      const hits=threats.get(v);
+      if(!hits)return null;
+      const current=v.order?.pursuing;
+      let best=null,score=Infinity;
+      for(const [a,hit] of hits){
+        if(!eligible(v,a) || state.t-hit>3.5){hits.delete(a);continue;}
+        // Finish one approach before turning toward the next shooter.
+        if(a.id===current)return a;
+        const d=dist2(v.x,v.y,a.x,a.y);
+        if(d<score){score=d;best=a;}
+      }
+      if(!best)threats.delete(v);
+      return best;
+    }
+    function forget(v){threats.delete(v);}
+    return {rebuild,update,crush,noteVehicleHit,nextAttacker,forget};
   }};
 })(window);

@@ -1010,6 +1010,10 @@ function tryUnloadIFV(ifv){ return __ou_commands && __ou_commands.tryUnloadIFV ?
       window.OUFieldAudio?.at('collapse', target, TILE);
     }
     if (finalDmg>0) {
+      if (target.hp>0 && target.team===TEAM.ENEMY && srcId!=null &&
+          (target.kind==="tank" || target.kind==="harvester")){
+        __ou_sim.noteVehicleHit(target,getEntityById(srcId));
+      }
       const lastDuck = target.duckAt;
       window.OUInfantryMotion?.hit(target,state.t);
       if (target.hp>0 && target.duckAt!==lastDuck) window.OUFieldAudio?.at('cover',target);
@@ -1308,6 +1312,7 @@ const __ou_ai = (window.OUAi && typeof window.OUAi.create==="function")
       inBuildRadius,
       addBuilding,
       findNearestFreePoint,
+      clearReservation,
       setPathTo,
       getEntityById,
       boardUnitIntoIFV,
@@ -1392,49 +1397,8 @@ function resolveUnitOverlaps(){ _sim("resolveUnitOverlaps")(); }
   }
 }
   function recomputePower(){
-  // Prefer economy module's power calc, but fall back if missing/NaN/0/0 while buildings exist.
-  if (isCallable(__ou_econ, "recomputePower")){
-    try { __ou_econ.recomputePower(); }
-    catch(e){ console.warn("[power] econ recomputePower failed", e); }
+    __ou_econ.recomputePower();
   }
-
-  const p = state.player || (state.player = {});
-  const e = state.enemy  || (state.enemy  = {});
-  const hasPlayerBld = buildings.some(b => b && b.alive && !b.civ && b.team === TEAM.PLAYER);
-  const hasEnemyBld  = buildings.some(b => b && b.alive && !b.civ && b.team === TEAM.ENEMY);
-
-  const pOk = Number.isFinite(p.powerProd) && Number.isFinite(p.powerUse);
-  const eOk = Number.isFinite(e.powerProd) && Number.isFinite(e.powerUse);
-  const suspiciousP = hasPlayerBld && ((p.powerProd|0) === 0 && (p.powerUse|0) === 0);
-  const suspiciousE = hasEnemyBld  && ((e.powerProd|0) === 0 && (e.powerUse|0) === 0);
-
-  if (!pOk || !eOk || suspiciousP || suspiciousE){
-    function calc(team){
-      let prod = 0, use = 0;
-      for (const b of buildings){
-        if (!window.OUTech.operational(b) || b.team !== team) continue;
-        if (b.kind === "hq")      prod += (POWER.hqProd || 0);
-        if (b.kind === "power")   prod += (POWER.powerPlant || 0);
-        if (b.kind === "refinery")use  += (POWER.refineryUse || 0);
-        if (b.kind === "barracks")use  += (POWER.barracksUse || 0);
-        if (b.kind === "factory") use  += (POWER.factoryUse || 0);
-        if (b.kind === "radar")   use  += (POWER.radarUse || 0);
-        if (b.kind === "turret")  use  += (POWER.turretUse || 0);
-      }
-      return { prod, use };
-    }
-    const pp = calc(TEAM.PLAYER);
-    p.powerProd = pp.prod;
-    p.powerUse  = pp.use;
-    const ee = calc(TEAM.ENEMY);
-    e.powerProd = ee.prod;
-    e.powerUse  = ee.use;
-  }
-
-  if (isCallable(__ou_econ, "validateTechQueues")){
-    try { __ou_econ.validateTechQueues(); } catch(_){}
-  }
-}
 function clearReservation(u){ _sim("clearReservation")(u); }
 function settleInfantryToSubslot(u, dt){ _sim("settleInfantryToSubslot")(u, dt); }
 function findNearestFreePoint(wx, wy, u, r=3){ return _sim("findNearestFreePoint", {x: wx, y: wy, found: false})(wx, wy, u, r) ?? {x: wx, y: wy, found: false}; }
@@ -1720,7 +1684,8 @@ function getChasePointForAttack(u, t){
   const __ou_commands = (window.OUCommands && typeof window.OUCommands.create === "function")
     ? window.OUCommands.create({
         state, getEntityById, TEAM, BUILD, UNIT, setPathTo, pushOrderFx, showUnitPathFx,
-        canEnterTile, reserveTile, clearReservation, findNearestFreePoint, tileToWorldCenter, tileToWorldSubslot,
+        canEnterTile, clearReservation, findNearestFreePoint, tileToWorldCenter, tileToWorldSubslot,
+        infantrySlots:(tx,ty)=>infSlotMask0[idx(tx,ty)], isBlockedWorldPointEx,
         inMap, snapWorldToTileCenter, buildFormationOffsets, shouldIgnoreCmd, stampCmd,
         TILE, getClosestPointOnBuilding, getChasePointForAttack, tileOfX, tileOfY, toast, L, INF_SLOT_MAX, clamp,
         dist2, updateSelectionUI
@@ -2656,9 +2621,9 @@ function tickEconomyPost(dt){
     return { m2: null, m3: null };
   }
 
-function updatePowerBar() {
+function updatePowerBar(dt) {
   if (!__ou_ui || !__ou_ui.updatePowerBar) return;
-  __ou_ui.updatePowerBar({ state, clamp });
+  __ou_ui.updatePowerBar({ state, dt });
 }
 
 function pushClickWave(wx, wy, color){
@@ -3225,7 +3190,7 @@ function sanityCheck(){
       window.OUFieldAudio?.power(isUnderPower(TEAM.PLAYER));
       sanityCheck();
       } // simulation substeps
-      updatePowerBar();
+      updatePowerBar(dt);
       updateSelectionUI();
   setButtonText();
 

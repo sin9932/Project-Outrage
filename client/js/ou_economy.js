@@ -242,15 +242,12 @@
     // Power / rates
     // -------------------------
     function getPowerFactor(team){
-        const p = team===TEAM.PLAYER ? state.player : state.enemy;
-        if (p.powerUse<=0) return 1;
-        if (p.powerProd>p.powerUse) return 1;
-        return 0.5;
-      }
+      return isUnderPower(team) ? .5 : 1;
+    }
     function isUnderPower(team){
-        const p = team===TEAM.PLAYER ? state.player : state.enemy;
-        return (p.powerUse>0 && p.powerProd <= p.powerUse);
-      }
+      const p = team===TEAM.PLAYER ? state.player : state.enemy;
+      return p.powerUse>0 && p.powerProd<=p.powerUse;
+    }
 
     // -------------------------
     // Build lane timing
@@ -552,25 +549,33 @@
     // -------------------------
     // Power recompute + tech queue validation
     // -------------------------
+    // Only operational plants scale with HP. Record changes even when repair
+    // increments are smaller than one displayed power unit.
+    const plantHp = new WeakMap();
+    const drain = {
+      refinery:POWER.refineryUse, barracks:POWER.barracksUse, factory:POWER.factoryUse,
+      radar:POWER.radarUse, turret:POWER.turretUse
+    };
     function recomputePower(){
-        const calc=(team)=>{
-          let prod=0,use=0;
-          for (const b of buildings){
-            if (!global.OUTech.operational(b)||b.team!==team) continue;
-            if (b.kind==="hq") prod+=POWER.hqProd;
-            if (b.kind==="power") prod+=POWER.powerPlant;
-            if (b.kind==="refinery") use+=POWER.refineryUse;
-            if (b.kind==="barracks") use+=POWER.barracksUse;
-            if (b.kind==="factory") use+=POWER.factoryUse;
-            if (b.kind==="radar") use+=POWER.radarUse;
-            if (b.kind==="turret") use+=POWER.turretUse;
-          }
-          return {prod,use};
-        };
-        const p=calc(TEAM.PLAYER); state.player.powerProd=p.prod; state.player.powerUse=p.use;
-        const e=calc(TEAM.ENEMY);  state.enemy.powerProd=e.prod;  state.enemy.powerUse=e.use;
-        validateTechQueues();
+      const {player,enemy}=state;
+      player.powerProd=player.powerUse=enemy.powerProd=enemy.powerUse=0;
+      for (const b of buildings){
+        if (!global.OUTech.operational(b)) continue;
+        const grid=b.team===TEAM.PLAYER ? player : b.team===TEAM.ENEMY ? enemy : null;
+        if (!grid) continue;
+        if (b.kind==="power"){
+          const hp=clamp(b.hp,0,b.hpMax);
+          grid.powerProd+=POWER.powerPlant*hp/b.hpMax;
+          const prev=plantHp.get(b);
+          if (prev!==undefined && prev!==hp) grid.powerPulse=(grid.powerPulse||0)+1;
+          plantHp.set(b,hp);
+        } else if (b.kind==="hq") grid.powerProd+=POWER.hqProd;
+        else grid.powerUse+=drain[b.kind]||0;
       }
+      player.powerProd=Math.round(player.powerProd);
+      enemy.powerProd=Math.round(enemy.powerProd);
+      validateTechQueues();
+    }
 
     function validateTechQueues(){
         // If tech prerequisites are lost, remove invalid reservations/queues so they don't soft-lock construction.

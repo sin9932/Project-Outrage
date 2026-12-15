@@ -37,6 +37,7 @@
   margin:0 1px;height:55%;position:relative;overflow:hidden;
   background:#111316;border:1px solid #000;box-shadow:0 -2px #858389,0 2px #858389;
 }
+#powerBar:focus-visible {outline:1px solid #fff8ca}
 #powerFill,#powerNeed {position:absolute;left:0;right:0;bottom:0;height:0;pointer-events:none}
 #powerFill {background:linear-gradient(to top,#ff3028,#fd6730 12%,#ffdb28 26%,#d9ff3e 43%,#28ed4f 61%,#3eff70)}
 #powerFill.overload {background:linear-gradient(#ffca36,#ff4e19 38%,#fb2319)}
@@ -328,8 +329,9 @@ button:disabled {opacity:.56;cursor:not-allowed;filter:grayscale(.75)}
       font-size: 12px;
       font-weight: 800;
       pointer-events:none;
-      z-index: 999;
+      z-index: 9999;
       display:none;
+      font-variant-numeric:tabular-nums;
       white-space:nowrap;
     }
 

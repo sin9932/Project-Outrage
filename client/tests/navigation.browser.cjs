@@ -23,13 +23,11 @@ if(performance.now()-started<4500)requestAnimationFrame(sample);else resolve(sam
 requestAnimationFrame(sample);
 }),ids);
 assert(motion.some(s=>s.flow),'Group flow route was not exercised');
-assert(!motion.some(s=>s.phase==='turret')&&motion.some(s=>s.phase==='hull')&&motion.some(s=>s.phase==='drive'),'Hull steering should not wait for the turret');
+assert(!motion.some(s=>s.phase==='turret')&&motion.some(s=>s.phase==='arc')&&motion.some(s=>s.phase==='drive'),'Hull steering should not wait for the turret');
 assert(motion.some(s=>s.distance>1),'Group never moved');
 assert(motion.every(s=>s.error<.081),'Velocity does not match hull yaw');
-// One frame can hold several simulation steps, so the frame in which a tank stops
-// driving and starts to turn may still carry distance. Judge the frames after it.
-assert(motion.some(s=>s.turning&&s.phase==='hull'),'No sustained turn was sampled');
-assert(motion.filter(s=>s.turning&&(s.phase==='turret'||s.phase==='hull')).every(s=>s.distance<.01),'Tank slid while turning');
+assert(motion.some(s=>s.turning && s.phase==='arc' && s.distance>.01),'Tank pivoted without driving');
+assert(!motion.some(s=>s.phase==='hull'),'Tank regressed to pivot-only steering');
 const ground=[];
 for(const corner of [[.05,.05],[.95,.05],[.05,.95],[.95,.95]]){
  const target=await p.evaluate(({ids,corner})=>{const g=OUTankTest,u=g.getEntityById(ids[0]),T=g.TILE;

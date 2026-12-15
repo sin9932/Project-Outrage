@@ -277,12 +277,6 @@
       return (u.team===TEAM.ENEMY) ? Math.max(0.08, base*0.5) : base;
     }
 
-    function isInfantryUnit(e){
-      if (!e || !e.alive) return false;
-      if (BUILD[e.kind]) return false;
-      return (UNIT[e.kind]?.cls==="inf");
-    }
-
     function canCrushInf(u){
       return !!u && (u.kind==="tank" || u.kind==="harvester" || u.kind==="mcv");
     }
@@ -383,14 +377,14 @@
       infSlotMask1.fill(0);
       // Rebuild reservations from units (kept in u.resTx/u.resTy)
       for (const u of units){
-        if (!u.alive) continue;
+        if (!u.alive || u.inTransport) continue;
         if (u.resTx!=null && u.resTy!=null && inMap(u.resTx,u.resTy)){
           const ri = idx(u.resTx,u.resTy);
           if ((occResId[ri]|0)===0) occResId[ri]=u.id;
         }
       }
       for (const u of units){
-        if (!u.alive) continue;
+        if (!u.alive || u.inTransport) continue;
         if (u.sepCd && u.sepCd>0){ u.sepCd -= dt; if (u.sepCd<=0){ u.sepCd=0; u.sepOx=0; u.sepOy=0; } }
         const tx=tileOfX(u.x), ty=tileOfY(u.y);
         if (!inMap(tx,ty)) continue;
@@ -453,7 +447,7 @@
           occInf[ni] = Math.min(255, (occInf[ni]||0) + 1);
           let mask = (u.team===0) ? infSlotMask0[ni] : infSlotMask1[ni];
           let slot = -1;
-          if (u.navSlot!=null && u.navSlotTx===newTx && u.navSlotTy===newTy) slot = (u.navSlot&3);
+          if (u.navSlot!=null && u.navSlotTx===newTx && u.navSlotTy===newTy && !(mask & (1<<u.navSlot))) slot=u.navSlot;
           else if (u.subSlot!=null && u.subSlotTx===newTx && u.subSlotTy===newTy && ((mask>>(u.subSlot&3))&1)===0) slot = (u.subSlot&3);
           if (slot<0){ for (let s=0;s<4;s++){ if (((mask>>s)&1)===0){ slot=s; break; } } if (slot<0) slot=0; }
           u.subSlot=slot; u.subSlotTx=newTx; u.subSlotTy=newTy;
@@ -1261,8 +1255,6 @@
 
     function isReservedByOther(u, tx, ty){
       if (!inMap(tx,ty)) return false;
-      const cls = (UNIT[u.kind] && UNIT[u.kind].cls) ? UNIT[u.kind].cls : "";
-      if (cls==="inf") return false;
       const i = idx(tx,ty);
       const rid = occResId[i]|0;
       return (rid!==0 && rid!==u.id);
@@ -1382,7 +1374,7 @@
     function canEnterTile(u,tx,ty){
       if(!inMap(tx,ty)||!isWalkableTile(tx,ty,u)||isReservedByOther(u,tx,ty))return false;
       const cls=UNIT[u.kind]?.cls||'',c=tileToWorldCenter(tx,ty);
-      if((cls!=='veh'&&isSqueezedTile(tx,ty))||isBlockedWorldPoint(u,c.x,c.y))return false;
+      if(isBlockedWorldPoint(u,c.x,c.y))return false;
       const i=idx(tx,ty),self=u.alive&&Number.isFinite(u.id)&&tileOfX(u.x)===tx&&tileOfY(u.y)===ty?1:0;
       if(cls==='veh'){
         if(canCrushInf(u)){
@@ -1435,18 +1427,23 @@
       const isLastTile = (u.pathI >= u.path.length - 1);
       let wx = (p.tx+0.5)*TILE, wy = (p.ty+0.5)*TILE;
       const ni = idx(p.tx,p.ty);
-      let mask = (u.team===0) ? infSlotMask0[ni] : infSlotMask1[ni];
-      let slot = -1;
-      if (u.navSlot!=null && u.navSlotTx===p.tx && u.navSlotTy===p.ty){ slot = (u.navSlot & 3); }
-      else {
-        for (let s=0; s<4; s++){ if (((mask>>s)&1)===0){ slot=s; break; } }
-        if (slot>=0){
-          u.navSlot=slot; u.navSlotTx=p.tx; u.navSlotTy=p.ty;
-          mask = (mask | (1<<slot)) & 0x0F;
-          if (u.team===0) infSlotMask0[ni] = mask; else infSlotMask1[ni] = mask;
+      // A transit cell does not own a destination slot. Recheck its actual
+      // occupants on entry, not when starting an entire tile away.
+      const mask = u.team===0 ? infSlotMask0[ni] : infSlotMask1[ni];
+      const inside=curTx===p.tx && curTy===p.ty;
+      const desired=isLastTile ? u.order?.subSlot : null;
+      let slot=inside ? u.subSlot : desired;
+      if (!inside && (slot==null || (mask & (1<<slot)))){
+        slot=-1;
+        for (let s=0; s<INF_SLOT_MAX; s++){
+          if (!(mask & (1<<s))){slot=s;break;}
         }
       }
-      if (slot>=0 && isLastTile){ const sp=tileToWorldSubslot(p.tx,p.ty,slot); wx=sp.x; wy=sp.y; }
+      u.navSlot=slot>=0?slot:null;u.navSlotTx=p.tx;u.navSlotTy=p.ty;
+      if (slot>=0 && isLastTile && inside){
+        const sp=tileToWorldSubslot(p.tx,p.ty,slot);
+        if (!isBlockedWorldPoint(u,sp.x,sp.y)){wx=sp.x;wy=sp.y;}
+      }
 
       if (u.holdPos && curTx===p.tx && curTy===p.ty){ u.vx=0; u.vy=0; return false; }
 
@@ -1455,33 +1452,6 @@
         const _combatOrder = (u.order && (u.order.type==="attack" || u.order.type==="attackmove"));
         const _canEnter = (_combatOrder && _tGoal && BUILD[_tGoal.kind]) ? canEnterTileGoal(u, p.tx, p.ty, _tGoal) : canEnterTile(u, p.tx, p.ty);
         if (!_canEnter || !reserveTile(u, p.tx, p.ty)){
-          if (slot<0){
-            u.vx=0; u.vy=0;
-            u.queueWaitT = (u.queueWaitT||0) + dt;
-            if (u.queueWaitT > 1.0 && (u._queueRetryT==null || (state.t - u._queueRetryT) > 0.6)){
-              u._queueRetryT = state.t;
-              const goalWx = (p.tx+0.5)*TILE, goalWy = (p.ty+0.5)*TILE;
-              const spot = findNearestFreePoint(goalWx, goalWy, u, 4);
-              if (spot && spot.found && (spot.x!==goalWx || spot.y!==goalWy)){
-                const nTx = tileOfX(spot.x), nTy = tileOfY(spot.y);
-                if (canEnterTile(u, nTx, nTy)){
-                  u.queueWaitT = 0;
-                  setPathTo(u, spot.x, spot.y);
-                  return true;
-                }
-              }
-            }
-            if (u.queueWaitT > 2.5 && u.order && (u.order.x!=null || u.order.tx!=null)){
-              const gx = (u.order.tx!=null) ? (u.order.tx+0.5)*TILE : (u.order.x!=null ? u.order.x : u.x);
-              const gy = (u.order.ty!=null) ? (u.order.ty+0.5)*TILE : (u.order.y!=null ? u.order.y : u.y);
-              if ((u._queueRetryT==null || (state.t - u._queueRetryT) > 1.2)){
-                u._queueRetryT = state.t; u.queueWaitT = 0;
-                setPathTo(u, gx, gy);
-                return true;
-              }
-            }
-            return false;
-          }
           const pi = idx(p.tx, p.ty);
           const blockedByEnemy = (occTeam && occTeam[pi]!==0 && occTeam[pi]!==u.team);
           const blockerId = blockedByEnemy ? (occAnyId && occAnyId[pi]|0) : 0;
@@ -1511,14 +1481,12 @@
       const ARRIVE_EPS = 4;
       if (d < ARRIVE_EPS){
         if (u.pathI >= (u.path.length-1)){
-          const slot2 = (u.navSlot!=null && u.navSlotTx===p.tx && u.navSlotTy===p.ty) ? (u.navSlot&3) : ((u.order && u.order.tx===p.tx && u.order.ty===p.ty && u.order.subSlot!=null) ? (u.order.subSlot|0) : (u.subSlot|0));
-          const sp = tileToWorldSubslot(p.tx, p.ty, slot2);
-          u.x = sp.x; u.y = sp.y; u.vx = 0; u.vy = 0; u.holdPos = true;
-          u.subSlot = slot2; u.subSlotTx = p.tx; u.subSlotTy = p.ty;
+          u.x=wx;u.y=wy;u.vx=u.vy=0;u.holdPos=true;
         }
         u.pathI++; clearReservation(u);
         if (u.pathI >= u.path.length){
           u.vx = 0; u.vy = 0; u.path = null; u.pathI = 0; clearReservation(u);
+          if(u.order?.formation)u.order.formation.arrived=true;
           const ot2 = (u.order && u.order.type) ? u.order.type : null;
           if (ot2==="attackmove"){ u.guard={x0:u.x,y0:u.y}; u.order={type:"guard",x:u.x,y:u.y,tx:null,ty:null}; }
           else if (ot2==="move"||ot2==="guard_return"){ u.order={type:"idle",x:u.x,y:u.y,tx:null,ty:null}; }
@@ -1532,12 +1500,12 @@
       u.queueWaitT = 0;
       const speed = getMoveSpeed(u)||80;
       const baseStep = speed * dt;
-      const easeIn = (d < 18) ? Math.max(0.4, d/18) : 1;
+      const easeIn = (isLastTile && d < 18) ? Math.max(0.4, d/18) : 1;
       const step = Math.min(baseStep * easeIn, d);
       const ax = dx/(d||1), ay = dy/(d||1);
       const nx = u.x + ax*step, ny = u.y + ay*step;
       const ntx = tileOfX(nx), nty = tileOfY(ny);
-      if (!isWalkableTile(ntx,nty)){ u.vx=0; u.vy=0; return false; }
+      if (!isWalkableTile(ntx,nty,u)){ u.vx=0; u.vy=0; return false; }
       if (ntx!==curTx || nty!==curTy){
         if (!canEnterTile(u, ntx, nty) || isReservedByOther(u, ntx, nty)){ u.vx=0; u.vy=0; return false; }
       }
@@ -1564,6 +1532,7 @@
       u.vx=u.vy=0;u.blockT=0;u.stuckTime=0;
       u.waitingForTile=false;clearReservation(u);
       if(trafficGoal){setPathTo(u,(trafficGoal.tx+.5)*TILE,(trafficGoal.ty+.5)*TILE);return;}
+      if(u.order?.formation)u.order.formation.arrived=true;
       if(ot==="move"&&u.order.parkForService){u.order.type="serviceWait";return;}
       if(ot==='attackmove'){
         u.guard={x0:u.x,y0:u.y};u.order={type:'guard',x:u.x,y:u.y,tx:null,ty:null};
@@ -1629,10 +1598,14 @@
         const sx=Math.sign(p.tx-tx),sy=Math.sign(p.ty-ty);
         const adjacent=Math.abs(p.tx-tx)<=1&&Math.abs(p.ty-ty)<=1;
         const corner=sx&&sy&&(!isWalkableTile(tx+sx,ty,u)||!isWalkableTile(tx,ty+sy,u));
-        if(!adjacent||corner||!canEnterTile(u,p.tx,p.ty)||!reserveTile(u,p.tx,p.ty))
-          return waitVehicleRoute(u,dt);
+        if(!adjacent||corner||!isWalkableTile(p.tx,p.ty,u))return waitVehicleRoute(u,dt);
+        if(!canEnterTile(u,p.tx,p.ty)||!reserveTile(u,p.tx,p.ty)){
+          // A column can already start turning and closing distance inside
+          // its own tile. Entry itself is always checked below.
+          if(u.kind!=='tank' || d<TILE*.73)return waitVehicleRoute(u,dt);
+        }
       }
-      const ax=dx/d,ay=dy/d;
+      let ax=dx/d,ay=dy/d;
       const motion=u.kind==='mcv'?globalThis.OUMCV:u.kind==='harvester'?globalThis.OUHarvester:
         (u.kind==='tank'||u.kind==='ifv')?globalThis.OUTankMotion:null;
       if(motion&&!motion.drive(u,ax,ay,dt,worldVecToDir8)){
@@ -1643,21 +1616,82 @@
         u.bodyYaw=Math.atan2(ay,ax);u.bodyDir=u.dir=worldVecToDir8(ax,ay);
         u.faceDir=u.dir;u.travelPhase='drive';
       }
-      const speed=getMoveSpeed(u);
-      // Instant cruise speed; the last step stops exactly at the cell centre.
+      const arc=u.kind==='tank'&&u.travelPhase==='arc';
+      let speed=getMoveSpeed(u);
+      if(arc && leaving && tx!==p.tx && ty!==p.ty &&
+          (!canEnterTile(u,p.tx,ty) || !canEnterTile(u,tx,p.ty))){
+        u.turningToPath=true;u.vx=u.vy=0;return true;
+      }
+      if(arc){
+        speed=motion.turnSpeed(u,speed,d);
+        ax=Math.cos(u.bodyYaw);ay=Math.sin(u.bodyYaw);
+      }
       const step=Math.min(d,speed*dt);
       const nx=u.x+ax*step,ny=u.y+ay*step,ntx=tileOfX(nx),nty=tileOfY(ny);
+      // Do not swing through a wall or drift into another lane on a tight turn.
+      if(arc && (ntx!==tx||nty!==ty) && (ntx!==p.tx||nty!==p.ty)){
+        u.turningToPath=true;u.vx=u.vy=0;
+        return true;
+      }
       if(!isWalkableTile(ntx,nty,u)||isBlockedWorldPoint(u,nx,ny))return waitVehicleRoute(u,dt);
       if((ntx!==tx||nty!==ty)&&(!canEnterTile(u,ntx,nty)||isReservedByOther(u,ntx,nty)))
         return waitVehicleRoute(u,dt);
       u.x=nx;u.y=ny;u.vx=ax*step/Math.max(dt,.001);u.vy=ay*step/Math.max(dt,.001);
       u.blockT=0;u.stuckT=0;u.holdPos=false;
-      if(step>=d-1e-7){
-        // Exact centres keep every following grid segment at one of 8 headings.
+      if(!arc && step>=d-1e-7){
         u.x=wx;u.y=wy;u.pathI++;clearReservation(u);
         if(u.pathI>=u.path.length)finishVehicleRoute(u);
       }
       return true;
+    }
+
+    // A one-cell passage cannot accommodate two columns travelling in
+    // opposite directions. Discover the pinch point once per route. Grant
+    // priority to the first column to approach, keeping the far exit free.
+    const passages=new Map();
+    function passageOnRoute(u,path,from=1){
+      if (!u.order.formation || !path) return null;
+      for(let i=from;i+1<path.length;i++){
+        const a=path[i-1],b=path[i],c=path[i+1];
+        const dx=b.tx-a.tx,dy=b.ty-a.ty;
+        if(Math.abs(dx)+Math.abs(dy)!==1 || c.tx-b.tx!==dx || c.ty-b.ty!==dy)continue;
+        if(isWalkableTile(b.tx+dy,b.ty-dx,u)||isWalkableTile(b.tx-dy,b.ty+dx,u))continue;
+        // Both directions must recognise the same corridor, including on
+        // a replan partway through a multi-cell bridge.
+        const narrow=(x,y)=>isWalkableTile(x,y,u) && !isWalkableTile(x+dy,y-dx,u) && !isWalkableTile(x-dy,y+dx,u);
+        let first=0,last=0;
+        while(narrow(b.tx+(first-1)*dx,b.ty+(first-1)*dy))first--;
+        while(narrow(b.tx+(last+1)*dx,b.ty+(last+1)*dy))last++;
+        const x=b.tx+first*dx,y=b.ty+first*dy;
+        const origin=Math.min(idx(x,y),idx(b.tx+last*dx,b.ty+last*dy));
+        return {order:u.order,key:origin*2+u.team,x:x+.5,y:y+.5,dx,dy,length:last-first,next:i+last+1};
+      }
+      return null;
+    }
+    function updatePassages(){
+      for(const gate of passages.values())gate.active=false;
+      for(const u of units){
+        const p=u._passage;
+        if(!p)continue;
+        if(!u.alive || u.inTransport || u.order!==p.order || !u.path){u._passage=null;continue;}
+        const x=p.x-u.x/TILE,y=p.y-u.y/TILE;
+        const ahead=x*p.dx+y*p.dy;
+        if(ahead < -p.length-2){
+          u._passage=passageOnRoute(u,u.path,Math.max(p.next,u.pathI,1));
+          continue;
+        }
+        if(ahead>7 || Math.abs(x*p.dy-y*p.dx)>7){p.wait=false;continue;}
+        let gate=passages.get(p.key);
+        if(!gate){
+          gate={dx:p.dx,dy:p.dy,active:true};
+          passages.set(p.key,gate);
+        }
+        const wait=(gate.dx!==p.dx || gate.dy!==p.dy) && ahead>2 && ahead<6;
+        if(wait && !p.wait)clearReservation(u);
+        p.wait=wait;
+        if(gate.dx===p.dx && gate.dy===p.dy)gate.active=true;
+      }
+      for(const [key,gate] of passages)if(!gate.active)passages.delete(key);
     }
 
     function followPath(u,dt){
@@ -1767,7 +1801,7 @@
   // Searches are synchronous; occupancy cannot change during one search.
   // Reuse storage only across completed searches, and reset every memo each time.
   let occPathWorkspace=null;
-  function aStarPathOcc(u, sx, sy, gx, gy){
+  function aStarPathOcc(u, sx, sy, gx, gy, formation=null){
       if (!inMap(sx,sy) || !inMap(gx,gy)) return null;
       const W=MAP_W, H=MAP_H, N=W*H;
       const s=sy*W+sx, g=gy*W+gx;
@@ -1809,38 +1843,56 @@
         return best;
       }
       gScore[s]=0;fScore[s]=h(sx,sy,gx,gy);push(s);
-      let expanded = 0;
-
+      let expanded=0,end=-1,alternative=-1,bestDist=Infinity;
+      const maxDistance=formation ? (formation.radius+TILE*1.45)**2 : 0;
       const dirs = [
         [1,0,1],[-1,0,1],[0,1,1],[0,-1,1],
         [1,1,1.42],[1,-1,1.42],[-1,1,1.42],[-1,-1,1.42],
       ];
 
       while (openN>0){
-        if (expanded >= MAX_ASTAR_EXPAND) return null;
+        if (expanded>=MAX_ASTAR_EXPAND || (alternative!==-1 && expanded>90)) break;
         expanded++;
         const best=pop();
 
         const cx=best%W, cy=(best/W)|0;
-        if (best===g) break;
+        if (best===g){end=g;break;}
         closed[best]=1;
 
+        // The rear rank can arrive after its inner goal has been surrounded.
+        // Keep the nearest reachable opening on the edge of this same group.
+        if (formation && formation.arrived && (best===s || enter[best]===2)){
+          const d=dist2((cx+.5)*TILE,(cy+.5)*TILE,formation.x,formation.y);
+          if (d<=maxDistance && d<bestDist){bestDist=d;alternative=best;}
+        }
         for (let di=0;di<dirs.length;di++){
           const nx=cx+dirs[di][0], ny=cy+dirs[di][1];
           if (!inMap(nx,ny)) continue;
-          if (dirs[di][0]!==0 && dirs[di][1]!==0){
-            if (!isWalkableTile(cx+dirs[di][0], cy,u) || !isWalkableTile(cx, cy+dirs[di][1],u)) continue;
-          }
+          if (di>=4 && (!isWalkableTile(nx,cy,u) || !isWalkableTile(cx,ny,u))) continue;
           const ni=ny*W+nx;
           if (closed[ni]) continue;
           if (!isWalkableTile(nx,ny,u)) continue;
-          if (!(nx===sx && ny===sy) && !(nx===gx && ny===gy)){
-            // canEnterTile already includes reservations. A memo is private to
-            // this unit/search; the next search sees all occupancy changes.
-            if(!enter[ni])enter[ni]=canEnterTile(u,nx,ny)?2:1;
+          let cost=dirs[di][2];
+          if (di>=4 && best===s && (!canEnterTile(u,nx,cy) || !canEnterTile(u,cx,ny))) cost+=2;
+          if (ni!==s && (ni!==g || formation)){
+            // Queue behind a moving ally instead of treating every column as
+            // a solid wall. Idle blockers and all terrain remain hard barriers.
+            if(!enter[ni]){
+              if(canEnterTile(u,nx,ny))enter[ni]=2;
+              else {
+                const other=getEntityById(occResId[ni]||occAnyId[ni]);
+                enter[ni]=other && other.team===u.team && !other._passage?.wait &&
+                  (other.order?.type==='move'||other.order?.type==='attackmove') &&
+                  !isBlockedWorldPoint(u,(nx+.5)*TILE,(ny+.5)*TILE) ? 3 : 1;
+              }
+            }
             if(enter[ni]===1)continue;
+            if(enter[ni]===3){
+              if(formation?.arrived && u.blockT>.12 && best===s &&
+                 dist2(u.x,u.y,formation.x,formation.y)<=maxDistance)continue;
+              cost+=best===s && u.blockT>.12 ? 4 : .04;
+            }
           }
-          const cost=dirs[di][2];
           const tent=gScore[best]+cost;
           if (tent < gScore[ni]){
             came[ni]=best;
@@ -1857,10 +1909,10 @@
         }
       }
 
-      if (came[g]===-1 && g!==s) return null;
-
+      if (end===-1)end=alternative;
+      if (end===-1)return null;
       const path=[];
-      let cur=g;
+      let cur=end;
       path.push(cur);
       while (cur!==s){
         cur=came[cur];
@@ -1946,7 +1998,7 @@
         tx=next.tx;ty=next.ty;
       }
       u.path=path;u.pathI=0;
-      if(path.length>1&&Math.hypot(u.x-(path[0].tx+.5)*TILE,u.y-(path[0].ty+.5)*TILE)<.001)u.pathI=1;
+      if(path.length>1)u.pathI=1;
       u.navGoal={tx:fg.gTx,ty:fg.gTy};
     }
     return followVehiclePath(u,dt);
@@ -1967,7 +2019,7 @@
     }
     _pathFindBudget--;
     // Temporary separation offset to reduce clump jitter
-    if (u.sepCd && u.sepCd>0){ goalX += (u.sepOx||0); goalY += (u.sepOy||0); }
+    if (!u.order?.manual && u.sepCd && u.sepCd>0){ goalX += (u.sepOx||0); goalY += (u.sepOy||0); }
     const sTx=tileOfX(u.x), sTy=tileOfY(u.y);
     let gTx=tileOfX(goalX), gTy=tileOfY(goalY);
 
@@ -2013,19 +2065,31 @@
     // Ground-fire coordinates are a weapon target, never a walkable route endpoint.
     if (u.order.type!=="forcefire"){
       u.order.tx = gTx; u.order.ty = gTy;
-      u.order.x = (gTx+0.5)*TILE; u.order.y = (gTy+0.5)*TILE;
+      const end=u.order.subSlot!=null ? tileToWorldSubslot(gTx,gTy,u.order.subSlot) : tileToWorldCenter(gTx,gTy);
+      u.order.x=end.x;u.order.y=end.y;
     }
-    const path=aStarPathOcc(u, sTx, sTy, gTx, gTy);
+    const formation=(u.order.type==="move"||u.order.type==="attackmove") ? u.order.formation : null;
+    const path=aStarPathOcc(u,sTx,sTy,gTx,gTy,formation);
+    if (formation && path){
+      const end=path[path.length-1];
+      u.navGoal=end;
+      if (end.tx!==gTx || end.ty!==gTy){
+        u.order.tx=end.tx;u.order.ty=end.ty;
+        u.order.x=(end.tx+.5)*TILE;u.order.y=(end.ty+.5)*TILE;
+      }
+    }
     u.flowGoal = null;
     u.path=path;
     u.pathI=0;
-    // Infantry can redirect freely; vehicles pivot from the cell centre so
-    // subsequent route segments retain the exact eight world-grid headings.
-    u.holdPos = false;
-    if (u.path && u.path.length>1){
-      const p0 = u.path[0];
-      if(p0&&p0.tx===sTx&&p0.ty===sTy&&(UNIT[u.kind]?.cls!=='veh'||
-        Math.hypot(u.x-(sTx+.5)*TILE,u.y-(sTy+.5)*TILE)<.001))u.pathI=1;
+    u._passage=passageOnRoute(u,path);
+    // Reissuing a route mid-cell must not send the unit back to its own
+    // centre first. The next step still goes through live collision checks.
+    u.holdPos=false;
+    if (path?.length>1 && path[0].tx===sTx && path[0].ty===sTy){
+      const next=path[1];
+      const narrowDiagonal=next.tx!==sTx && next.ty!==sTy &&
+        (!canEnterTile(u,next.tx,sTy) || !canEnterTile(u,sTx,next.ty));
+      if (!narrowDiagonal || Math.hypot(u.x-(sTx+.5)*TILE,u.y-(sTy+.5)*TILE)<.001) u.pathI=1;
     }
     u.lastGoalTx=gTx; u.lastGoalTy=gTy;
     return !!path;
@@ -2138,6 +2202,7 @@
 
       const ss = (u.subSlot==null) ? 0 : (u.subSlot & 3);
       const sp = tileToWorldSubslot(tx, ty, ss);
+      if (isBlockedWorldPoint(u,sp.x,sp.y)) return;
       const toSlot2 = (u.x - sp.x)**2 + (u.y - sp.y)**2;
       if (toSlot2 < 25){ u.x = sp.x; u.y = sp.y; u.vx = 0; u.vy = 0; u.holdPos = true; return; }
 
@@ -2658,6 +2723,63 @@
       return nearby||global||occupied;
     }
 
+    function resetVehiclePath(u){
+      clearReservation(u);
+      externalPaths.delete(u.id);attackPaths.delete(u.id);
+      u.path=null;u.pathI=0;u.flowGoal=null;u.navGoal=null;u._trafficGoal=null;
+      u.holdAttack=u.holdPos=u.waitingForTile=u.turningToPath=false;
+      u.repathCd=u.stuckTime=u.blockT=0;
+      u.vx=u.vy=0;
+    }
+
+    // The temporary order owns movement. Neither a wave nor an auto-target
+    // may overwrite the interrupted job. Cargo and manual ore stay on the unit.
+    function updateVehicleResponse(u,dt){
+      if(u.harvesterDock || u._serviceDepot!=null || u.inTransport || u.hidden)return false;
+      let job=u.order?.type==="pursue" ? u.order : null;
+      const a=crushIndex.nextAttacker(u);
+      if(!job && !a)return false;
+      if(job && (!a || state.t>job.until || state.t-job.progressAt>1.8)){
+        const {resume,target}=job;
+        // An unreachable attacker must not immediately take ownership
+        // again via either the damage hook or normal tank retaliation.
+        if(a){
+          u._pursuitRetry=state.t+3.5;
+          u._blockedAttacker=a.id;
+          crushIndex.forget(u);
+        }
+        resetVehiclePath(u);
+        u.order=resume;u.target=target;
+        if(resume.type==="attack" && !getEntityById(target)){
+          u.order={type:"idle",x:u.x,y:u.y};u.target=null;
+        }else if(resume.type==="harvest" && inMap(resume.tx,resume.ty) && ore[idx(resume.tx,resume.ty)]>0){
+          setPathTo(u,(resume.tx+.5)*TILE,(resume.ty+.5)*TILE);
+        }else if(["move","attackmove","guard_return"].includes(resume.type)){
+          setPathTo(u,resume.x,resume.y);
+        }
+        return true;
+      }
+      if(!job){
+        job={type:"pursue",manual:true,resume:u.order,target:u.target,until:state.t+7};
+        u.order=job;u.target=null;
+      }
+      if(job.pursuing!==a.id){
+        resetVehiclePath(u);
+        job.pursuing=a.id;job.progressAt=state.t;job.bestDistance=Infinity;
+      }
+      const d=Math.hypot(a.x-u.x,a.y-u.y);
+      if(d<job.bestDistance-TILE*.15){job.bestDistance=d;job.progressAt=state.t;}
+      // Repeated hits do not restart a good path or reset the turn.
+      if(u.repathCd<=0 && !externalPaths.has(u.id) &&
+          (!u.path || u.navGoal?.tx!==tileOfX(a.x) || u.navGoal?.ty!==tileOfY(a.y))){
+        setPathTo(u,a.x,a.y);
+        u.repathCd=.24;
+      }
+      followVehiclePath(u,dt);
+      crushInfantry(u);
+      return true;
+    }
+
     function tickUnits(dt){
         rebuildOreCandidates();
         crushIndex.rebuild();
@@ -2672,6 +2794,7 @@
         drainExternalPaths();
         drainAttackPaths();
         assignFlowFieldToGroups();
+        updatePassages();
         for (let i=0; i<units.length; i++){
           const u = units[i];
           if (i>0){
@@ -2755,6 +2878,8 @@
     
           // 차량(탱크/굴착기): 정지 상태에서도 겹친 적 보병 즉사 (이동 없이 밟기)
           if (canCrushInf(u)) crushInfantry(u);
+          if (u.team===TEAM.ENEMY && (u.kind==="tank" || u.kind==="harvester") &&
+              updateVehicleResponse(u,dt)) continue;
     
           if (!u.order || u.order.type!=="attack") u.holdAttack = false;
     
@@ -2978,11 +3103,12 @@
     
       // Damage-directed reaction: one ID lookup on a staggered clock. Enemy
       // strategic orders must not suppress self-defense against a sentry.
-      if (!forceMoveActive && (!manualLock || u.team===TEAM.ENEMY) &&
+      const retryingBlockedTarget=state.t<(u._pursuitRetry||0) && u.lastAttacker===u._blockedAttacker;
+      if (!forceMoveActive && !retryingBlockedTarget && (!manualLock || u.team===TEAM.ENEMY) &&
           state.t-(u.lastAttackedAt??-1e9)<2 && state.t>=(u._nextRetaliateCheck||0)){
         u._nextRetaliateCheck=state.t+.25+(u.id%8)*.015;
         const a=getEntityById(u.lastAttacker);
-        if(a&&a.alive&&a.team===enemyTeam&&a.attackable!==false&&(!sniperMode||isEnemyInf(a))){
+        if(a&&a.alive&&a.team===enemyTeam&&!a.hidden&&!a.inTransport&&!a.cloaked&&a.attackable!==false&&(!sniperMode||isEnemyInf(a))){
           const radius=Math.max(UNIT[u.kind]?.vision||280,u.range||0,(a.range||BUILD[a.kind]?.range||0)+TILE);
           if(dist2(u.x,u.y,a.x,a.y)<=radius*radius){
             u._retaliateUntil=state.t+2;
@@ -3054,6 +3180,10 @@
         }
         }
       }
+    if(u._passage?.wait && u._passage.order===u.order){
+      u.vx=u.vy=u.stuckTime=0;
+      continue;
+    }
     const moved=Math.hypot(u.x-u.lastPosX, u.y-u.lastPosY);
     const tryingToMove = (u.order && (u.order.type==="move" || u.order.type==="attackmove" || u.order.type==="attack") && !u.holdAttack);
           if (tryingToMove && !u.turningToPath && !u.waitingForTile){
@@ -3069,40 +3199,14 @@
             if(u.order&&Number.isFinite(u.order.x)&&Number.isFinite(u.order.y))setPathTo(u,u.order.x,u.order.y);
             u.stuckTime=0;u.repathCd=.35;
           }
-          if (UNIT[u.kind]?.cls!=='veh' && u.stuckTime>0.45 && u.repathCd<=0){
-            if (u.order && u.order.type==="move"){
-              const dd = dist2(u.x,u.y,u.order.x,u.order.y);
-              if (dd < 18*18){
-                u.order = {type:"idle", x:u.x, y:u.y, tx:null, ty:null};
-                u.path = null; u.pathI = 0;
-                  clearReservation(u);
-                u.stuckTime = 0;
-                u.repathCd = 0.35;
-              } else {
-                const jx = u.order.x + rnd(-36,36);
-                const jy = u.order.y + rnd(-36,36);
-                setPathTo(u, jx, jy);
-                u.repathCd = 0.25;
-    
-                if (u.stuckTime > 1.05){
-                  const fp = findNearestFreePoint(u.x, u.y, u, 28);
-                  if(fp?.found){u.x=fp.x;u.y=fp.y;}
-                  u.path = null; u.pathI = 0;
-                  u.repathCd = 0.45;
-                  u.stuckTime = 0;
-                } else {
-                  u.stuckTime = 0;
-                }
-              }
-            } else {
-              u.x = clamp(u.x + rnd(-6,6), 0, WORLD_W);
-              u.y = clamp(u.y + rnd(-6,6), 0, WORLD_H);
-              u.stuckTime = 0;
-              u.repathCd = 0.25;
+          if (UNIT[u.kind]?.cls==='inf' && u.stuckTime>.32 && u.repathCd<=0){
+            const goal=u.navGoal;
+            if (goal && !externalPaths.has(u.id)){
+              setPathTo(u,(goal.tx+.5)*TILE,(goal.ty+.5)*TILE);
             }
+            u.stuckTime=0;u.repathCd=.25+(u.id%5)*.025;
           }
-    
-    
+
           // Combat behavior: guard + attack-move
           if (u.kind!=="harvester"){
             // Guard mode (G): hold position, chase kills, then return to guard point.
@@ -3232,22 +3336,6 @@
         const ref=getEntityById(u.harvesterDock.refId);if(ref?.dockUnitId===u.id)ref.dockUnitId=null;
         u.harvesterDock=null;
       }
-            if (u.crushUntil && state.t < u.crushUntil){
-              const tgt = (u.crushTargetId!=null) ? getEntityById(u.crushTargetId) : null;
-              if (tgt && isInfantryUnit(tgt) && dist2(u.x,u.y,tgt.x,tgt.y) < 820*820){
-                u.order = { type:"move", x:tgt.x, y:tgt.y, tx:null, ty:null };
-                if (u.repathCd<=0){
-                  setPathTo(u, tgt.x, tgt.y);
-                  u.repathCd = 0.20;
-                }
-              } else {
-                u.crushUntil = 0;
-                u.crushTargetId = null;
-                // 위협 제거: idle로 전환 → 아래 idle 블록이 carry/ore에 따라 즉시 harvest/return으로 복구
-                u.order = {type:"idle", x:u.x, y:u.y, tx:null, ty:null};
-                u.path = null; u.pathI = 0;
-              }
-            }
             // Harvester orders: move, harvest, return (deposit)
             if (u.order.type==="move"){
               followPath(u,dt);
@@ -4028,8 +4116,7 @@
     const attackPaths = new Map();
     const pathStats = {processed:0, pending:0, maxPerTick:0};
 
-    // Only combat approaches are queued. Legacy harvest/move callers retain the
-    // synchronous success/failure contract of setPathTo.
+    // Keep combat approaches separate so a superseded order can be dropped.
     function queueAttackPath(u, x, y){
       attackPaths.set(u.id, {u, order:u.order, target:u.target, x, y});
     }
@@ -4059,6 +4146,7 @@
 
     return {
       tickSim,
+      noteVehicleHit:crushIndex.noteVehicleHit,
       pathStats,
       clearOcc,
       resolveUnitOverlaps,

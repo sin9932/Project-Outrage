@@ -52,6 +52,68 @@
     return { fitCanvas, fitMini, getPointerCanvasPx, dprRef };
   };
 
+  // Both indicators share a scale. One plant gives a substantial rise and
+  // additional plants still have room, even when the grid has spare power.
+  function bindPowerMeter({uiPowerBar:bar,uiPowerFill:fill,uiPowerNeed:need,uiPTip:tip}){
+    if (!bar || !fill || !need) return ()=>{};
+    const reduced=global.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const height=value=>100*value/(value+300);
+    let output=0, demand=0, pulse=0, shake=0, phase=0;
+    let lastProd, lastUse, lastLang, cursorY=null, focused=false;
+    function position(){
+      if (!tip) return;
+      if (cursorY===null && !focused){ tip.style.display="none"; return; }
+      tip.style.display="block";
+      const r=bar.getBoundingClientRect(), y=cursorY ?? (r.top+r.bottom)/2;
+      tip.style.left=Math.max(4, r.left-tip.offsetWidth-10)+"px";
+      tip.style.top=Math.max(4,Math.min(y-tip.offsetHeight/2,global.innerHeight-tip.offsetHeight-4))+"px";
+    }
+    const hover=e=>{cursorY=e.clientY;position();};
+    bar.addEventListener("mouseenter",hover);
+    bar.addEventListener("mousemove",hover);
+    bar.addEventListener("mouseleave",()=>{cursorY=null;position();});
+    bar.addEventListener("focus",()=>{focused=true;position();});
+    bar.addEventListener("blur",()=>{focused=false;position();});
+    global.addEventListener("resize",position);
+
+    function paint(el,pct){
+      const css=Math.max(0,Math.min(100,pct)).toFixed(2)+"%";
+      if (el.style.height!==css) el.style.height=css;
+    }
+    return function updatePowerBar({state,dt=1/60}){
+      const {powerProd:prod=0,powerUse:use=0,powerPulse:signal=0}=state.player;
+      const L=global.OULocale?.L, lang=L?.getLang?.();
+      if (prod!==lastProd || use!==lastUse || lang!==lastLang){
+        const balance=prod-use;
+        const margin=balance<0 ? (L?.("ui.powerDeficit")||"부족") : (L?.("ui.powerReserve")||"여유");
+        const text=[(L?.("ui.powerOutput")||"생산")+" "+prod,
+          (L?.("ui.powerUsage")||"소비")+" "+use,
+          margin+" "+(balance>0?"+":"")+Math.abs(balance)].join("  /  ");
+        bar.setAttribute("aria-label",text);
+        if (tip){tip.textContent=text;position();}
+        else bar.title=text;
+        fill.classList.toggle("overload",use>0 && use>=prod);
+        lastProd=prod; lastUse=use; lastLang=lang;
+      }
+
+      // Wall-clock easing is independent of game speed. Repeated HP changes
+      // sustain the vibration without restarting its phase every frame.
+      const instant=reduced?.matches;
+      const gain=instant?1:1-Math.exp(-10*dt);
+      const ease=(a,b)=>Math.abs(b-a)<.015 ? b : a+(b-a)*gain;
+      const target=height(prod), load=height(use);
+      if (signal!==pulse){pulse=signal;shake=.56;}
+      if (!shake && output===target && demand===load && fill.style.height) return;
+      if (instant) shake=0;
+      output=ease(output,target);
+      demand=ease(demand,load);
+      shake=Math.max(0,shake-dt);
+      phase=shake ? (phase+dt*2*Math.PI*7)% (2*Math.PI) : 0;
+      paint(fill,output+Math.sin(phase)*shake*5.5);
+      paint(need,demand);
+    };
+  }
+
   OUUI.create = function create(refs) {
     const r = refs || {};
 // Auto-resolve missing DOM refs (safe fallback if game.js didn't pass them)
@@ -102,41 +164,7 @@ r.btnRepairMode = r.btnRepairMode || document.getElementById("btnRepairMode");
 r.btnSellMode   = r.btnSellMode   || document.getElementById("btnSellMode");
 
 
-// Install power tooltip (once). Falls back to title attribute as well.
-if (r.uiPowerBar && !r.__powerTipInstalled){
-  r.__powerTipInstalled = true;
-
-  // Make sure tooltip element can actually follow the cursor
-  if (r.uiPTip){
-    const t = r.uiPTip;
-    t.style.position = "fixed";
-    t.style.zIndex = "9999";
-    t.style.pointerEvents = "none"; // avoid flicker
-    t.style.padding = "6px 10px";
-    t.style.fontSize = "12px";
-    t.style.whiteSpace = "nowrap";
-    t.style.display = "none";
-  }
-
-  const showTip = (e)=>{
-    const L = (window.OULocale && window.OULocale.L) ? window.OULocale.L : null;
-    const txt = r.__powerTipText || (r.uiPowerBar && r.uiPowerBar.title) || (L ? L("ui.powerTip") : "전력");
-    if (r.uiPTip){
-      r.uiPTip.textContent = txt;
-      r.uiPTip.style.display = "block";
-      r.uiPTip.style.left = (e.clientX + 14) + "px";
-      r.uiPTip.style.top  = (e.clientY + 12) + "px";
-    }
-  };
-  const hideTip = ()=>{
-    if (r.uiPTip) r.uiPTip.style.display = "none";
-  };
-
-  r.uiPowerBar.addEventListener("mouseenter", showTip);
-  r.uiPowerBar.addEventListener("mousemove", showTip);
-  r.uiPowerBar.addEventListener("mouseleave", hideTip);
-}
-
+    const updatePowerBar=bindPowerMeter(r);
 
     function updateSelectionUI(env) {
       env = env || {};
@@ -311,44 +339,6 @@ if (r.uiPowerBar && !r.__powerTipInstalled){
       if (Number.isFinite(saved)) setGameBrightness(saved);
       else setGameBrightness(1);
     }
-
-    function updatePowerBar(env){
-  env = env || {};
-  const { state, clamp } = env;
-  if (!state || !clamp) return;
-
-  // power lives under state.player
-  const p = state.player || {};
-  const prod = p.powerProd || 0;
-  const use  = p.powerUse  || 0;
-
-  // Tooltip text (production / consumption)
-  const L = (window.OULocale && window.OULocale.L) ? window.OULocale.L : null;
-  const powerLabel = L ? L("ui.powerTip") : "전력";
-  const tip = `${powerLabel}: ${prod} / ${use}`;
-  r.__powerTipText = tip;
-  if (r.uiPowerBar) r.uiPowerBar.title = tip;
-
-  // Green: production vs usage (health)
-  let pct = prod > 0 ? 1 : 0;
-  if (use > 0){
-    pct = clamp(prod / use, 0, 1);
-  }
-  if (r.uiPowerFill) r.uiPowerFill.style.height = `${Math.round(pct*100)}%`;
-
-  // Red: consumption overlay
-  if (r.uiPowerNeed){
-    let needPct = 0;
-    if (prod > 0){
-      needPct = clamp(use / prod, 0, 1);
-    } else if (use > 0){
-      needPct = 1;
-    }
-    r.uiPowerNeed.style.height = `${Math.round(needPct*100)}%`;
-  }
-
-  if (r.uiPowerFill) r.uiPowerFill.classList.toggle("overload", use > 0 && use >= prod);
-}
 
     // Each entry owns one fixed socket. Use the same availability result for
     // input, the visible cameo and the "New construction options" event.

@@ -14,7 +14,7 @@
       pushOrderFx,
       showUnitPathFx,
       canEnterTile,
-      reserveTile,
+      infantrySlots, isBlockedWorldPointEx,
       findNearestFreePoint,
       tileToWorldCenter,
       tileToWorldSubslot,
@@ -158,173 +158,98 @@
       return true;
     }
 
-    function issueMoveAll(x,y){
-      const ids=[...state.selection];
-      const snap = snapWorldToTileCenter(x,y);
-      const baseTx=snap.tx, baseTy=snap.ty;
-
-      const baseCenter = tileToWorldCenter(baseTx, baseTy);
-      const intentVX = x - baseCenter.x;
-      const intentVY = y - baseCenter.y;
-
-      const offsets = buildFormationOffsets(Math.max(16, ids.length*6));
-      const used = new Set();
-      const infCount = new Map();
-      const __tileSubMask = new Map();
-      let k=0;
-      for (const id of ids){
-        const e=getEntityById(id);
-        if (!e || e.team!==TEAM.PLAYER) continue;
-        if (BUILD[e.kind]) continue;
-        if (shouldIgnoreCmd(e,'move',x,y,null)) continue;
-
-        e.guard=null; e.guardFrom=false;
-        e.restX=null; e.restY=null;
-        e.target=null;
-        e.fireHoldT=0; e.fireDir=null;
-        e.forceMoveUntil = state.t + 1.25;
-        e.repathCd=0.15;
-
-        let chosen=null;
-        let bestScore=1e18;
-        for (let j=0; j<offsets.length; j++){
-          const tx = baseTx + offsets[j].dx;
-          const ty = baseTy + offsets[j].dy;
-          if (!inMap(tx,ty)) continue;
-          const key = tx+"," + ty;
-          if(UNIT[e.kind]?.cls!=="inf") { if(used.has(key)) continue; }
-          else { const c = infCount.get(key)||0; if(c>=INF_SLOT_MAX) continue; infCount.set(key,c+1); }
-          if (!canEnterTile(e, tx, ty)) continue;
-          const wpC = tileToWorldCenter(tx,ty);
-          const dxw = (wpC.x - x), dyw = (wpC.y - y);
-          const ring = (Math.abs(offsets[j].dx)+Math.abs(offsets[j].dy));
-          const dot = (offsets[j].dx*intentVX + offsets[j].dy*intentVY);
-          const score = dxw*dxw + dyw*dyw + ring*9 - dot*1.2;
-          if (score < bestScore){
-            bestScore=score;
-            chosen={tx,ty};
-          }
-          if (score < 1) break;
-        }
-        if (chosen){
-          if (!reserveTile(e, chosen.tx, chosen.ty)){
-            chosen=null;
+    // Allocate destinations once per click. A goal is not a traffic reservation:
+    // vehicles only claim the next tile as they drive into it.
+    function formationMove(x,y,mode){
+      const attack=mode==="attackmove", type=attack?"attackmove":"move";
+      const groups=new Map();
+      let count=0;
+      for (const id of state.selection){
+        const u=getEntityById(id);
+        if (!u?.alive || u.team!==TEAM.PLAYER || !UNIT[u.kind] || u.inTransport) continue;
+        if ((attack || mode==="combat") && u.kind==="harvester") continue;
+        if (attack && (u.kind==="engineer" || !u.range)) continue;
+        if (shouldIgnoreCmd(u,type,x,y,null)) continue;
+        if (u.wantsBoard!=null) cancelBoarding(u);
+        clearReservation(u);
+        const key=UNIT[u.kind].cls==="inf" ? "inf" : u.kind;
+        if (!groups.has(key)) groups.set(key,[]);
+        groups.get(key).push(u);
+        count++;
+      }
+      if (!count) return;
+      const base=snapWorldToTileCenter(x,y), used=new Set();
+      const cells=[];
+      for (const {dx,dy} of buildFormationOffsets(Math.max(64,count*6))){
+        const tx=base.tx+dx,ty=base.ty+dy;
+        if (!inMap(tx,ty)) continue;
+        const c=tileToWorldCenter(tx,ty);
+        cells.push({tx,ty,x:c.x,y:c.y,d:dist2(c.x,c.y,x,y)});
+      }
+      cells.sort((a,b)=>a.d-b.d || a.ty-b.ty || a.tx-b.tx);
+      // Keep room for vehicles in a mixed formation. Infantry share free
+      // subslots, never a vehicle destination or an already assigned slot.
+      const infantry=groups.get("inf");
+      if (infantry){groups.delete("inf");groups.set("inf",infantry);}
+      for (const [key,group] of groups){
+        const goals=[], sample=group[0];
+        for (const c of cells){
+          if (goals.length===group.length) break;
+          if (used.has(c) || !canEnterTile(sample,c.tx,c.ty)) continue;
+          if (key!=="inf"){
+            goals.push({tx:c.tx,ty:c.ty,x:c.x,y:c.y,subSlot:null});
           } else {
-            used.add(chosen.tx+","+chosen.ty);
+            const mask=infantrySlots(c.tx,c.ty);
+            for (let s=0;s<INF_SLOT_MAX && goals.length<group.length;s++){
+              if (mask & (1<<s)) continue;
+              const p=tileToWorldSubslot(c.tx,c.ty,s);
+              if (!isBlockedWorldPointEx(sample,p.x,p.y)) goals.push({tx:c.tx,ty:c.ty,...p,subSlot:s});
+            }
           }
+          used.add(c);
         }
-        if (!chosen){
-          const spot=findNearestFreePoint(baseCenter.x, baseCenter.y, e, 5);
-          if (spot && spot.found){
-            const nTx=tileOfX(spot.x), nTy=tileOfY(spot.y);
-            if (inMap(nTx,nTy) && canEnterTile(e, nTx, nTy)){
-              const key=nTx+","+nTy;
-              const eCls=(UNIT[e.kind] && UNIT[e.kind].cls) ? UNIT[e.kind].cls : "";
-              if (eCls==="inf"){
-                const c=infCount.get(key)||0;
-                if (c<INF_SLOT_MAX && reserveTile(e, nTx, nTy)){
-                  infCount.set(key, c+1);
-                  chosen={tx:nTx, ty:nTy};
-                }
-              } else if (reserveTile(e, nTx, nTy)){
-                chosen={tx:nTx, ty:nTy};
-                used.add(key);
+        if (!goals.length) continue;
+        // Match the front rank to the far side, keeping the lateral order
+        // independent of drag-selection order.
+        const dx=x-group.reduce((a,u)=>a+u.x,0)/group.length;
+        const dy=y-group.reduce((a,u)=>a+u.y,0)/group.length;
+        const formation=group.length>1 ? {x,y,radius:Math.max(...goals.map(p=>Math.hypot(p.x-x,p.y-y)))} : null;
+        const forward=(a,b)=>(b.x-a.x)*dx+(b.y-a.y)*dy;
+        goals.sort(forward);
+        group.sort((a,b)=>forward(a,b)||a.id-b.id);
+        // Pairwise exchanges shorten crossing paths without changing any
+        // destination. Two bounded passes keep large selections inexpensive.
+        for (let pass=0;pass<2;pass++){
+          for (let i=0;i<goals.length;i++){
+            for (let j=i+1;j<goals.length;j++){
+              const a=group[i],b=group[j],p=goals[i],q=goals[j];
+              if ((a.x-b.x)*(p.x-q.x)+(a.y-b.y)*(p.y-q.y)<0){
+                group[i]=b;group[j]=a;
               }
             }
           }
-          if (!chosen) chosen={tx:baseTx, ty:baseTy};
         }
-        const cls = (UNIT[e.kind] && UNIT[e.kind].cls) ? UNIT[e.kind].cls : "";
-        let wp;
-        let subSlot = null;
-        if (cls==="inf"){
-          const tkey = chosen.tx + "," + chosen.ty;
-          let mask = __tileSubMask.get(tkey) || 0;
-          let pick = 0;
-          for (let s=0; s<4; s++){
-            if (((mask>>s)&1)===0){ pick=s; break; }
-          }
-          subSlot = pick;
-          mask = (mask | (1<<pick)) & 0x0F;
-          __tileSubMask.set(tkey, mask);
-          wp = tileToWorldSubslot(chosen.tx, chosen.ty, pick);
-        } else {
-          wp = tileToWorldCenter(chosen.tx, chosen.ty);
+        for (let i=0;i<goals.length;i++){
+          const u=group[i],p=goals[i];
+          stopRoute(u);
+          u.guard=null;u.guardFrom=false;u.holdPos=false;
+          u.restX=u.restY=u.target=u.fireDir=null;
+          u.fireHoldT=u.stuckTime=u.blockT=u.queueWaitT=u.yieldCd=0;
+          u.forceMoveUntil=attack?0:state.t+(mode==="force"?2.5:1.25);
+          u.repathCd=mode==="force" ? .10 : .15;
+          u.order={type,...p,formation,manual:true,allowAuto:attack,lockTarget:false};
+          pushOrderFx(u.id,type,p.x,p.y,null,attack?"rgba(255,90,90,0.95)":"rgba(90,255,90,0.95)");
+          setPathTo(u,p.x,p.y);
+          if (!attack) showUnitPathFx(u,p.x,p.y,"rgba(255,255,255,0.85)");
+          stampCmd(u,type,x,y,null);
+          global.OUFieldAudio?.radio(u.kind,"move");
         }
-        e.order={type:"move", x:wp.x, y:wp.y, tx:chosen.tx, ty:chosen.ty, subSlot:subSlot, manual:true, allowAuto:false};
-
-        e.holdPos = false;
-
-        pushOrderFx(e.id,"move",wp.x,wp.y,null,"rgba(90,255,90,0.95)");
-        setPathTo(e, wp.x, wp.y);
-        showUnitPathFx(e, wp.x, wp.y, "rgba(255,255,255,0.85)");
-        stampCmd(e,'move',wp.x,wp.y,null);
-        global.OUFieldAudio?.radio(e.kind,'move');
-        k++;
       }
     }
-
-    function issueMoveCombatOnly(x,y){
-      const ids=[...state.selection];
-      let k=0; const spacing=46;
-      for (const id of ids){
-        const e=getEntityById(id);
-        if (!e || e.team!==TEAM.PLAYER) continue;
-        if (BUILD[e.kind]) continue;
-        if (e.kind==="harvester") continue;
-        if (shouldIgnoreCmd(e,'move',x,y,null)) continue;
-        const col=k%5, row=(k/5)|0;
-        const ox=(col-2)*spacing;
-        const oy=row*spacing - spacing;
-        let gx=x+ox, gy=y+oy;
-        const spot=findNearestFreePoint(gx,gy,e,4);
-        if (spot && spot.found){ gx=spot.x; gy=spot.y; }
-        e.order={type:"move", x:gx, y:gy, tx:null,ty:null, manual:true, allowAuto:false, lockTarget:false};
-        e.restX=null; e.restY=null;
-        e.target=null;
-        e.fireHoldT=0; e.fireDir=null;
-        pushOrderFx(e.id,"move",gx,gy,null,"rgba(90,255,90,0.95)");
-        e.forceMoveUntil = state.t + 1.25;
-        setPathTo(e, gx, gy);
-        showUnitPathFx(e, gx, gy, "rgba(255,255,255,0.85)");
-        e.repathCd=0.25;
-        stampCmd(e,'move',gx,gy,null);
-        global.OUFieldAudio?.radio(e.kind,'move');
-        k++;
-      }
-    }
-
-    function issueAttackMove(x,y){
-      const ids=[...state.selection];
-      let k=0; const spacing=46;
-      for (const id of ids){
-        const u=getEntityById(id);
-        if (!u || u.team!==TEAM.PLAYER) continue;
-        if (BUILD[u.kind]) continue;
-        u.guard=null; u.guardFrom=false;
-        if (u.kind==="harvester" || u.kind==="engineer") continue;
-        if ((u.range||0) <= 0) continue;
-
-        const col=k%5, row=(k/5)|0;
-        const ox=(col-2)*spacing;
-        const oy=row*spacing - spacing;
-        let gx=x+ox, gy=y+oy;
-        const spot=findNearestFreePoint(gx,gy,u,4);
-        if (spot && spot.found){ gx=spot.x; gy=spot.y; }
-
-        if (shouldIgnoreCmd(u,'attackmove',gx,gy,null)) { k++; continue; }
-        u.order={type:"attackmove", x:gx, y:gy, tx:null,ty:null, manual:true, allowAuto:true, lockTarget:false};
-        u.holdPos = false;
-        u.target=null;
-        u.fireHoldT=0; u.fireDir=null;
-        setPathTo(u, gx, gy);
-        pushOrderFx(u.id,"attackmove",gx,gy,null,"rgba(255,90,90,0.95)");
-        u.repathCd=0.25;
-        k++;
-        stampCmd(u,'attackmove',gx,gy,null);
-        global.OUFieldAudio?.radio(u.kind,'move');
-      }
-    }
+    const issueMoveAll=(x,y)=>formationMove(x,y,"move");
+    const issueForceMoveAll=(x,y)=>formationMove(x,y,"force");
+    const issueMoveCombatOnly=(x,y)=>formationMove(x,y,"combat");
+    const issueAttackMove=(x,y)=>formationMove(x,y,"attackmove");
 
     function issueGuard(){
       const ids=[...state.selection];
@@ -565,111 +490,6 @@
         u.repathCd = 0.25;
       }
       toast(L ? L("toast.ifvRepair") : "IFV 수리");
-    }
-
-    function issueForceMoveAll(x,y){
-      const ids=[...state.selection];
-      const snap = snapWorldToTileCenter(x,y);
-      const baseTx=snap.tx, baseTy=snap.ty;
-
-      const baseCenter = tileToWorldCenter(baseTx, baseTy);
-      const intentVX = x - baseCenter.x;
-      const intentVY = y - baseCenter.y;
-
-      const offsets = buildFormationOffsets(Math.max(16, ids.length*6));
-      const used = new Set();
-      const infCount = new Map();
-      const __tileSubMask = new Map();
-      let k=0;
-      for (const id of ids){
-        const e=getEntityById(id);
-        if (!e || e.team!==TEAM.PLAYER) continue;
-        if (BUILD[e.kind]) continue;
-        if (shouldIgnoreCmd(e,'move',x,y,null)) continue;
-
-        e.guard=null; e.guardFrom=false;
-        e.restX=null; e.restY=null;
-        e.target=null;
-        e.fireHoldT=0; e.fireDir=null;
-        e.forceMoveUntil = state.t + 2.5;
-        e.repathCd=0.10;
-
-        let chosen=null;
-        let bestScore=1e18;
-        for (let j=0; j<offsets.length; j++){
-          const tx = baseTx + offsets[j].dx;
-          const ty = baseTy + offsets[j].dy;
-          if (!inMap(tx,ty)) continue;
-          const key = tx+"," + ty;
-          if(UNIT[e.kind]?.cls!=="inf") { if(used.has(key)) continue; }
-          else { const c = infCount.get(key)||0; if(c>=INF_SLOT_MAX) continue; infCount.set(key,c+1); }
-          if (!canEnterTile(e, tx, ty)) continue;
-          const wpC = tileToWorldCenter(tx,ty);
-          const dxw = (wpC.x - x), dyw = (wpC.y - y);
-          const ring = (Math.abs(offsets[j].dx)+Math.abs(offsets[j].dy));
-          const dot = (offsets[j].dx*intentVX + offsets[j].dy*intentVY);
-          const score = dxw*dxw + dyw*dyw + ring*9 - dot*1.2;
-          if (score < bestScore){
-            bestScore=score;
-            chosen={tx,ty};
-          }
-          if (score < 1) break;
-        }
-        if (chosen){
-          if (!reserveTile(e, chosen.tx, chosen.ty)){
-            chosen=null;
-          } else {
-            used.add(chosen.tx+","+chosen.ty);
-          }
-        }
-        if (!chosen){
-          const spot=findNearestFreePoint(baseCenter.x, baseCenter.y, e, 5);
-          if (spot && spot.found){
-            const nTx=tileOfX(spot.x), nTy=tileOfY(spot.y);
-            if (inMap(nTx,nTy) && canEnterTile(e, nTx, nTy)){
-              const key=nTx+","+nTy;
-              const eCls=(UNIT[e.kind] && UNIT[e.kind].cls) ? UNIT[e.kind].cls : "";
-              if (eCls==="inf"){
-                const c=infCount.get(key)||0;
-                if (c<INF_SLOT_MAX && reserveTile(e, nTx, nTy)){
-                  infCount.set(key, c+1);
-                  chosen={tx:nTx, ty:nTy};
-                }
-              } else if (reserveTile(e, nTx, nTy)){
-                chosen={tx:nTx, ty:nTy};
-                used.add(key);
-              }
-            }
-          }
-          if (!chosen) chosen={tx:baseTx, ty:baseTy};
-        }
-        const cls = (UNIT[e.kind] && UNIT[e.kind].cls) ? UNIT[e.kind].cls : "";
-        let wp;
-        let subSlot = null;
-        if (cls==="inf"){
-          const tkey = chosen.tx + "," + chosen.ty;
-          let mask = __tileSubMask.get(tkey) || 0;
-          let pick = 0;
-          for (let s=0; s<4; s++){
-            if (((mask>>s)&1)===0){ pick=s; break; }
-          }
-          subSlot = pick;
-          mask = (mask | (1<<pick)) & 0x0F;
-          __tileSubMask.set(tkey, mask);
-          wp = tileToWorldSubslot(chosen.tx, chosen.ty, pick);
-        } else {
-          wp = tileToWorldCenter(chosen.tx, chosen.ty);
-        }
-        e.order={type:"move", x:wp.x, y:wp.y, tx:chosen.tx, ty:chosen.ty, subSlot:subSlot, manual:true, allowAuto:false, lockTarget:false};
-
-        e.holdPos = false;
-        pushOrderFx(e.id,"move",wp.x,wp.y,null,"rgba(90,255,90,0.95)");
-        setPathTo(e, wp.x, wp.y);
-        showUnitPathFx(e, wp.x, wp.y, "rgba(255,255,255,0.85)");
-        stampCmd(e,'move',wp.x,wp.y,null);
-        global.OUFieldAudio?.radio(e.kind,'move');
-        k++;
-      }
     }
 
     return {

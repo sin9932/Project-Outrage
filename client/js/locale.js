@@ -39,6 +39,7 @@
       "ui.volume":"볼륨", "ui.music":"음악", "ui.effects":"효과음", "ui.control":"관제 음성", "ui.units":"유닛 음성", "ui.brightness":"게임 밝기",
       "ui.modeRepair":"REPAIR", "ui.modeSell":"SELL",
       "ui.powerTip":"전력",
+      "ui.powerOutput":"생산", "ui.powerUsage":"소비", "ui.powerReserve":"여유", "ui.powerDeficit":"부족",
       "ui.avgHp":"평균 HP", "ui.minHp":"최소",
       // 프리게임
       "pregame.skirmish":"스커미시 게임", "pregame.sub":"진영 컬러 / 맵 스타트 지점을 선택하고 시작하세요.",
@@ -94,6 +95,7 @@
       "ui.shuffleOn":"Shuffle: ON", "ui.shuffleOff":"Shuffle: OFF",
       "ui.volume":"Volume", "ui.music":"Music", "ui.effects":"Effects", "ui.control":"Command", "ui.units":"Unit voices", "ui.brightness":"Game brightness",
       "ui.modeRepair":"REPAIR", "ui.modeSell":"SELL", "ui.powerTip":"Power",
+      "ui.powerOutput":"Output", "ui.powerUsage":"Usage", "ui.powerReserve":"Reserve", "ui.powerDeficit":"Deficit",
       "ui.avgHp":"Avg HP", "ui.minHp":"Min",
       "pregame.skirmish":"Skirmish", "pregame.sub":"Select team colors and map start position.",
       "pregame.playerColor":"Player color", "pregame.enemyColor":"Enemy color", "pregame.map":"Map",
@@ -147,6 +149,7 @@
       "ui.shuffleOn":"シャッフル: ON", "ui.shuffleOff":"シャッフル: OFF",
       "ui.volume":"音量", "ui.music":"音楽", "ui.effects":"効果音", "ui.control":"管制音声", "ui.units":"ユニット音声", "ui.brightness":"ゲーム明るさ",
       "ui.modeRepair":"REPAIR", "ui.modeSell":"SELL", "ui.powerTip":"電力",
+      "ui.powerOutput":"発電", "ui.powerUsage":"消費", "ui.powerReserve":"余力", "ui.powerDeficit":"不足",
       "ui.avgHp":"平均HP", "ui.minHp":"最小",
       "pregame.skirmish":"スカーミッシュ", "pregame.sub":"陣営カラーとマップ開始地点を選択してください。",
       "pregame.playerColor":"プレイヤーカラー", "pregame.enemyColor":"敵カラー", "pregame.map":"マップ",

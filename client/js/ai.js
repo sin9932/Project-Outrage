@@ -44,6 +44,7 @@
     const addBuilding = r.addBuilding;
     const findNearestFreePoint = r.findNearestFreePoint;
     const setPathTo = r.setPathTo;
+    const clearReservation = r.clearReservation;
     const getEntityById = r.getEntityById;
     const boardUnitIntoIFV = r.boardUnitIntoIFV;
     const unboardIFV = r.unboardIFV;
@@ -106,11 +107,7 @@
       if (moved < 6 * 6) u._stuckT += dt;
       else { u._stuckT = 0; u._lx = u.x; u._ly = u.y; }
       // If stuck for >1.6s, reissue attackmove with a fresh offset
-      if (u._stuckT > 1.6) {
-        const p = enemyRallyPoint();
-        issueAttackMove(u, p);
-        u.path = null; u.pathI = 0;
-      }
+      if (u._stuckT > 1.6 && issueAttackMove(u, enemyRallyPoint())) u._stuckT=0;
     }
 
     // AI helper: pick an engineer docking point that tries to avoid player turret range.
@@ -282,8 +279,7 @@
         return dist2(u.x, u.y, dp.x, dp.y) <= defendR*defendR;
       });
       for (const u of unitsNearBase){
-        issueAttackMove(u, { x: alert.x, y: alert.y });
-        u.repathCd = 0.25;
+        issueAttackMove(u, alert);
       }
       ai.mode = "defend";
       return unitsNearBase.length > 0;
@@ -476,34 +472,40 @@
         if (spot && spot.found) { gx = spot.x; gy = spot.y; }
         if(!issueAttackMove(u, { x: gx, y: gy }))continue;
         u.restX = null; u.restY = null;
-        // 경로탐색은 sim 틱에서 예산 내 처리 (동시 다수 유닛 시 렉 방지)
-        if (setPathTo(u, gx, gy)) u.repathCd = 0.7;
         k++;
       }
     }
 
-    function defendingAgainstDamage(u){
-      return state.t<(u._retaliateUntil||0)&&u.target!=null&&getEntityById(u.target)?.alive;
+    function unavailableForWave(u){
+      return u.inTransport || u.hidden || u._serviceDepot!=null || u.order?.type==="pursue" ||
+          (state.t<(u._retaliateUntil||0) && u.target!=null && getEntityById(u.target)?.alive);
     }
     function issueAttackMove(u, dest) {
-      if(defendingAgainstDamage(u))return false;
+      if(unavailableForWave(u))return false;
+      if(u.order?.type==="attackmove" && dist2(u.order.x,u.order.y,dest.x,dest.y)<TILE*TILE &&
+         (u.path || u.flowGoal || u.repathCd>0)) return false;
+      clearReservation(u);
       u.order = { type: "attackmove", x: dest.x, y: dest.y, tx: null, ty: null, manual: true, allowAuto: true, lockTarget: false };
       u.target = null;
-      u.path=null; u.pathI=0; u.flowGoal=null;
+      u.path=null; u.pathI=0; u.flowGoal=null; u.navGoal=null;
+      u.holdPos=false;u.holdAttack=false;
+      setPathTo(u,dest.x,dest.y);
+      u.repathCd=.25;
       return true;
     }
 
     function aiCommandAttackWave(list, target) {
       const targetIsUnit = target && !BUILD[target.kind];
       for (const u of list) {
-        if(defendingAgainstDamage(u))continue;
+        if(unavailableForWave(u))continue;
         if (u.kind === "ifv" && u.passengerId && u.passKind === "engineer") continue;
         if (u.kind === "sniper") continue;
         if (u.kind === "ifv" && !u.passengerId && !targetIsUnit) continue;
         if (u.order?.type==="attack" && u.target===target?.id) continue;
+        clearReservation(u);
         u.order = { type: "attack", x:u.x, y:u.y, tx:null, ty:null, manual:true, allowAuto:false, lockTarget:true };
         u.target=target ? target.id : null;
-        u.path=null; u.pathI=0; u.flowGoal=null; u.holdAttack=false;
+        u.path=null; u.pathI=0; u.flowGoal=null; u.navGoal=null; u.holdAttack=false;
         u.attackApproach=null; u.repathCd=0;
         // Simulation schedules the approach; AI does not replace it with a building-center path.
       }
@@ -879,10 +881,9 @@
       aiTryPlaceReady();
 
       // Keep the build queue fed toward a sane tech/econ baseline (but never blocks unit production).
-      const underPower = e.powerUse > e.powerProd;
+      const underPower = getPowerFactor(TEAM.ENEMY) < 1;
       aiEnsureTechAndEco(e, underPower);
 
-      const rushInfNear = aiPlayerInfNearEnemyBase();
       // Single pass: fill reused arrays and counts (avoids many .filter() allocations).
       ai._eUnits.length = 0; ai._eUnitsAll.length = 0; ai._playerInf.length = 0; ai._enemyInf.length = 0;
       ai._combat.length = 0; ai._engs.length = 0; ai._snipers.length = 0; ai._idleIFVs.length = 0; ai._infFromEUnitsAll.length = 0; ai._eIFVsWithEng.length = 0; ai._eIFVsAll.length = 0; ai._eEngSnip.length = 0;
@@ -893,7 +894,8 @@
         if (u.team === TEAM.ENEMY) {
           ai._eUnits.push(u);
           if (!u.inTransport && !u.hidden) { ai._eUnitsAll.push(u); if (u.kind === "infantry") ai._infFromEUnitsAll.push(u); }
-          if (u.kind !== "harvester" && u.kind !== "engineer" && u.kind !== "sniper") ai._combat.push(u);
+          if (!u.inTransport && !u.hidden && u.kind !== "harvester" && u.kind !== "engineer" &&
+              u.kind !== "sniper" && !(u.kind==="ifv" && u.passKind==="engineer")) ai._combat.push(u);
           else if (u.kind === "engineer") ai._engs.push(u);
           else if (u.kind === "sniper") ai._snipers.push(u);
           if (u.kind === "ifv") { ai._eIFVsAll.push(u); if (!u.passengerId) ai._idleIFVs.push(u); else if (u.passKind === "engineer") ai._eIFVsWithEng.push(u); }
@@ -911,14 +913,17 @@
       ai._tankCount = tankCount;
       const playerHasSniperThreat = (playerSniperCount > 0 || playerSniperIFVCount > 0);
       const ENEMY_INF_RUSH_MIN = 5; // 적 보병이 이 수 이상일 때만 저격 대응 러시
-      const eUnits = ai._eUnits, playerInf = ai._playerInf, enemyInf = ai._enemyInf;
+      const eUnits = ai._eUnitsAll, playerInf = ai._playerInf, enemyInf = ai._enemyInf;
       const combat = ai._combat, engs = ai._engs, snipers = ai._snipers, idleIFVs = ai._idleIFVs;
-      const infRushThreat = (playerInfCount >= 10 || (playerInfCount >= enemyInfCount + 6));
+      // Count the current tick's actual approaches. A distant garrison should
+      // not indefinitely renew the emergency defense timer.
+      const rushInfNear = aiPlayerInfNearEnemyBase();
+      const infRushThreat = rushInfNear >= 10 || rushInfNear >= enemyInfCount + 6;
       const isEarly = state.t < 180;
       if (isEarly && rushInfNear >= 4){
         ai.underRushUntil = Math.max(ai.underRushUntil || 0, state.t + 18);
       }
-      if (state.t < 200 && playerInfCount >= enemyInfCount + 3){
+      if (state.t < 200 && rushInfNear >= enemyInfCount + 3){
         ai.underRushUntil = Math.max(ai.underRushUntil || 0, state.t + 18);
       }
       if (state.t < 220 && infRushThreat){
@@ -926,7 +931,7 @@
       }
       const rushDefense = state.t < (ai.underRushUntil || 0);
       const playerBuildingCount = buildings.filter(b => b.alive && !b.civ && b.team === TEAM.PLAYER).length;
-      const finishHimEarly = playerBuildingCount <= 2;
+      const finishHim = playerBuildingCount <= 2;
 
       // Defense placement when rich (non-blocking)
       aiPlaceDefenseIfRich(e);
@@ -974,40 +979,16 @@
         }
       }
 
-      if (rushDefense && !finishHimEarly){
+      if ((rushDefense && !finishHim) || (infRushThreat && !hasFac)){
         ai.mode = "defend";
         aiCommandMoveToRally(eUnits.filter(u => u.kind !== "harvester" && u.kind !== "sniper"));
       }
 
-      // Vehicle crush response: if harvester/tank is attacked by infantry, force-move into them.
-      for (const v of eUnits){
-        if (v.kind!=="tank" && v.kind!=="harvester") continue;
-        const atk = (v.lastAttacker!=null) ? getEntityById(v.lastAttacker) : null;
-        if (!atk || !atk.alive || atk.team !== TEAM.PLAYER) continue;
-        const cls = (UNIT[atk.kind] && UNIT[atk.kind].cls) ? UNIT[atk.kind].cls : "";
-        if (cls!=="inf") continue;
-        const d2 = dist2(v.x, v.y, atk.x, atk.y);
-        if (d2 > 520*520) continue;
-        v.order = { type:"move", x: atk.x, y: atk.y, tx:null, ty:null };
-        v.target = null;
-        v.forceMoveUntil = state.t + 2.2;
-        v.crushUntil = state.t + 3.5;
-        v.crushTargetId = atk.id;
-        setPathTo(v, atk.x, atk.y);
-        v.repathCd = 0.18;
-      }
-
-      // If we're countering a heavy infantry rush before factory, stay defensive.
-      if (infRushThreat && !hasFac){
-        ai.mode = "defend";
-        aiCommandMoveToRally(eUnits.filter(u => u.kind !== "harvester" && u.kind !== "sniper"));
-        return;
-      }
+      if (infRushThreat && !hasFac) return;
 
       // Mainline rush waves. Early: infantry rush. Late: tank/IFV waves.
       const rallyT = phq ? { x: phq.x, y: phq.y } : ai.rally;
       if (state.t >= ai.nextWave) {
-        const eUnitsAll = ai._eUnitsAll;
         const dest = rallyT || ai.rally;
         if (!hasFac && hasBar) {
           ai.nextWave = state.t + rnd(7, 12) / (ai.apmMul || 1);
@@ -1015,29 +996,19 @@
           const canEarlyPush = (enemyInfCount >= Math.max(6, Math.ceil(playerInfCount * 1.1)));
           if (inf.length >= 7 && canEarlyPush) {
             const pack = inf.slice(0, Math.min(12, inf.length));
-            for (const u of pack) {
-        issueAttackMove(u, dest);
-            }
+            for (const u of pack) issueAttackMove(u, dest);
           }
         } else {
           ai.nextWave = state.t + rnd(8, 14) / (ai.apmMul || 1);
           const tanks = [], ifvs = [];
-          for (const u of eUnitsAll) { if (u.kind === "tank") tanks.push(u); else if (u.kind === "ifv" && u.passengerId && u.passKind !== "sniper") ifvs.push(u); }
+          for (const u of eUnits) {
+            if (u.kind === "tank") tanks.push(u);
+            else if (u.kind === "ifv" && u.passengerId && u.passKind === "infantry") ifvs.push(u);
+          }
           if (tanks.length >= 3) {
-            const pack = [];
-            tanks.sort((a, b) => a.id - b.id);
-            for (let i = 0; i < Math.min(8, tanks.length); i++) pack.push(tanks[i]);
-            ifvs.sort((a, b) => a.id - b.id);
-            for (let i = 0; i < Math.min(3, ifvs.length); i++) pack.push(ifvs[i]);
-            for (const u of pack) {
-              if (u.kind === "tank") {
-          issueAttackMove(u, dest);
-              } else if (u.kind === "ifv") {
-                if (!u.passengerId) {
-            issueAttackMove(u, dest);
-                }
-              }
-            }
+            const byId=(a,b)=>a.id-b.id;
+            for (const u of tanks.sort(byId).slice(0,8)) issueAttackMove(u,dest);
+            for (const u of ifvs.sort(byId).slice(0,3)) issueAttackMove(u,dest);
           }
         }
       }
@@ -1165,9 +1136,6 @@
       const poor = e.money < 250;
       const rich = e.money > 900;
 
-      const playerBuildings = buildings.filter(b => b.alive && !b.civ && b.team === TEAM.PLAYER).length;
-      const finishHim = playerBuildings <= 2;
-
       // 목표 병력 규모: 병력만 모으고 러시 안 오는 문제 해결 - 목표 완화
       const goal = finishHim ? 2 : ((!hasFac && hasBar) ? 3 : ((state.t < 160) ? 4 : (state.t < 360 ? 6 : 8)));
 
@@ -1196,8 +1164,8 @@
         const strays = combat.filter(u => !u.order || u.order.type === "idle" || u.order.type === "guard");
         if (strays.length) aiCommandMoveToRally(strays);
         const earlyOK = finishHim || ((!hasFac && hasBar) ? (state.t > 45) : (state.t > 55));
-        const waveCooldown = (forcePush || finishHim) ? 0 : 5.0;
-        const meetsGoal = combat.length >= goal;
+        const waveCooldown = forcePush ? 0 : 5.0;
+        const meetsGoal = combat.length >= goal || forcePush;
         if (earlyOK && meetsGoal && state.t > ai.waveT + waveCooldown) {
           ai.waveT = state.t;
           const target = aiPickPlayerTarget();

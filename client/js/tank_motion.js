@@ -39,17 +39,25 @@
     u.turretDir = dir8(Math.cos(u.turretYaw), Math.sin(u.turretYaw));
     u.turretTurn = null;
   }
-  // Hull steering gates translation; a turret never delays the drive train.
-  // Combat keeps its own aim. With no target, the turret traverses concurrently.
+  // Tanks steer while rolling. The velocity must follow the chassis, even
+  // at a switchback. The IFV retains its separate pivot behavior.
   function drive(u, dx, dy, dt, dir8) {
     const target=Math.atan2(dy,dx);
     if(u.target==null)turret(u,target,dt,dir8);
     u.travelYaw=target;
-    if (!hull(u,dx,dy,dt,dir8)) { u.travelPhase='hull'; return false; }
+    if (!hull(u,dx,dy,dt,dir8)){
+      u.travelPhase=u.kind==='tank'?'arc':'hull';
+      return u.travelPhase==='arc';
+    }
     u.bodyYaw=target;
     u.bodyDir=u.dir=dir8(dx,dy);
     u.travelPhase='drive';
     return true;
+  }
+  function turnSpeed(u,speed,distance){
+    const alignment=Math.max(0,Math.cos(u.travelYaw-u.bodyYaw));
+    const cruise=speed*(C.turnCrawl+(1-C.turnCrawl)*alignment);
+    return Math.min(cruise,distance*C.hullTurnRate*C.turnRadiusLimit);
   }
   function ready(u) { return Number.isFinite(u.turretAimError) && u.turretAimError < C.aimTolerance; }
   function recoil(u, t) {
@@ -70,5 +78,5 @@
       z: C.muzzleHeight * SCALE * modelScale
     };
   }
-  g.OUTankMotion = { SCALE, HEIGHT_TO_SCREEN, wrap, fromDir, readPose, ensure, toward, hull, turret, drive, ready, recoil, muzzle };
+  g.OUTankMotion = { SCALE, HEIGHT_TO_SCREEN, wrap, fromDir, readPose, ensure, toward, hull, turret, drive, turnSpeed, ready, recoil, muzzle };
 })(globalThis);
