@@ -38,9 +38,9 @@ const finish=()=>{
   ctx.currentTime+=last().duration;
   last().node.onended();
   const n=calls.length;
-  ctx.currentTime+=.2;observe();
+  ctx.currentTime+=.26;observe();
   assert.equal(calls.length,n,'gap between messages');
-  ctx.currentTime+=.2;observe();
+  ctx.currentTime+=.26;observe();
 };
 const count=cue=>calls.filter(c=>c.offset===cue[0]&&c.duration===cue[1]).length;
 audio.say('online');
@@ -106,6 +106,44 @@ setImmediate(()=>{
   ctx.currentTime+=9;
   finish();
   assert.equal(count(lines.base),1,'a stale warning expires');
+  // Startup and new tech can coincide with commands from two different tabs.
+  const begin=calls.length;
+  const spoken=()=>calls.slice(begin).map(c=>Object.keys(lines).find(k=>lines[k][0]===c.offset));
+  audio.say('online');audio.say('options');
+  for(let i=0;i<8;i++){
+    audio.say('building','main');
+    audio.say('training','barracks');
+  }
+  assert.deepEqual(spoken(),['online']);
+  finish();
+  assert.equal(last().offset,lines.building[0]);
+  audio.say('building','main');
+  finish();finish();finish();
+  assert.deepEqual(spoken(),['online','building','training','options']);
+  // A fresh start inside the former five-second cooldown still plays.
+  audio.say('training','barracks');
+  assert.equal(last().offset,lines.training[0]);
+  const training=last();
+  ctx.currentTime+=training.duration;training.node.onended();
+  ctx.currentTime+=.42;audio.say('building','def');observe();
+  assert.equal(last(),training,'leave half a second between operator lines');
+  ctx.currentTime+=.10;observe();
+  assert.equal(last().offset,lines.building[0]);
+  finish();
+  // One canceled producer must not remove a different producer's request.
+  audio.radio('tank','move');
+  audio.say('building','main');audio.say('building','factory');
+  audio.say('training','barracks');
+  audio.say('hold','main');audio.say('cancel','barracks');
+  finish();finish();
+  assert.equal(last().offset,lines.building[0]);
+  assert.equal(count(lines.training),2);
+  ctx.currentTime+=6;
+  audio.radio('tank','move');
+  audio.say('building','main');audio.say('complete');
+  finish();finish();
+  assert.deepEqual(spoken().slice(-2),['building','complete'],'completion cannot overtake the start');
+  finish();
   // Both clauses belong to one take, even if another report is waiting.
   audio.say('building');
   const startBusy=calls.length;

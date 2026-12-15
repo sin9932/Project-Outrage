@@ -41,8 +41,8 @@ window.OUFieldCues = {
   // Offset, length, cooldown, priority.
   lines: {
     online: [0.092, 1.17384, 10, 1],
-    building: [1.43284, 0.79989, 5, 0],
-    training: [2.39973, 0.80604, 5, 0],
+    building: [1.43284, 0.79989, 0, 2],
+    training: [2.39973, 0.80604, 0, 2],
     complete: [3.37277, 1.39323, 3.2, 2],
     ready: [4.933, 1.14368, 5, 1],
     base: [6.24368, 1.56121, 14, 3],

@@ -1473,29 +1473,6 @@ function kindToProducer(kind){
     return (__ou_econ && __ou_econ.kindToProducer) ? __ou_econ.kindToProducer(kind) : "barracks";
   }
 
-function queueUnit(kind){
-    // If the front item of the relevant producer queue is paused, left-click should RESUME instead of enqueue.
-    const need = kindToProducer(kind);
-    let resumed = false;
-    for (const b of buildings){
-      if (!b || !b.alive || b.civ || b.team !== TEAM.PLAYER || b.kind !== need) continue;
-      const q = b.buildQ && b.buildQ[0];
-      if (q && q.kind === kind && q.paused){
-        prodFeedStopped[kind] = false;
-        q.paused = false;
-        q.autoPaused = false;
-        resumed = true;
-      }
-    }
-    if (resumed){
-      toast(L ? L("toast.resume") : "재개");
-      return;
-    }
-    return (__ou_econ && __ou_econ.queueUnit) ? __ou_econ.queueUnit(kind) : undefined;
-  }
-
-
-
 // Always resolve the current badge element from the button each time.
 // (Buttons can be rebuilt/reattached; caching can point at detached nodes.)
 function updateProdBadges(){
@@ -2269,6 +2246,7 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
     // If this exact kind is paused at the head of this lane, left-click resumes.
     if (lane.queue && lane.queue.kind === kind && lane.queue.paused){
       lane.queue.paused = false;
+      window.OUFieldAudio?.say("building", laneKey);
       toast(L ? L("toast.resume") : "재개");
       return;
     }
@@ -2309,7 +2287,7 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
     if (!lane.fifo) lane.fifo = [];
     lane.fifo.push(kind);
     window.OUFieldAudio?.clearRejection("cantOrder");
-    window.OUFieldAudio?.say("building");
+    window.OUFieldAudio?.say("building", laneKey);
   }
 
   function setBuild(kind){
@@ -2344,7 +2322,7 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
           if (lane.fifo[i] === kind){
             lane.fifo.splice(i,1);
             window.OUFieldAudio?.play('cancel');
-            window.OUFieldAudio?.say('cancel');
+            window.OUFieldAudio?.say('cancel', lane.queue || lane.fifo.length ? undefined : laneKey);
             toast(L ? L("toast.reserveCancel") : "예약 취소");
             return;
           }
@@ -2355,7 +2333,7 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
     if (!lane.queue.paused){
       lane.queue.paused = true;
       window.OUFieldAudio?.play('hold');
-      window.OUFieldAudio?.say('hold');
+      window.OUFieldAudio?.say('hold', laneKey);
       toast(L ? L("toast.wait") : "대기");
     } else {
       // cancel + refund paid so far
@@ -2367,7 +2345,7 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
         lane.fifo = lane.fifo.filter(k=>k!==kind);
       }
       window.OUFieldAudio?.play('cancel');
-      window.OUFieldAudio?.say('cancel');
+      window.OUFieldAudio?.say('cancel', laneKey);
       toast(L ? L("toast.cancelRefund") : "취소 + 환불");
     }
   }
@@ -2394,7 +2372,7 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
         q.paused = true;
         q.autoPaused = false;
         window.OUFieldAudio?.play('hold');
-        window.OUFieldAudio?.say('hold');
+        window.OUFieldAudio?.say('hold', need);
         toast(L ? L("toast.wait") : "대기");
         return;
       }
@@ -2405,7 +2383,7 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
       prodTotal[kind] = Math.max(0, (prodTotal[kind]||0)-1);
       updateProdBadges();
       window.OUFieldAudio?.play('cancel');
-      window.OUFieldAudio?.say('cancel');
+      window.OUFieldAudio?.say('cancel', need);
       toast(L ? L("toast.cancelRefund") : "취소 + 환불");
       return;
     }
@@ -2440,7 +2418,8 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
         prodTotal[kind] = Math.max(0, (prodTotal[kind]||0)-1);
         updateProdBadges();
         window.OUFieldAudio?.play('cancel');
-        window.OUFieldAudio?.say('cancel');
+        const busy = fifo.length || toCheck.some(b=>b.buildQ?.length);
+        window.OUFieldAudio?.say('cancel', busy ? undefined : need);
         toast(L ? L("toast.reserveCancel") : "예약 취소");
         return;
       }
@@ -2531,7 +2510,7 @@ if (state.selection.size>0 && inMap(tx,ty) && ore[idx(tx,ty)]>0){
     setBuild: _applySetBuild,
     laneRClick: _applyLaneRClick,
     unitRClick: _applyUnitRClick,
-    queueUnit,
+    queueUnit: __ou_econ?.queueUnit,
     cancelBuild: cancelBuildPlacement,
     toggleRepair,
     toggleRepairById: (id)=>{

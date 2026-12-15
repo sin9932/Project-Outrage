@@ -3,11 +3,12 @@
   'use strict';
   const {effects, lines, voices, version} = g.OUFieldCues;
   const isRejection = key => key === 'cannotBuild' || key === 'cantOrder';
+  const isStart = key => key === 'building' || key === 'training';
   const levels = {effects:.60, control:.85, units:.80};
   const buses = {}, buffers = {}, allowedAt = new Map(), seen = new WeakSet();
   const cycles = new WeakSet();
   const queue = [], spatial = [], takes = new Map(), welds = new Map(), active = new Set();
-  let context, speaker, reply, engine, paused = false, ended = false, low = false;
+  let context, speaker, speakerKey, reply, engine, paused = false, ended = false, low = false;
   let nextMotion = 0, nextStep = 0, right = false, nextSpeech = 0, nextDeath = 0, pendingClick;
 
   function configure(group, id) {
@@ -133,14 +134,26 @@
     const i = queue.findIndex(q => key ? q.key === key : isRejection(q.key));
     if (i >= 0) queue.splice(i, 1);
   }
+  // Several producers can share "Building". Withdrawing one request
+  // must not silence another producer or an unrelated "Training".
+  function clearStart(lane) {
+    const i = queue.findIndex(q => q.lanes?.has(lane));
+    if (i < 0) return;
+    const lanes = queue[i].lanes;
+    lanes.delete(lane);
+    if (!lanes.size) queue.splice(i, 1);
+  }
   function speaking() {
     return speaker || reply || context.currentTime < nextSpeech;
   }
   function speechEnded(node) {
-    if (speaker === node) speaker = null;
-    else if (reply === node) reply = null;
-    else return; // old scene, already stopped
-    nextSpeech = context.currentTime + .38;
+    if (speaker === node) {
+      speaker = null;
+      nextSpeech = context.currentTime + .5;
+    } else if (reply === node) {
+      reply = null;
+      nextSpeech = context.currentTime + .38;
+    }
   }
   function speakNext() {
     if (!queue.length || paused || speaking() || !buffers.control || !levels.control) return;
@@ -148,13 +161,14 @@
     while (queue.length) {
       const {key, expires} = queue.shift();
       if (expires < now) continue;
+      speakerKey = key;
       allowedAt.set('voice.' + key, now + lines[key][2]);
       speaker = source('control', lines[key], .88, speechEnded);
       break;
     }
   }
 
-  function say(key) {
+  function say(key, lane) {
     const line = lines[key];
     if (!context || paused || ended || !line) return;
     const priority = line[3], t = context.currentTime;
@@ -166,17 +180,26 @@
     const rejected = isRejection(key);
     if (key === 'cancel' || key === 'hold') clearRejection();
     if (key === 'complete') clearRejection('cantOrder');
+    if (lane && (key === 'hold' || key === 'cancel' || key === 'funds')) clearStart(lane);
     if (!levels.control || t < allowedAt.get('voice.' + key)) return;
     if (rejected) clearRejection();
-    // A late "training" or "on hold" is misleading after a rapid command change.
+    // Keep one pending acknowledgement per distinct start. A click during
+    // another report (or its trailing gap) must not lose the order.
+    const start = isStart(key);
+    if (start && speakerKey === key && (speaker || t < nextSpeech)) return;
     if (priority < 2 && (speaking() || queue.length)) return;
     const waiting = queue.find(q => q.key === key);
     if (waiting) {
+      if (start) waiting.lanes.add(lane);
       waiting.expires = t + 6;
       return;
     }
-    queue.push({key, priority, expires:t + (rejected ? 2.3 : priority > 1 ? 6 : 2.5)});
-    queue.sort((a,b) => b.priority - a.priority);
+    // An accepted click precedes a queued tech unlock, while urgent
+    // warnings still take precedence. Preserve FIFO for equal ranks.
+    const rank = key === 'options' ? 0 : priority;
+    queue.push({key, rank, lanes:start ? new Set([lane]) : null,
+      expires:t + (rejected ? 2.3 : priority > 1 ? 6 : 2.5)});
+    queue.sort((a,b) => b.rank - a.rank);
     if (queue.length > 4) queue.pop();
     speakNext();
   }
@@ -199,14 +222,17 @@
     const index = takes.get(id) || 0;
     takes.set(id, (index + 1) % options.length);
     if (dying) source('units', options[index], .55);
-    else reply = source('units', options[index], .86, speechEnded);
+    else {
+      speakerKey = null;
+      reply = source('units', options[index], .86, speechEnded);
+    }
   }
 
   function stopScene() {
     queue.length = spatial.length = 0;
     welds.clear();
     nextSpeech = nextDeath = 0;
-    speaker = reply = engine = pendingClick = null;
+    speaker = speakerKey = reply = engine = pendingClick = null;
     for (const node of active) node.fadeOut();
   }
 

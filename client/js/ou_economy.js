@@ -322,7 +322,7 @@
           if (payRate>0 && (state.player.money / payRate) <= 0){
             q.paused = true;
             q.autoPaused = true;
-            if (!q._autoToast){ ctx.audio?.say("funds"); q._autoToast=true; toast(L ? L("toast.wait") : "대기"); }
+            if (!q._autoToast){ ctx.audio?.say("funds",laneKey); q._autoToast=true; toast(L ? L("toast.wait") : "대기"); }
           }
           return;
         }
@@ -361,30 +361,36 @@
     }
 
     function queueUnit(kind){
-      if(!global.OUTech.canUnit(buildings,TEAM.PLAYER,kind,state.t)){toast("생산 조건이 부족합니다");return;}
-      if (prodTotal[kind] >= QCAP) return;
-
       const need = kindToProducer(kind);
-
-      // Can't queue without having a producer.
-      const hasProducer = buildings.some(b=>b.alive && !b.civ && b.team===TEAM.PLAYER && b.kind===need);
-      if (!hasProducer){ toast(L ? L("toast.noProducer") : "생산 건물이 없습니다"); return; }
-
-      // If a front-of-queue item of this kind is currently paused, left-click resumes instead of enqueuing another.
+      const cue = need === "barracks" ? "training" : "building";
+      // A held order already owns its slot, even at the production cap.
+      // Count requests made this tick as well as those fed to a producer.
+      let hasProducer = false, resumed = false, busy = prodFIFO[need].length > 0;
       for (const b of buildings){
         if (!b.alive || b.civ || b.team!==TEAM.PLAYER || b.kind!==need) continue;
+        hasProducer = true;
         const q = b.buildQ && b.buildQ[0];
-        if (q && q.kind===kind && q.paused){
+        if (!q) continue;
+        busy = true;
+        if (q.kind===kind && q.paused){
           q.paused = false;
           q.autoPaused = false;
-          toast(L ? L("toast.resume") : "재개");
-          return;
+          resumed = true;
         }
       }
+      if (resumed){
+        prodFeedStopped[kind] = false;
+        ctx.audio?.say(cue, need);
+        toast(L ? L("toast.resume") : "재개");
+        return;
+      }
+      if (!global.OUTech.canUnit(buildings,TEAM.PLAYER,kind,state.t)){toast("생산 조건이 부족합니다");return;}
+      if (prodTotal[kind] >= QCAP) return;
+      if (!hasProducer){ toast(L ? L("toast.noProducer") : "생산 건물이 없습니다"); return; }
 
       prodFeedStopped[kind] = false;
       prodFIFO[need].push({ kind });
-      ctx.audio?.say(need === "barracks" ? "training" : "building");
+      if (!busy) ctx.audio?.say(cue, need);
       if (prodTotal[kind]==null || Number.isNaN(prodTotal[kind])) prodTotal[kind]=0;
       prodTotal[kind] += 1;
       updateProdBadges();
@@ -569,7 +575,7 @@
             if (payRate>0 && (teamWallet.money / payRate) <= 0){
               q.paused = true;
               q.autoPaused = true;
-              if (!q._autoToast && b.team===TEAM.PLAYER){ ctx.audio?.say("funds"); q._autoToast=true; toast(L ? L("toast.wait") : "대기"); }
+              if (!q._autoToast && b.team===TEAM.PLAYER){ ctx.audio?.say("funds",b.kind); q._autoToast=true; toast(L ? L("toast.wait") : "대기"); }
             }
             continue;
           }
